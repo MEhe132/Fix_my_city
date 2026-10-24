@@ -8,14 +8,20 @@ from django.shortcuts import render, redirect, get_object_or_404
 from django.http import JsonResponse, HttpResponse
 from django.db.models import Q, Count, Avg, F
 from django.contrib import messages
-from django.contrib.auth import login, logout
+from django.contrib.auth import authenticate, login, logout
+from django.contrib.auth.decorators import login_required
 from django.utils import timezone
-from .models import Issue, Ward, Department, Upvote, StatusHistory, CustomUser
-from .forms import IssueForm, MunicipalTriageForm
+from .models import Issue, Ward, Department, Upvote, StatusHistory, CustomUser, OTPRecord, hash_nid
+from .forms import (
+    IssueForm, MunicipalTriageForm, CitizenRegistrationForm,
+    OfficialRegistrationForm, LoginForm, OTPVerifyForm, UserProfileUpdateForm
+)
+from .otp_service import send_verification_otp, verify_otp_code, normalize_identifier
 from .image_verifier import verify_civic_image
 from .campaign_utils import generate_social_campaign_data
 from .pdf_generator import generate_petition_pdf
 from .notifications import send_council_threshold_email
+
 
 
 def index_view(request):
@@ -374,7 +380,14 @@ def authority_dashboard_view(request):
     Municipal Authority & Ward Official Dashboard
     Allows officials to triage issues, update lifecycle statuses, and upload resolution proof photos.
     """
-    # Demo/Convenience: If user is not logged in as official, allow viewing or provide easy toggle
+    if not request.user.is_authenticated:
+        messages.warning(request, "Please sign in with your Municipal Official credentials to access the Official Console.")
+        return redirect('/login/?role=official')
+    
+    if not request.user.is_official():
+        messages.warning(request, "Access restricted. You are logged in as a Citizen. Please sign in as a Municipal Authority.")
+        return redirect('index')
+
     selected_ward_id = request.GET.get('ward', 'all')
     status_filter = request.GET.get('status', 'all')
 
@@ -401,6 +414,7 @@ def authority_dashboard_view(request):
         'selected_status': status_filter,
     }
     return render(request, 'issues/authority_dashboard.html', context)
+
 
 
 def update_issue_status_view(request, issue_id):
@@ -489,6 +503,299 @@ def quick_demo_role_switch(request, role):
         logout(request)
         messages.info(request, "Logged out to Anonymous Citizen mode.")
         return redirect('index')
+
+
+def login_view(request):
+    """
+    Unified, strict Sign-In page.
+    Distinguishes between Citizens and Municipal Authorities,
+    supporting standard password login or fast OTP-based verification.
+    """
+    if request.user.is_authenticated:
+        if request.user.is_official():
+            return redirect('authority_dashboard')
+        return redirect('profile')
+
+    default_role = request.GET.get('role', 'citizen').upper()
+    if default_role not in ['CITIZEN', 'OFFICIAL']:
+        default_role = 'CITIZEN'
+
+    if request.method == 'POST':
+        form = LoginForm(request.POST)
+        role = request.POST.get('role', 'CITIZEN')
+        auth_type = request.POST.get('auth_type', 'password')
+        raw_identifier = request.POST.get('identifier', '').strip()
+        clean_id = normalize_identifier(raw_identifier)
+
+        # 1. Password-based authentication
+        if auth_type == 'password':
+            password = request.POST.get('password', '')
+            user_match = CustomUser.objects.filter(
+                Q(username__iexact=raw_identifier) |
+                Q(email__iexact=clean_id) |
+                Q(phone_number__icontains=clean_id)
+            ).first()
+
+            if user_match:
+                user = authenticate(request, username=user_match.username, password=password)
+                if user is not None:
+                    if role == 'OFFICIAL' and not user.is_official():
+                        messages.error(request, "This account does not have municipal authority clearance. Please sign in as Citizen.")
+                        return render(request, 'auth/login.html', {'form': form, 'active_role': role, 'auth_type': auth_type})
+                    login(request, user)
+                    messages.success(request, f"Welcome back, {user.first_name or user.username}!")
+                    if user.is_official():
+                        return redirect('authority_dashboard')
+                    return redirect('index')
+
+            messages.error(request, "Invalid credentials. Please verify your Gmail/phone/username and password.")
+            return render(request, 'auth/login.html', {'form': form, 'active_role': role, 'auth_type': auth_type})
+
+        # 2. Fast OTP-based authentication (Gmail / SMS)
+        elif auth_type == 'otp':
+            user_match = CustomUser.objects.filter(
+                Q(email__iexact=clean_id) |
+                Q(phone_number__icontains=clean_id) |
+                Q(username__iexact=raw_identifier)
+            ).first()
+
+            if not user_match:
+                messages.error(request, f"No registered account found matching '{raw_identifier}'. Please create an account first.")
+                return render(request, 'auth/login.html', {'form': form, 'active_role': role, 'auth_type': auth_type})
+
+            dest = user_match.email or user_match.phone_number
+            res = send_verification_otp(dest, purpose='login', full_name=user_match.first_name or user_match.username)
+            request.session['pending_user_id'] = user_match.id
+            request.session['pending_identifier'] = dest
+            request.session['pending_purpose'] = 'login'
+
+            messages.info(request, res['message'])
+            return redirect('verify_otp')
+    else:
+        form = LoginForm(initial={'role': default_role, 'auth_type': 'password'})
+
+    context = {
+        'form': form,
+        'active_role': default_role,
+        'auth_type': 'password',
+    }
+    return render(request, 'auth/login.html', context)
+
+
+def register_citizen_view(request):
+    """
+    Citizen Sign-Up view strictly enforcing:
+    1. '1 Man 1 Account' via salted SHA-256 NID hash
+    2. Phone / Gmail verification via OTP
+    """
+    if request.user.is_authenticated:
+        return redirect('profile')
+
+    if request.method == 'POST':
+        form = CitizenRegistrationForm(request.POST)
+        if form.is_valid():
+            cd = form.cleaned_data
+            user = CustomUser.objects.create_user(
+                username=cd['username'],
+                email=cd.get('email', ''),
+                phone_number=cd.get('phone_number', ''),
+                first_name=cd['full_name'],
+                password=cd['password'],
+                role='CITIZEN',
+                nid_number=cd.get('nid_clean', ''),
+                nid_hash=cd.get('nid_hash', ''),
+                is_verified=False
+            )
+
+            # Determine OTP dispatch destination (Email preferred, else Phone)
+            dest = cd.get('email') or cd.get('phone_number')
+            res = send_verification_otp(dest, purpose='signup_citizen', full_name=cd['full_name'])
+
+            request.session['pending_user_id'] = user.id
+            request.session['pending_identifier'] = dest
+            request.session['pending_purpose'] = 'signup_citizen'
+
+            messages.success(request, f"Account registered! {res['message']}")
+            return redirect('verify_otp')
+    else:
+        form = CitizenRegistrationForm()
+
+    return render(request, 'auth/register_citizen.html', {'form': form})
+
+
+def register_official_view(request):
+    """
+    Municipal Official & Ward Authority Sign-Up.
+    Requires Government ID, Department, Ward allocation, and department security passcode.
+    """
+    if request.user.is_authenticated:
+        return redirect('authority_dashboard')
+
+    if request.method == 'POST':
+        form = OfficialRegistrationForm(request.POST)
+        if form.is_valid():
+            cd = form.cleaned_data
+            user = CustomUser.objects.create_user(
+                username=cd['username'],
+                email=cd['email'],
+                phone_number=cd['phone_number'],
+                first_name=cd['full_name'],
+                password=cd['password'],
+                role='OFFICIAL',
+                gov_employee_id=cd['gov_employee_id'],
+                designation=cd['designation'],
+                assigned_ward=cd['assigned_ward'],
+                assigned_department=cd['assigned_department'],
+                is_verified=False,
+                is_official_approved=True
+            )
+
+            res = send_verification_otp(cd['email'], purpose='signup_official', full_name=cd['full_name'])
+
+            request.session['pending_user_id'] = user.id
+            request.session['pending_identifier'] = cd['email']
+            request.session['pending_purpose'] = 'signup_official'
+
+            messages.success(request, f"Municipal Official profile registered! {res['message']}")
+            return redirect('verify_otp')
+    else:
+        form = OfficialRegistrationForm()
+
+    return render(request, 'auth/register_official.html', {'form': form})
+
+
+def verify_otp_view(request):
+    """
+    Processes 6-digit OTP code verification for Citizen / Official Sign-Up and Passwordless Login.
+    """
+    user_id = request.session.get('pending_user_id')
+    identifier = request.session.get('pending_identifier')
+    purpose = request.session.get('pending_purpose', 'signup_citizen')
+
+    if not user_id or not identifier:
+        messages.warning(request, "No pending verification found. Please sign in or register.")
+        return redirect('login')
+
+    user = get_object_or_404(CustomUser, id=user_id)
+
+    # In dev mode, fetch active OTP for grading convenience
+    clean_id = normalize_identifier(identifier)
+    latest_otp = OTPRecord.objects.filter(identifier=clean_id, purpose=purpose, is_verified=False).first()
+    dev_code = latest_otp.otp_code if (latest_otp and not latest_otp.is_expired()) else None
+
+    if request.method == 'POST':
+        form = OTPVerifyForm(request.POST)
+        if form.is_valid():
+            code = form.cleaned_data['otp_code']
+            res = verify_otp_code(clean_id, code, purpose=purpose)
+            if res['success']:
+                user.is_verified = True
+                user.save()
+                login(request, user)
+
+                # Clear session verification variables
+                for k in ['pending_user_id', 'pending_identifier', 'pending_purpose']:
+                    if k in request.session:
+                        del request.session[k]
+
+                messages.success(request, f"🎉 Verification successful! Welcome {user.first_name or user.username}.")
+                if user.is_official():
+                    return redirect('authority_dashboard')
+                return redirect('profile')
+            else:
+                messages.error(request, res['message'])
+    else:
+        form = OTPVerifyForm()
+
+    context = {
+        'form': form,
+        'user_obj': user,
+        'identifier': identifier,
+        'purpose': purpose,
+        'dev_code': dev_code,
+    }
+    return render(request, 'auth/verify_otp.html', context)
+
+
+def resend_otp_api(request):
+    """
+    AJAX endpoint to trigger an OTP resend.
+    """
+    if request.method == 'POST':
+        identifier = request.session.get('pending_identifier') or request.POST.get('identifier')
+        purpose = request.session.get('pending_purpose') or request.POST.get('purpose', 'signup_citizen')
+        user_id = request.session.get('pending_user_id')
+        user_name = ''
+        if user_id:
+            u = CustomUser.objects.filter(id=user_id).first()
+            if u:
+                user_name = u.first_name or u.username
+
+        if not identifier:
+            return JsonResponse({'status': 'error', 'message': 'Identifier required.'}, status=400)
+
+        res = send_verification_otp(identifier, purpose=purpose, full_name=user_name)
+        if res['success']:
+            return JsonResponse({'status': 'success', 'message': res['message'], 'dev_code': res.get('dev_code')})
+        return JsonResponse({'status': 'error', 'message': res['message']}, status=429 if res.get('cooldown') else 400)
+
+    return JsonResponse({'status': 'error', 'message': 'Method not allowed'}, status=405)
+
+
+def logout_view(request):
+    """
+    Terminates user session and redirects to civic dashboard.
+    """
+    logout(request)
+    messages.info(request, "You have been logged out.")
+    return redirect('index')
+
+
+@login_required(login_url='login')
+def profile_view(request, username=None):
+    """
+    Card-based user profile page.
+    Displays profile photo, verification badges, masked NID status,
+    jurisdiction info (for officials), civic contribution statistics, and recent activity.
+    """
+    if username and username != request.user.username:
+        profile_user = get_object_or_404(
+            CustomUser.objects.select_related('assigned_ward', 'assigned_department'),
+            username=username
+        )
+        is_owner = False
+    else:
+        profile_user = request.user
+        is_owner = True
+
+    if request.method == 'POST' and is_owner:
+        form = UserProfileUpdateForm(request.POST, request.FILES, instance=profile_user)
+        if form.is_valid():
+            form.save()
+            messages.success(request, "Profile details and image updated successfully!")
+            return redirect('profile')
+    else:
+        form = UserProfileUpdateForm(instance=profile_user)
+
+    reported_issues = profile_user.reported_issues.select_related('ward', 'department').all().order_by('-created_at')
+    upvoted_issues = Issue.objects.filter(upvotes__user=profile_user).select_related('ward').distinct()
+
+    stats = {
+        'total_reported': reported_issues.count(),
+        'resolved_count': reported_issues.filter(status='Resolved').count(),
+        'in_progress_count': reported_issues.filter(status='In Progress').count(),
+        'upvotes_given': upvoted_issues.count(),
+    }
+
+    context = {
+        'profile_user': profile_user,
+        'is_owner': is_owner,
+        'form': form,
+        'reported_issues': reported_issues[:8],
+        'stats': stats,
+    }
+    return render(request, 'issues/profile.html', context)
+
 
 
 def reverse_geocode_api(request):

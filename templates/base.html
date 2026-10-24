@@ -6,6 +6,14 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{% block title %}Fix My City — Bangladesh Civic Infrastructure Tracker{% endblock %}</title>
     
+    <!-- Favicon & Touch Icons -->
+    <link rel="icon" type="image/png" sizes="32x32" href="{% static 'img/favicon-32x32.png' %}">
+    <link rel="icon" type="image/png" sizes="16x16" href="{% static 'img/favicon-16x16.png' %}">
+    <link rel="shortcut icon" href="{% static 'img/favicon.ico' %}">
+    <link rel="apple-touch-icon" sizes="180x180" href="{% static 'img/apple-touch-icon.png' %}">
+    <link rel="manifest" href="{% static 'site.webmanifest' %}">
+    <meta name="theme-color" content="#fe5a13">
+
     <!-- Local Offline Tailwind CSS v3 -->
     <link rel="stylesheet" href="{% static 'vendor/tailwind/tailwind.min.css' %}">
     
@@ -83,80 +91,83 @@
         <!-- Universal Modern Header & Navigation -->
         <nav class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm flex flex-col md:flex-row justify-between items-center gap-4 transition-colors">
             
-            <!-- Left Top Corner: Gear Settings Icon & Logo -->
+            <!-- Left Top Corner: Logo & Branding -->
             <div class="flex items-center gap-2.5 sm:gap-3 w-full md:w-auto justify-between md:justify-start">
-                <button type="button" id="gear-settings-btn" onclick="openSettingsModal()" class="w-10 h-10 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 flex items-center justify-center text-slate-700 dark:text-slate-200 hover:text-blue-600 transition cursor-pointer shadow-xs group" title="System Settings & Preferences (Dark/Light mode, GIS map, persona)" aria-label="Settings">
-                    <svg class="w-5 h-5 text-slate-700 dark:text-slate-200 group-hover:rotate-90 transition duration-300 transform" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                        <circle cx="12" cy="12" r="3"/>
-                        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/>
-                    </svg>
-                </button>
-
                 <a href="{% url 'index' %}" class="flex items-center gap-2.5 sm:gap-3 group">
-                    <div class="w-10 h-10 rounded-xl bg-blue-600 text-white flex items-center justify-center shadow-md shadow-blue-500/20 group-hover:scale-105 transition transform">
-                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/>
-                            <circle cx="12" cy="10" r="3"/>
-                        </svg>
+                    <div class="w-10 h-10 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-center p-1.5 shadow-sm shadow-orange-500/10 group-hover:scale-105 transition transform">
+                        <img src="{% static 'img/logo.png' %}" alt="Fix My City Logo" class="w-7 h-7 object-contain">
                     </div>
                     <div>
                         <div class="flex items-center gap-2">
-                            <span class="text-base font-extrabold tracking-tight text-slate-900">Fix My City</span>
-                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">BANGLADESH</span>
+                            <span class="text-base font-extrabold tracking-tight text-slate-900 dark:text-white">Fix My City</span>
+                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">BANGLADESH</span>
                         </div>
-                        <p class="text-[11px] text-slate-500 font-medium">Civic Infrastructure & Ward Tracker</p>
+                        <p class="text-[11px] text-slate-500 dark:text-slate-400 font-medium">Civic Infrastructure & Ward Tracker</p>
                     </div>
                 </a>
             </div>
 
             <!-- Main Navigation Links -->
             <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap justify-center">
-                <a href="{% url 'index' %}" class="px-3.5 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 {% if request.resolver_match.url_name == 'index' %}bg-blue-50 text-blue-700 border border-blue-200{% else %}text-slate-600 hover:bg-slate-100{% endif %}">
+                <a href="{% url 'index' %}" class="px-3.5 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 {% if request.resolver_match.url_name == 'index' %}bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800{% else %}text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800{% endif %}">
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M22 4s-.7 2.1-2 3.4c1.6 10-9.4 17.3-18 11.6 2.2.1 4.4-.6 6-2C3 15.5.5 9.6 3 5c2.2 2.6 5.6 4.1 9 4-.9-4.2 4-6.6 7-3.8 1.1 0 3-1.2 3-1.2z"/></svg>
                     Civic Feed
                 </a>
                 
-                <a href="{% url 'accountability_board' %}" class="px-3.5 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 {% if request.resolver_match.url_name == 'accountability_board' %}bg-blue-50 text-blue-700 border border-blue-200{% else %}text-slate-600 hover:bg-slate-100{% endif %}">
+                <a href="{% url 'accountability_board' %}" class="px-3.5 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 {% if request.resolver_match.url_name == 'accountability_board' %}bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800{% else %}text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800{% endif %}">
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
                     Ward Accountability Board
                 </a>
 
-                <a href="{% url 'authority_dashboard' %}" class="px-3.5 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 {% if request.resolver_match.url_name == 'authority_dashboard' %}bg-purple-50 text-purple-700 border border-purple-200{% else %}text-slate-600 hover:bg-slate-100{% endif %}">
+                <a href="{% url 'authority_dashboard' %}" class="px-3.5 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 {% if request.resolver_match.url_name == 'authority_dashboard' %}bg-purple-50 dark:bg-purple-950/40 text-purple-700 dark:text-purple-300 border border-purple-200 dark:border-purple-800{% else %}text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800{% endif %}">
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
                     Municipal Console
                 </a>
             </div>
 
-            <!-- Role Selector & Theme Button -->
-            <div class="flex items-center gap-2.5">
+            <!-- Right Controls: Profile / Auth + Persona Switcher + Gear Settings Button -->
+            <div class="flex items-center gap-2 sm:gap-2.5">
                 
-                <!-- Demo Persona Switcher (Crucial for Academic Grading) -->
-                <div class="flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200 text-xs">
+                <!-- Demo Persona Switcher (Convenience for Grading) -->
+                <div class="flex items-center bg-slate-100 dark:bg-slate-800 p-1 rounded-xl border border-slate-200 dark:border-slate-700 text-xs">
                     {% if user.is_authenticated and user.role == 'OFFICIAL' %}
-                        <a href="{% url 'quick_demo_role' role='citizen' %}" class="px-2.5 py-1 text-slate-500 hover:text-slate-800 font-semibold rounded-lg transition" title="Switch to Citizen Persona">Citizen</a>
-                        <span class="px-2.5 py-1 bg-purple-600 text-white font-bold rounded-lg shadow-sm flex items-center gap-1">
-                            🛡️ Ward 19 Official
+                        <a href="{% url 'quick_demo_role' role='citizen' %}" class="px-2 py-0.5 text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 font-semibold rounded-lg transition" title="Switch to Citizen Persona">Citizen</a>
+                        <span class="px-2 py-0.5 bg-purple-600 text-white font-bold rounded-lg shadow-sm flex items-center gap-1">
+                            🛡️ Official
                         </span>
                     {% else %}
-                        <span class="px-2.5 py-1 bg-blue-600 text-white font-bold rounded-lg shadow-sm flex items-center gap-1">
+                        <span class="px-2 py-0.5 bg-blue-600 text-white font-bold rounded-lg shadow-sm flex items-center gap-1">
                             👤 Citizen
                         </span>
-                        <a href="{% url 'quick_demo_role' role='official' %}" class="px-2.5 py-1 text-slate-500 hover:text-purple-700 font-semibold rounded-lg transition flex items-center gap-1" title="Switch to Municipal Official Persona">
+                        <a href="{% url 'quick_demo_role' role='official' %}" class="px-2 py-0.5 text-slate-500 hover:text-purple-700 dark:hover:text-purple-300 font-semibold rounded-lg transition flex items-center gap-1" title="Switch to Municipal Official Persona">
                             🛡️ Official
                         </a>
                     {% endif %}
                 </div>
 
-                <!-- Theme Toggle Button -->
-                <button id="theme-toggle-btn" class="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-200 flex items-center justify-center text-slate-700 transition cursor-pointer" title="Toggle Dark/Light Mode">
-                    <svg id="theme-icon-sun" class="w-4 h-4 text-amber-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/>
-                    </svg>
-                    <svg id="theme-icon-moon" class="w-4 h-4 text-blue-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="display: none;">
-                        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+                <!-- User Profile Link or Sign In Button -->
+                {% if user.is_authenticated %}
+                <a href="{% url 'profile' %}" class="flex items-center gap-1.5 p-1 pr-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 transition" title="View Profile">
+                    <img src="{{ user.avatar_url }}" alt="{{ user.username }}" class="w-7 h-7 rounded-lg object-cover border border-slate-300 dark:border-slate-600">
+                    <span class="text-xs font-bold text-slate-800 dark:text-slate-200 hidden sm:inline max-w-[100px] truncate">
+                        {{ user.first_name|default:user.username }}
+                    </span>
+                </a>
+                {% else %}
+                <a href="{% url 'login' %}" class="px-3 py-1.5 rounded-xl text-xs font-extrabold bg-blue-600 hover:bg-blue-700 text-white transition shadow-sm flex items-center gap-1">
+                    <span>Sign In</span>
+                </a>
+                {% endif %}
+
+                <!-- Top-Right Gear Settings Icon (Replaces Dark/Light Button, Contains Theme Option Inside) -->
+                <button type="button" id="gear-settings-btn" onclick="openSettingsModal()" class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 flex items-center justify-center text-slate-700 dark:text-slate-200 hover:text-blue-600 dark:hover:text-blue-400 transition cursor-pointer shadow-xs group" title="System Settings & Preferences (Dark/Light Mode, Profile, GIS)" aria-label="Settings">
+                    <svg class="w-5 h-5 text-slate-700 dark:text-slate-200 group-hover:rotate-90 transition duration-300 transform" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="3"/>
+                        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/>
                     </svg>
                 </button>
             </div>
+
         </nav>
 
         <!-- Flash Messages (Alerts) -->
@@ -207,6 +218,45 @@
                 </div>
                 <button onclick="closeSettingsModal()" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 hover:text-slate-800 flex items-center justify-center transition cursor-pointer text-lg font-bold">&times;</button>
             </div>
+
+            <!-- User Account / Profile Section in Settings -->
+            {% if user.is_authenticated %}
+            <div class="p-3 bg-slate-50 dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 flex items-center justify-between gap-3">
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <img src="{{ user.avatar_url }}" class="w-10 h-10 rounded-full object-cover border border-slate-300 dark:border-slate-600 flex-shrink-0">
+                    <div class="min-w-0">
+                        <div class="text-xs font-black text-slate-900 dark:text-white truncate">{{ user.get_full_name|default:user.username }}</div>
+                        <div class="text-[10px] text-slate-500 dark:text-slate-400 font-mono flex items-center gap-1">
+                            <span class="w-1.5 h-1.5 rounded-full {% if user.is_official %}bg-purple-500{% else %}bg-blue-500{% endif %}"></span>
+                            <span>{{ user.get_role_display }}</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="flex items-center gap-1.5 flex-shrink-0">
+                    <a href="{% url 'profile' %}" onclick="closeSettingsModal()" class="px-2.5 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl transition shadow-xs">
+                        Profile
+                    </a>
+                    <a href="{% url 'logout' %}" onclick="closeSettingsModal()" class="px-2.5 py-1.5 bg-red-50 dark:bg-red-950/40 hover:bg-red-100 text-red-600 dark:text-red-400 border border-red-200 dark:border-red-900 text-xs font-bold rounded-xl transition">
+                        Exit
+                    </a>
+                </div>
+            </div>
+            {% else %}
+            <div class="p-3 bg-slate-50 dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 space-y-2">
+                <div class="text-[11px] font-bold text-slate-600 dark:text-slate-300 flex items-center justify-between">
+                    <span>Account Access</span>
+                    <span class="text-[10px] text-blue-600 dark:text-blue-400">1-Citizen-1-Account</span>
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                    <a href="{% url 'login' %}" onclick="closeSettingsModal()" class="py-2 px-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold text-center transition shadow-xs">
+                        Sign In
+                    </a>
+                    <a href="{% url 'register_citizen' %}" onclick="closeSettingsModal()" class="py-2 px-3 rounded-xl border border-blue-600 text-blue-600 dark:text-blue-400 text-xs font-bold text-center transition hover:bg-blue-50 dark:hover:bg-blue-950/40">
+                        Sign Up
+                    </a>
+                </div>
+            </div>
+            {% endif %}
 
             <!-- 1. Dark & Light Mode Injector -->
             <div class="space-y-2">

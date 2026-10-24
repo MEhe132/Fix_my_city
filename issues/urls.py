@@ -16,6 +16,18 @@ urlpatterns = [
     # Municipal Authority Dashboard
     path('authority/dashboard/', views.authority_dashboard_view, name='authority_dashboard'),
 
+    # Authentication & Identity Verification
+    path('login/', views.login_view, name='login'),
+    path('logout/', views.logout_view, name='logout'),
+    path('register/citizen/', views.register_citizen_view, name='register_citizen'),
+    path('register/official/', views.register_official_view, name='register_official'),
+    path('verify-otp/', views.verify_otp_view, name='verify_otp'),
+    path('api/resend-otp/', views.resend_otp_api, name='api_resend_otp'),
+    
+    # User Profile (Card-Like Design)
+    path('profile/', views.profile_view, name='profile'),
+    path('profile/<str:username>/', views.profile_view, name='user_profile'),
+
     # Quick Demo Persona Switcher (Citizen vs Municipal Official)
     path('demo-role/<str:role>/', views.quick_demo_role_switch, name='quick_demo_role'),
 

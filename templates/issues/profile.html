@@ -1,0 +1,356 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}User Profile — {{ profile_user.get_full_name|default:profile_user.username }} | Fix My City BD{% endblock %}
+
+{% block content %}
+<div class="max-w-6xl mx-auto w-full space-y-6 pb-12">
+
+    <!-- Top Breadcrumb & Actions -->
+    <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2 text-xs font-semibold text-slate-500 dark:text-slate-400">
+            <a href="{% url 'index' %}" class="hover:text-blue-600 transition">Civic Home</a>
+            <span>/</span>
+            <span class="text-slate-900 dark:text-white font-bold">User Profile</span>
+        </div>
+
+        {% if is_owner %}
+        <div class="flex items-center gap-2">
+            <button type="button" onclick="openEditProfileModal()" class="px-3.5 py-1.5 bg-white dark:bg-slate-800 hover:bg-slate-50 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold rounded-xl transition shadow-xs flex items-center gap-1.5 cursor-pointer">
+                <span>✏️ Edit Profile</span>
+            </button>
+            <a href="{% url 'logout' %}" class="px-3 py-1.5 bg-red-50 dark:bg-red-950/40 hover:bg-red-100 text-red-600 dark:text-red-400 border border-red-200 dark:border-red-900 text-xs font-bold rounded-xl transition flex items-center gap-1">
+                <span>Sign Out</span>
+            </a>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Main Profile Card Layout Grid -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+
+        <!-- Left Column: Primary Identity Card & Security Card -->
+        <div class="space-y-6 lg:col-span-1">
+
+            <!-- Card 1: Identity & Profile Image Card -->
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 shadow-md relative overflow-hidden transition-colors">
+                
+                <!-- Background Gradient Banner -->
+                <div class="absolute top-0 left-0 right-0 h-24 {% if profile_user.is_official %}bg-gradient-to-r from-purple-700 via-indigo-700 to-purple-900{% else %}bg-gradient-to-r from-blue-600 via-indigo-600 to-emerald-600{% endif %}"></div>
+
+                <div class="relative pt-8 text-center">
+                    
+                    <!-- Profile Picture Frame -->
+                    <div class="relative inline-block mx-auto mb-3">
+                        <div class="w-28 h-28 rounded-full border-4 border-white dark:border-slate-900 shadow-xl overflow-hidden bg-slate-100 dark:bg-slate-800 mx-auto">
+                            <img src="{{ profile_user.avatar_url }}" alt="{{ profile_user.username }}" class="w-full h-full object-cover">
+                        </div>
+                        
+                        {% if is_owner %}
+                        <!-- Update Image Trigger -->
+                        <button type="button" onclick="openEditProfileModal()" class="absolute bottom-1 right-1 w-8 h-8 rounded-full bg-blue-600 hover:bg-blue-700 text-white flex items-center justify-center shadow-md border-2 border-white dark:border-slate-900 transition cursor-pointer text-xs" title="Change Profile Image">
+                            📷
+                        </button>
+                        {% endif %}
+                    </div>
+
+                    <!-- User Name & Role -->
+                    <h1 class="text-xl font-black text-slate-900 dark:text-white tracking-tight">
+                        {{ profile_user.get_full_name|default:profile_user.username }}
+                    </h1>
+                    <p class="text-xs text-slate-400 font-mono mt-0.5">@{{ profile_user.username }}</p>
+
+                    <!-- Role Badge Pill -->
+                    <div class="mt-3 flex justify-center">
+                        {% if profile_user.role == 'OFFICIAL' %}
+                            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black bg-purple-100 dark:bg-purple-950/60 text-purple-700 dark:text-purple-300 border border-purple-200 dark:border-purple-800 shadow-xs">
+                                <span>🛡️</span>
+                                <span>Municipal Authority</span>
+                            </span>
+                        {% elif profile_user.role == 'ADMIN' %}
+                            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black bg-rose-100 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800 shadow-xs">
+                                <span>⚡</span>
+                                <span>System Administrator</span>
+                            </span>
+                        {% else %}
+                            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black bg-blue-100 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800 shadow-xs">
+                                <span>👤</span>
+                                <span>Verified Citizen Reporter</span>
+                            </span>
+                        {% endif %}
+                    </div>
+
+                    {% if profile_user.designation %}
+                    <p class="text-xs font-semibold text-slate-600 dark:text-slate-300 mt-2">
+                        {{ profile_user.designation }}
+                    </p>
+                    {% endif %}
+
+                    <!-- Quick Stats Divider -->
+                    <div class="grid grid-cols-2 gap-2 mt-6 pt-5 border-t border-slate-100 dark:border-slate-800 text-left">
+                        <div class="p-3 bg-slate-50 dark:bg-slate-800/60 rounded-2xl border border-slate-100 dark:border-slate-700/60">
+                            <span class="text-[10px] uppercase font-bold text-slate-400">Reports</span>
+                            <div class="text-xl font-black text-slate-900 dark:text-white mt-0.5">{{ stats.total_reported }}</div>
+                        </div>
+                        <div class="p-3 bg-slate-50 dark:bg-slate-800/60 rounded-2xl border border-slate-100 dark:border-slate-700/60">
+                            <span class="text-[10px] uppercase font-bold text-slate-400">Resolved</span>
+                            <div class="text-xl font-black text-emerald-600 dark:text-emerald-400 mt-0.5">{{ stats.resolved_count }}</div>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+
+            <!-- Card 2: Security & 1-Citizen-1-Account Verification Card -->
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 shadow-md transition-colors">
+                <div class="flex items-center justify-between mb-4">
+                    <h3 class="text-xs font-extrabold text-slate-900 dark:text-white uppercase tracking-wider flex items-center gap-1.5">
+                        <span>🔒</span>
+                        <span>Identity & Verification</span>
+                    </h3>
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold {% if profile_user.is_verified %}bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200{% else %}bg-amber-100 text-amber-800{% endif %}">
+                        {% if profile_user.is_verified %}✓ OTP Verified{% else %}Pending OTP{% endif %}
+                    </span>
+                </div>
+
+                <div class="space-y-3.5 text-xs">
+                    <!-- National ID (Masked) -->
+                    <div class="p-3 bg-slate-50 dark:bg-slate-800/60 rounded-xl border border-slate-100 dark:border-slate-700/60">
+                        <div class="text-[10px] text-slate-400 font-bold uppercase">National ID Status (1-Man-1-Account)</div>
+                        <div class="flex items-center justify-between mt-1">
+                            <span class="font-mono-code font-bold text-slate-800 dark:text-slate-200">
+                                {{ profile_user.masked_nid }}
+                            </span>
+                            <span class="text-[10px] font-extrabold text-blue-600 dark:text-blue-400 flex items-center gap-1" title="Protected by irreversible SHA-256 salted hash">
+                                <span>🛡️</span>
+                                <span>Salt-Hashed</span>
+                            </span>
+                        </div>
+                    </div>
+
+                    <!-- Email Address -->
+                    <div class="p-3 bg-slate-50 dark:bg-slate-800/60 rounded-xl border border-slate-100 dark:border-slate-700/60">
+                        <div class="text-[10px] text-slate-400 font-bold uppercase">Gmail / Email</div>
+                        <div class="font-semibold text-slate-800 dark:text-slate-200 mt-1 break-all">
+                            {{ profile_user.email|default:"Not Provided" }}
+                        </div>
+                    </div>
+
+                    <!-- Phone Number -->
+                    <div class="p-3 bg-slate-50 dark:bg-slate-800/60 rounded-xl border border-slate-100 dark:border-slate-700/60">
+                        <div class="text-[10px] text-slate-400 font-bold uppercase">Biometric Mobile Phone</div>
+                        <div class="font-semibold text-slate-800 dark:text-slate-200 mt-1 font-mono">
+                            {{ profile_user.masked_phone }}
+                        </div>
+                    </div>
+
+                    <!-- Enrolment Date -->
+                    <div class="pt-1 text-[11px] text-slate-400 flex items-center justify-between">
+                        <span>Member Since:</span>
+                        <span class="font-bold text-slate-600 dark:text-slate-300">{{ profile_user.date_joined|date:"M d, Y" }}</span>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- Right Column: Jurisdiction / Official Details & Activity Records -->
+        <div class="space-y-6 lg:col-span-2">
+
+            <!-- Card 3 (Conditional): Official Municipal Jurisdiction Card -->
+            {% if profile_user.is_official %}
+            <div class="bg-gradient-to-br from-purple-900 to-indigo-950 text-white rounded-3xl p-6 shadow-md relative overflow-hidden">
+                <div class="flex items-center justify-between mb-4">
+                    <div class="flex items-center gap-2">
+                        <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-purple-500/20 text-purple-300 border border-purple-400/30 uppercase tracking-wider">
+                            Official Ward Jurisdiction
+                        </span>
+                    </div>
+                    <a href="{% url 'authority_dashboard' %}" class="px-3 py-1 bg-white/10 hover:bg-white/20 border border-white/20 rounded-xl text-xs font-bold transition flex items-center gap-1">
+                        <span>Enter Console</span>
+                        <span>→</span>
+                    </a>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div class="bg-white/10 backdrop-blur-md p-4 rounded-2xl border border-white/10">
+                        <div class="text-[10px] text-purple-200 uppercase font-bold">Assigned Ward</div>
+                        <div class="text-base font-black mt-0.5">
+                            {{ profile_user.assigned_ward.ward_number|default:"Ward 19" }} — {{ profile_user.assigned_ward.name|default:"Banani & Gulshan" }}
+                        </div>
+                        <div class="text-xs text-purple-200 mt-1">
+                            {{ profile_user.assigned_ward.city_corporation|default:"Dhaka North City Corporation (DNCC)" }}
+                        </div>
+                    </div>
+
+                    <div class="bg-white/10 backdrop-blur-md p-4 rounded-2xl border border-white/10">
+                        <div class="text-[10px] text-purple-200 uppercase font-bold">Department & Employee ID</div>
+                        <div class="text-base font-black mt-0.5">
+                            {{ profile_user.assigned_department.name|default:"Civil Engineering & Roads" }}
+                        </div>
+                        <div class="text-xs text-purple-200 mt-1 font-mono">
+                            ID: {{ profile_user.gov_employee_id|default:"DNCC-OFFICIAL-2024" }}
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+
+            <!-- Card 4: Civic Impact Overview Card -->
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 shadow-md transition-colors">
+                <h3 class="text-xs font-extrabold text-slate-900 dark:text-white uppercase tracking-wider mb-4 flex items-center gap-1.5">
+                    <span>📊</span>
+                    <span>Civic Engagement Summary</span>
+                </h3>
+
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center">
+                    <div class="p-3.5 bg-blue-50/60 dark:bg-blue-950/30 rounded-2xl border border-blue-100 dark:border-blue-900/40">
+                        <span class="text-[10px] font-bold text-blue-600 dark:text-blue-400 uppercase">Total Reports</span>
+                        <div class="text-2xl font-black text-blue-950 dark:text-blue-200 mt-1">{{ stats.total_reported }}</div>
+                    </div>
+                    <div class="p-3.5 bg-amber-50/60 dark:bg-amber-950/30 rounded-2xl border border-amber-100 dark:border-amber-900/40">
+                        <span class="text-[10px] font-bold text-amber-600 dark:text-amber-400 uppercase">In Progress</span>
+                        <div class="text-2xl font-black text-amber-950 dark:text-amber-200 mt-1">{{ stats.in_progress_count }}</div>
+                    </div>
+                    <div class="p-3.5 bg-emerald-50/60 dark:bg-emerald-950/30 rounded-2xl border border-emerald-100 dark:border-emerald-900/40">
+                        <span class="text-[10px] font-bold text-emerald-600 dark:text-emerald-400 uppercase">Resolved</span>
+                        <div class="text-2xl font-black text-emerald-950 dark:text-emerald-200 mt-1">{{ stats.resolved_count }}</div>
+                    </div>
+                    <div class="p-3.5 bg-purple-50/60 dark:bg-purple-950/30 rounded-2xl border border-purple-100 dark:border-purple-900/40">
+                        <span class="text-[10px] font-bold text-purple-600 dark:text-purple-400 uppercase">Endorsements</span>
+                        <div class="text-2xl font-black text-purple-950 dark:text-purple-200 mt-1">{{ stats.upvotes_given }}</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Card 5: Submissions & Activity Card -->
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 shadow-md transition-colors">
+                <div class="flex items-center justify-between mb-4">
+                    <h3 class="text-xs font-extrabold text-slate-900 dark:text-white uppercase tracking-wider flex items-center gap-1.5">
+                        <span>📋</span>
+                        <span>Recent Civic Reports</span>
+                    </h3>
+                    {% if is_owner %}
+                    <a href="{% url 'index' %}" class="text-xs font-bold text-blue-600 dark:text-blue-400 hover:underline">
+                        + Report New Issue
+                    </a>
+                    {% endif %}
+                </div>
+
+                {% if reported_issues %}
+                <div class="space-y-3">
+                    {% for issue in reported_issues %}
+                    <div class="p-3.5 rounded-2xl border border-slate-100 dark:border-slate-800 hover:border-slate-200 dark:hover:border-slate-700 bg-slate-50/60 dark:bg-slate-800/40 transition flex items-center justify-between gap-4">
+                        <div class="min-w-0 flex-1">
+                            <div class="flex items-center gap-2 mb-1">
+                                <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold 
+                                    {% if issue.status == 'Resolved' %}bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300
+                                    {% elif issue.status == 'In Progress' %}bg-blue-100 text-blue-800 dark:bg-blue-950/60 dark:text-blue-300
+                                    {% else %}bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300{% endif %}">
+                                    {{ issue.status }}
+                                </span>
+                                <span class="text-[11px] text-slate-400 font-mono">#{{ issue.id }}</span>
+                                <span class="text-[11px] text-slate-500">• {{ issue.created_at|date:"M d, Y" }}</span>
+                            </div>
+                            <h4 class="text-xs font-bold text-slate-900 dark:text-white truncate">
+                                <a href="{% url 'issue_detail' issue.id %}" class="hover:text-blue-600 transition">
+                                    {{ issue.title }}
+                                </a>
+                            </h4>
+                            <p class="text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5">
+                                {{ issue.address|default:issue.ward.name }}
+                            </p>
+                        </div>
+
+                        <div class="flex items-center gap-3 flex-shrink-0">
+                            <span class="text-xs font-bold text-slate-600 dark:text-slate-300 flex items-center gap-1">
+                                <span>▲</span>
+                                <span>{{ issue.upvotes_count }}</span>
+                            </span>
+                            <a href="{% url 'issue_detail' issue.id %}" class="px-3 py-1 bg-white dark:bg-slate-700 hover:bg-slate-50 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-600 rounded-xl text-xs font-bold transition">
+                                View
+                            </a>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="py-8 text-center bg-slate-50 dark:bg-slate-800/40 rounded-2xl border border-dashed border-slate-200 dark:border-slate-700 text-slate-400 text-xs">
+                    <p class="text-base mb-1">📭</p>
+                    <p class="font-semibold text-slate-600 dark:text-slate-300">No civic issues logged yet.</p>
+                    <p class="text-[11px] mt-0.5">Take a photo of a pothole, leak, or dump to log the first community report!</p>
+                </div>
+                {% endif %}
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+<!-- Modal: Edit Profile & Upload Profile Photo -->
+<div id="edit-profile-modal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs hidden flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 sm:p-7 max-w-lg w-full shadow-2xl relative">
+        <div class="flex items-center justify-between mb-5">
+            <h3 class="text-base font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
+                <span>✏️</span>
+                <span>Update Profile Details</span>
+            </h3>
+            <button onclick="closeEditProfileModal()" class="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 hover:text-slate-800 dark:hover:text-white flex items-center justify-center font-bold text-lg cursor-pointer">&times;</button>
+        </div>
+
+        <form method="POST" action="{% url 'profile' %}" enctype="multipart/form-data" class="space-y-4">
+            {% csrf_token %}
+
+            <!-- Profile Picture Upload -->
+            <div class="p-3.5 bg-slate-50 dark:bg-slate-800/60 rounded-2xl border border-slate-200 dark:border-slate-700">
+                <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">Profile Image</label>
+                {{ form.profile_picture }}
+                <p class="text-[10px] text-slate-400 mt-1">Upload a genuine portrait or avatar (JPG, PNG).</p>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">First Name</label>
+                    {{ form.first_name }}
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Last Name</label>
+                    {{ form.last_name }}
+                </div>
+            </div>
+
+            <div>
+                <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Phone Number</label>
+                {{ form.phone_number }}
+            </div>
+
+            {% if profile_user.is_official %}
+            <div>
+                <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Official Designation</label>
+                {{ form.designation }}
+            </div>
+            {% endif %}
+
+            <div class="pt-3 flex items-center gap-2">
+                <button type="submit" class="flex-1 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-extrabold text-xs rounded-xl transition shadow cursor-pointer">
+                    Save Changes
+                </button>
+                <button type="button" onclick="closeEditProfileModal()" class="py-2.5 px-4 bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-bold text-xs rounded-xl hover:bg-slate-200 transition cursor-pointer">
+                    Cancel
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+function openEditProfileModal() {
+    document.getElementById('edit-profile-modal').classList.remove('hidden');
+}
+function closeEditProfileModal() {
+    document.getElementById('edit-profile-modal').classList.add('hidden');
+}
+</script>
+{% endblock %}

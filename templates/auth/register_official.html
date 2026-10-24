@@ -1,0 +1,183 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Municipal Authority Registration — Fix My City BD{% endblock %}
+
+{% block content %}
+<div class="max-w-2xl mx-auto w-full py-4 sm:py-8">
+
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 sm:p-9 shadow-xl relative overflow-hidden transition-colors">
+        
+        <!-- Top Purple Accent Glow -->
+        <div class="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-purple-600 via-indigo-600 to-blue-600"></div>
+
+        <!-- Header -->
+        <div class="text-center mb-6">
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-bold bg-purple-50 dark:bg-purple-950/40 text-purple-700 dark:text-purple-300 border border-purple-200 dark:border-purple-800 mb-3">
+                <span>🛡️ Official Municipal Console</span>
+                <span class="text-slate-400">•</span>
+                <span>DNCC / DSCC Administration</span>
+            </div>
+            <h1 class="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white tracking-tight">Municipal Authority Enrolment</h1>
+            <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1.5 max-w-lg mx-auto">
+                Authorized registration desk for Ward Councillors, Executive Engineers, Zonal Inspectors, and WASA operational leads.
+            </p>
+        </div>
+
+        <!-- Official Security Note -->
+        <div class="p-4 bg-purple-50/70 dark:bg-purple-950/30 border border-purple-200 dark:border-purple-900/50 rounded-2xl mb-6 text-xs text-slate-700 dark:text-slate-300 flex items-start gap-3">
+            <span class="text-xl">🏛️</span>
+            <div>
+                <span class="font-extrabold text-purple-950 dark:text-purple-200">Official Access Clearance Required</span>
+                <p class="text-[11px] text-slate-600 dark:text-slate-400 mt-0.5">
+                    Municipal accounts have statutory authority to dispatch work crews, alter issue statuses, and approve photo resolutions. You must provide a valid <strong>Government Employee ID</strong>, assigned <strong>Ward Jurisdiction</strong>, and <strong>Department Access Key</strong>.
+                </p>
+            </div>
+        </div>
+
+        <!-- Error Messages -->
+        {% if form.errors %}
+        <div class="p-4 bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900/60 rounded-2xl mb-6 text-xs text-red-700 dark:text-red-300">
+            <div class="font-bold flex items-center gap-1.5 mb-1.5">
+                <span>⚠️</span>
+                <span>Please correct the following errors:</span>
+            </div>
+            <ul class="list-disc pl-5 space-y-1">
+                {% for field in form %}
+                    {% for error in field.errors %}
+                        <li><strong>{{ field.label|default:field.name|title }}:</strong> {{ error }}</li>
+                    {% endfor %}
+                {% endfor %}
+                {% for error in form.non_field_errors %}
+                    <li>{{ error }}</li>
+                {% endfor %}
+            </ul>
+        </div>
+        {% endif %}
+
+        <!-- Official Form -->
+        <form method="POST" action="{% url 'register_official' %}" class="space-y-4">
+            {% csrf_token %}
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <!-- Full Name -->
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">Full Name & Title *</label>
+                    <input type="text" name="full_name" required value="{{ form.full_name.value|default:'' }}"
+                           placeholder="e.g. Engr. Tanvir Ahmed"
+                           class="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm font-semibold text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:border-purple-500 transition">
+                </div>
+
+                <!-- Username -->
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">Official Username *</label>
+                    <input type="text" name="username" required value="{{ form.username.value|default:'' }}"
+                           placeholder="e.g. tanvir_dncc"
+                           class="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm font-semibold text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:border-purple-500 transition">
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <!-- Official Email -->
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">Official Email Address *</label>
+                    <input type="email" name="email" required value="{{ form.email.value|default:'' }}"
+                           placeholder="e.g. officer@dncc.gov.bd"
+                           class="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm font-semibold text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:border-purple-500 transition">
+                </div>
+
+                <!-- Official Phone -->
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">Official Contact Phone *</label>
+                    <input type="tel" name="phone_number" required value="{{ form.phone_number.value|default:'' }}"
+                           placeholder="e.g. 01711000000"
+                           class="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm font-semibold text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:border-purple-500 transition">
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <!-- Government Employee ID -->
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">Govt Employee ID *</label>
+                    <input type="text" name="gov_employee_id" required value="{{ form.gov_employee_id.value|default:'' }}"
+                           placeholder="e.g. DNCC-ENG-2024-049"
+                           class="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm font-semibold text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:border-purple-500 transition font-mono-code">
+                </div>
+
+                <!-- Official Designation -->
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">Official Designation *</label>
+                    <input type="text" name="designation" required value="{{ form.designation.value|default:'' }}"
+                           placeholder="e.g. Assistant Executive Engineer (Zone 3)"
+                           class="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm font-semibold text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:border-purple-500 transition">
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <!-- Assigned Ward -->
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">Assigned Ward Jurisdiction *</label>
+                    {{ form.assigned_ward }}
+                </div>
+
+                <!-- Assigned Department -->
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">Assigned Department *</label>
+                    {{ form.assigned_department }}
+                </div>
+            </div>
+
+            <!-- Official Access Key / Security Code -->
+            <div>
+                <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5 flex items-center justify-between">
+                    <span>Department Security Access Key *</span>
+                    <span class="text-[11px] text-purple-600 dark:text-purple-400 font-semibold font-mono">Demo Default: DNCC2026</span>
+                </label>
+                <div class="relative">
+                    <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+                        🔑
+                    </span>
+                    <input type="password" name="official_access_key" required
+                           placeholder="Enter municipal authorization key (e.g. DNCC2026)"
+                           class="w-full pl-10 pr-4 py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm font-semibold text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:border-purple-500 transition">
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <!-- Password -->
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">Password *</label>
+                    <input type="password" name="password" required
+                           placeholder="••••••••••••"
+                           class="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm font-semibold text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:border-purple-500 transition">
+                </div>
+
+                <!-- Confirm Password -->
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">Confirm Password *</label>
+                    <input type="password" name="confirm_password" required
+                           placeholder="••••••••••••"
+                           class="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm font-semibold text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:border-purple-500 transition">
+                </div>
+            </div>
+
+            <!-- Submit Button -->
+            <div class="pt-2">
+                <button type="submit" class="w-full py-3.5 px-4 bg-purple-600 hover:bg-purple-700 text-white font-extrabold text-sm rounded-xl transition shadow-md shadow-purple-500/20 cursor-pointer flex items-center justify-center gap-2">
+                    <span>Register Municipal Official Account</span>
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+                </button>
+            </div>
+
+            <!-- Back to Login -->
+            <div class="text-center pt-2">
+                <p class="text-xs text-slate-500 dark:text-slate-400">
+                    Already registered as an official? 
+                    <a href="{% url 'login' %}?role=official" class="font-bold text-purple-600 dark:text-purple-400 hover:underline">Official Sign In here</a>
+                </p>
+            </div>
+        </form>
+
+    </div>
+</div>
+{% endblock %}

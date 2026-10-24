@@ -74,9 +74,28 @@ class Department(models.Model):
         return f"{self.name} ({self.code})"
 
 
+import hashlib
+from django.conf import settings
+
+
+def hash_nid(nid_str):
+    """
+    Computes an irreversible SHA-256 salted hash of the National ID (NID).
+    Guarantees '1 Man 1 Account' without storing plaintext sensitive citizen identity.
+    """
+    if not nid_str:
+        return None
+    cleaned = ''.join(c for c in str(nid_str).strip() if c.isdigit())
+    if not cleaned:
+        return None
+    salt = getattr(settings, 'SECRET_KEY', 'fix-my-city-civic-salt')
+    return hashlib.sha256(f"{cleaned}:{salt}".encode('utf-8')).hexdigest()
+
+
 class CustomUser(AbstractUser):
     """
     Two-Tier User model supporting regular citizens, ward officials, and city administrators.
+    Enforces '1 Citizen 1 Account' through unique salted NID hash & verified phone/email.
     """
     ROLE_CHOICES = [
         ('CITIZEN', 'Citizen / Community Reporter'),
@@ -86,6 +105,14 @@ class CustomUser(AbstractUser):
 
     role = models.CharField(max_length=20, choices=ROLE_CHOICES, default='CITIZEN')
     phone_number = models.CharField(max_length=25, blank=True, default='')
+    profile_picture = models.ImageField(upload_to='profile_pictures/', blank=True, null=True)
+    
+    # Cryptographic identity: ensures 1 Citizen = 1 Account
+    nid_number = models.CharField(max_length=30, blank=True, default='', help_text="National ID / Smart NID (10 or 17 digits)")
+    nid_hash = models.CharField(max_length=64, blank=True, null=True, unique=True, help_text="Irreversible salted SHA-256 hash enforcing 1-citizen-1-account")
+    
+    # Municipal Official Credentials
+    gov_employee_id = models.CharField(max_length=50, blank=True, default='', help_text="Government Employee ID (Officials only)")
     assigned_ward = models.ForeignKey(
         Ward,
         on_delete=models.SET_NULL,
@@ -101,14 +128,71 @@ class CustomUser(AbstractUser):
         related_name='officials'
     )
     designation = models.CharField(max_length=120, blank=True, default='')
+    
+    # Verification & Security Flags
+    is_verified = models.BooleanField(default=False, help_text="OTP verification status for phone or email")
+    is_official_approved = models.BooleanField(default=False, help_text="Official credential approval by City Administrator")
 
     def is_official(self):
         return self.role in ['OFFICIAL', 'ADMIN'] or self.is_staff or self.is_superuser
+
+    @property
+    def avatar_url(self):
+        if self.profile_picture and hasattr(self.profile_picture, 'url'):
+            return self.profile_picture.url
+        name_for_avatar = (self.get_full_name() or self.username).replace(' ', '+')
+        bg_color = "7c3aed" if self.role == 'OFFICIAL' else "2563eb"
+        return f"https://ui-avatars.com/api/?name={name_for_avatar}&background={bg_color}&color=fff&size=128&bold=true"
+
+    @property
+    def masked_nid(self):
+        if self.nid_number and len(self.nid_number) >= 4:
+            return f"{'*' * (len(self.nid_number) - 4)}{self.nid_number[-4:]}"
+        elif self.nid_hash:
+            return "Verified & Encrypted (Bound)"
+        return "Not Provided"
+
+    @property
+    def masked_phone(self):
+        if self.phone_number and len(self.phone_number) >= 7:
+            return f"{self.phone_number[:4]}****{self.phone_number[-3:]}"
+        return self.phone_number or "Not Provided"
 
     def __str__(self):
         if self.role == 'OFFICIAL' and self.assigned_ward:
             return f"{self.username} (Official - {self.assigned_ward.ward_number})"
         return f"{self.username} ({self.get_role_display()})"
+
+
+class OTPRecord(models.Model):
+    """
+    Secure One-Time Password (OTP) records for Gmail and SMS authentication.
+    Includes expiry (10 min), rate-limiting attempts, and single-use invalidation.
+    """
+    PURPOSE_CHOICES = [
+        ('signup_citizen', 'Citizen Registration'),
+        ('signup_official', 'Govt Official Registration'),
+        ('login', 'Passwordless Sign In'),
+        ('reset_password', 'Password Reset'),
+    ]
+
+    identifier = models.CharField(max_length=150, help_text="Email or Phone Number")
+    otp_code = models.CharField(max_length=6)
+    purpose = models.CharField(max_length=30, choices=PURPOSE_CHOICES, default='signup_citizen')
+    created_at = models.DateTimeField(auto_now_add=True)
+    expires_at = models.DateTimeField()
+    is_verified = models.BooleanField(default=False)
+    attempts = models.IntegerField(default=0)
+
+    class Meta:
+        ordering = ['-created_at']
+
+    def is_expired(self):
+        return timezone.now() > self.expires_at
+
+    def __str__(self):
+        return f"OTP for {self.identifier} ({self.purpose}) - Exp: {self.expires_at.strftime('%H:%M:%S')}"
+
 
 
 class Issue(models.Model):

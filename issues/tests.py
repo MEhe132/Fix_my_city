@@ -37,29 +37,85 @@ class TwoTierUserModelTest(TestCase):
             emergency_hotline="333"
         )
 
-    def test_citizen_user_creation(self):
-        citizen = CustomUser.objects.create_user(
-            username='citizen_user',
+    def test_one_man_one_account_nid_hash(self):
+        """Verifies that duplicate NIDs are prevented and hashed to protect privacy."""
+        from issues.models import hash_nid
+        raw_nid = "1990269251"
+        nid_hash = hash_nid(raw_nid)
+        
+        user1 = CustomUser.objects.create_user(
+            username='citizen_one',
             password='password123',
-            role='CITIZEN',
-            phone_number='+880 1712-112233'
+            nid_number=raw_nid,
+            nid_hash=nid_hash
         )
-        self.assertEqual(citizen.role, 'CITIZEN')
-        self.assertFalse(citizen.is_official())
+        self.assertEqual(user1.masked_nid, "******9251")
 
-    def test_municipal_official_user_creation(self):
-        official = CustomUser.objects.create_user(
-            username='ward_engineer',
-            password='password123',
-            role='OFFICIAL',
-            assigned_ward=self.ward,
-            assigned_department=self.dept,
-            designation='Assistant Executive Engineer'
+        # Second user with same NID hash must trigger IntegrityError
+        from django.db import IntegrityError
+        with self.assertRaises(IntegrityError):
+            CustomUser.objects.create_user(
+                username='citizen_two',
+                password='password123',
+                nid_number=raw_nid,
+                nid_hash=nid_hash
+            )
+
+
+class AuthenticationAndIdentityTest(TestCase):
+    def setUp(self):
+        self.client = Client()
+        self.citizen = CustomUser.objects.create_user(
+            username='test_citizen',
+            email='citizen@test.com',
+            phone_number='01711223344',
+            password='Password123!',
+            role='CITIZEN',
+            is_verified=True
         )
-        self.assertEqual(official.role, 'OFFICIAL')
-        self.assertTrue(official.is_official())
-        self.assertEqual(official.assigned_ward, self.ward)
-        self.assertEqual(official.assigned_department, self.dept)
+
+    def test_otp_service_lifecycle(self):
+        from issues.otp_service import send_verification_otp, verify_otp_code
+        res = send_verification_otp('01799887766', purpose='signup_citizen', full_name='Test Reporter')
+        self.assertTrue(res['success'])
+        code = res['dev_code']
+        self.assertEqual(len(code), 6)
+
+        # Test verification with wrong code
+        fail_res = verify_otp_code('01799887766', '000000', purpose='signup_citizen')
+        self.assertFalse(fail_res['success'])
+
+        # Test verification with correct code
+        ok_res = verify_otp_code('01799887766', code, purpose='signup_citizen')
+        self.assertTrue(ok_res['success'])
+
+    def test_profile_card_view_renders(self):
+        self.client.login(username='test_citizen', password='Password123!')
+        response = self.client.get(reverse('profile'))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "test_citizen")
+        self.assertContains(response, "Identity & Verification")
+        self.assertContains(response, "Civic Engagement Summary")
+
+    def test_login_and_logout_flow(self):
+        # GET login
+        response = self.client.get(reverse('login'))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Access Your Account")
+
+        # POST login with credentials
+        login_res = self.client.post(reverse('login'), {
+            'role': 'CITIZEN',
+            'auth_type': 'password',
+            'identifier': 'citizen@test.com',
+            'password': 'Password123!'
+        }, follow=True)
+        self.assertEqual(login_res.status_code, 200)
+
+        # Logout
+        logout_res = self.client.get(reverse('logout'), follow=True)
+        self.assertEqual(logout_res.status_code, 200)
+        self.assertContains(logout_res, "You have been logged out.")
 
 
 class AIImageVerificationTest(TestCase):
