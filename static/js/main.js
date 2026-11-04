@@ -28,6 +28,8 @@ const CATEGORY_COLORS = {
 
 document.addEventListener('DOMContentLoaded', () => {
     initThemeManager();
+    initStickyNavObserver();
+    initPromoSlideshow();
     initMainMap();
     initModalMap();
     fetchMapMarkersFromDjango();
@@ -796,7 +798,7 @@ window.closeReportModal = function() {
 };
 
 /* ==========================================================================
-   5. 1-Click Social Campaign Modal (Facebook / WhatsApp)
+   5. 1-Click Civic Dispatch Modal (WhatsApp & Official Notice)
    ========================================================================== */
 window.openCampaignModal = function(issueId) {
     const modal = document.getElementById('campaign-modal');
@@ -808,7 +810,7 @@ window.openCampaignModal = function(issueId) {
     if (!modal) return;
 
     if (copyStatus) copyStatus.classList.add('hidden');
-    textArea.value = 'Generating civic campaign post for Facebook & WhatsApp...';
+    textArea.value = 'Generating official civic dispatch & community mobilization notice...';
 
     modal.classList.remove('hidden');
 
@@ -877,7 +879,124 @@ window.handleUpvote = function(issueId, btnElement) {
 };
 
 /* ==========================================================================
-   7. Global Modal Keyboard & Backdrop Click Dismissal
+   7. Frozen Translucent Navbar Observer & 7-Day Auto-Sliding Promo Banner
+   ========================================================================== */
+function initStickyNavObserver() {
+    const stickyContainer = document.querySelector('.sticky-nav-container');
+    if (!stickyContainer) return;
+
+    // Fallback when CSS scroll-state container queries aren't supported
+    if (!window.CSS || !CSS.supports('container-type', 'scroll-state')) {
+        const updateStuckState = () => {
+            stickyContainer.classList.toggle('is-stuck', window.scrollY > 6);
+        };
+        window.addEventListener('scroll', updateStuckState, { passive: true });
+        updateStuckState();
+    }
+}
+
+let promoCurrentIndex = 0;
+let promoIntervalId = null;
+let promoIsPaused = false;
+const PROMO_SLIDE_DURATION_MS = 4500;
+
+function initPromoSlideshow() {
+    const slides = document.querySelectorAll('.promo-slide');
+    if (!slides || slides.length <= 1) return;
+
+    startPromoTimer();
+
+    // Touch swipe gesture support for smartphones
+    const viewport = document.getElementById('promo-slides-viewport');
+    if (viewport) {
+        let touchStartX = 0;
+        viewport.addEventListener('touchstart', (e) => {
+            touchStartX = e.changedTouches[0].screenX;
+            window.pausePromoSlideshow();
+        }, { passive: true });
+
+        viewport.addEventListener('touchend', (e) => {
+            const touchEndX = e.changedTouches[0].screenX;
+            const delta = touchEndX - touchStartX;
+            if (Math.abs(delta) > 40) {
+                if (delta < 0) {
+                    window.nextPromoSlide();
+                } else {
+                    window.prevPromoSlide();
+                }
+            }
+            window.resumePromoSlideshow();
+        }, { passive: true });
+    }
+}
+
+function startPromoTimer() {
+    if (promoIntervalId) clearInterval(promoIntervalId);
+    promoIntervalId = setInterval(() => {
+        if (!promoIsPaused) {
+            window.nextPromoSlide();
+        }
+    }, PROMO_SLIDE_DURATION_MS);
+}
+
+window.goToPromoSlide = function(index) {
+    const slides = document.querySelectorAll('.promo-slide');
+    const dots = document.querySelectorAll('.promo-dot');
+    if (!slides || slides.length === 0) return;
+
+    promoCurrentIndex = (index + slides.length) % slides.length;
+
+    slides.forEach((slide, idx) => {
+        if (idx === promoCurrentIndex) {
+            slide.classList.remove('hidden');
+            slide.classList.add('block');
+        } else {
+            slide.classList.remove('block');
+            slide.classList.add('hidden');
+        }
+    });
+
+    dots.forEach((dot, idx) => {
+        if (idx === promoCurrentIndex) {
+            dot.className = 'promo-dot h-2 rounded-full transition-all cursor-pointer w-6 bg-amber-400';
+        } else {
+            dot.className = 'promo-dot h-2 rounded-full transition-all cursor-pointer w-2 bg-white/35 hover:bg-white/60';
+        }
+    });
+};
+
+window.nextPromoSlide = function() {
+    const slides = document.querySelectorAll('.promo-slide');
+    if (!slides || slides.length === 0) return;
+    window.goToPromoSlide(promoCurrentIndex + 1);
+};
+
+window.prevPromoSlide = function() {
+    const slides = document.querySelectorAll('.promo-slide');
+    if (!slides || slides.length === 0) return;
+    window.goToPromoSlide(promoCurrentIndex - 1);
+};
+
+window.pausePromoSlideshow = function() {
+    promoIsPaused = true;
+};
+
+window.resumePromoSlideshow = function() {
+    promoIsPaused = false;
+};
+
+window.openCertificateModal = function(tabType) {
+    const modal = document.getElementById('certificate-modal');
+    if (modal) modal.classList.remove('hidden');
+};
+
+window.closeCertificateModal = function() {
+    const modal = document.getElementById('certificate-modal');
+    if (modal) modal.classList.add('hidden');
+};
+
+/* ==========================================================================
+   8. Global Modal Keyboard & Backdrop Click Dismissal
    ========================================================================== */
 document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
@@ -885,12 +1004,13 @@ document.addEventListener('keydown', (e) => {
         if (typeof closeIssueMapModal === 'function') closeIssueMapModal();
         if (typeof closeReportModal === 'function') closeReportModal();
         if (typeof closeCampaignModal === 'function') closeCampaignModal();
+        if (typeof closeCertificateModal === 'function') closeCertificateModal();
     }
 });
 
 // Click outside modal content to dismiss
 document.addEventListener('click', (e) => {
-    ['settings-modal', 'issue-map-modal', 'report-modal', 'campaign-modal'].forEach(modalId => {
+    ['settings-modal', 'issue-map-modal', 'report-modal', 'campaign-modal', 'certificate-modal'].forEach(modalId => {
         const modal = document.getElementById(modalId);
         if (modal && !modal.classList.contains('hidden') && e.target === modal) {
             modal.classList.add('hidden');

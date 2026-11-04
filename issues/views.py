@@ -4,9 +4,10 @@ Provides citizen reporting, AI image verification pipeline, 1-click social campa
 formal PDF petitions, municipal authority dashboard, and public ward accountability board.
 """
 
+from datetime import timedelta
 from django.shortcuts import render, redirect, get_object_or_404
 from django.http import JsonResponse, HttpResponse
-from django.db.models import Q, Count, Avg, F
+from django.db.models import Q, Count, Avg, Sum, F
 from django.contrib import messages
 from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.decorators import login_required
@@ -22,6 +23,159 @@ from .campaign_utils import generate_social_campaign_data
 from .pdf_generator import generate_petition_pdf
 from .notifications import send_council_threshold_email
 
+
+
+def _build_seven_day_promo_slides():
+    """
+    Builds the 7-Day Promotion & Civic Spotlight Banner Slideshow cards.
+    1. Authority Member Promotion Cards: Officials who solved upvoted problems (featured for 7 days with Credit Score).
+    2. General Citizen Promotion Cards: Citizens who reported problems & alerted authorities (featured for 7 days with Credit Score & Authority Prize).
+    """
+    now = timezone.now()
+    seven_days_ago = now - timedelta(days=7)
+    slides = []
+
+    # 1. Authority Members who solved upvoted problems (7-day window first, fallback to recent resolved)
+    resolved_issues = Issue.objects.select_related('ward', 'department', 'resolved_by').filter(
+        status='Resolved'
+    ).order_by('-resolved_at', '-upvotes_count')
+
+    recent_resolved = [i for i in resolved_issues if i.resolved_at and i.resolved_at >= seven_days_ago]
+    if not recent_resolved:
+        recent_resolved = list(resolved_issues[:3])
+
+    default_official = CustomUser.objects.filter(role='OFFICIAL').select_related('assigned_ward', 'assigned_department').first()
+
+    for issue in recent_resolved[:3]:
+        official = issue.resolved_by or default_official
+        if official:
+            official_name = official.get_full_name() or official.username
+            designation = official.designation or "Municipal Executive Engineer"
+            credit_score = max(official.credit_score, 450 + issue.upvotes_count * 12)
+            avatar_url = official.avatar_url
+        else:
+            official_name = issue.ward.councillor_name if issue.ward else "Engr. Md. Mofizur Rahman"
+            designation = "Ward Councillor & Engineering Lead"
+            credit_score = 620 + issue.upvotes_count * 10
+            avatar_url = "https://ui-avatars.com/api/?name=Municipal+Official&background=0f766e&color=fff&bold=true"
+
+        ref_time = issue.resolved_at or issue.updated_at or now
+        elapsed_days = max(0, (now - ref_time).days)
+        days_left = max(1, 7 - min(elapsed_days, 6))
+
+        slides.append({
+            'slide_type': 'authority',
+            'badge_label': '🏛️ AUTHORITY PUBLIC SUPPORT SPOTLIGHT • 7-DAY FEATURE',
+            'person_name': official_name,
+            'person_role': designation,
+            'ward_label': f"{issue.ward.ward_number} ({issue.ward.name})" if issue.ward else "Dhaka Municipal Jurisdiction",
+            'credit_score': credit_score,
+            'prize_or_pledge': "Public Support Verified • Rapid Action Award",
+            'issue_id': issue.id,
+            'issue_title': issue.title,
+            'issue_category': issue.category,
+            'upvotes': issue.upvotes_count,
+            'photo_url': issue.resolution_proof_photo.url if issue.resolution_proof_photo else (issue.photo.url if issue.photo else None),
+            'avatar_url': avatar_url,
+            'days_left': days_left,
+            'action_summary': issue.resolution_notes or "Dispatched emergency municipal work crew and resolved community-upvoted hazard.",
+        })
+
+    # 2. General Citizens who posted problems and called the authority (7-day window)
+    escalated_issues = Issue.objects.select_related('ward', 'department', 'reporter').filter(
+        upvotes_count__gte=10
+    ).order_by('-upvotes_count', '-created_at')
+
+    recent_citizen_issues = [i for i in escalated_issues if i.created_at >= seven_days_ago]
+    if not recent_citizen_issues:
+        recent_citizen_issues = list(escalated_issues[:3])
+
+    for issue in recent_citizen_issues[:3]:
+        reporter = issue.reporter
+        citizen_name = issue.reporter_name or (reporter.get_full_name() if reporter else "Arif Ahmed")
+        if reporter:
+            credit_score = max(reporter.credit_score, 220 + issue.upvotes_count * 8)
+            prize_title = reporter.authority_prize_title or f"Prized by {issue.ward.ward_number if issue.ward else 'Local'} Authority • Civic Hero Crest"
+            avatar_url = reporter.avatar_url
+        else:
+            credit_score = 240 + issue.upvotes_count * 7
+            prize_title = f"Prized by {issue.ward.ward_number if issue.ward else 'Local'} Councillor • Civic Vigilance Award"
+            name_slug = citizen_name.replace(' ', '+')
+            avatar_url = f"https://ui-avatars.com/api/?name={name_slug}&background=1d4ed8&color=fff&bold=true"
+
+        elapsed_days = max(0, (now - issue.created_at).days)
+        days_left = max(1, 7 - min(elapsed_days, 6))
+
+        slides.append({
+            'slide_type': 'citizen',
+            'badge_label': '🌟 CITIZEN CIVIC CHAMPION • PRIZED BY LOCAL AUTHORITY',
+            'person_name': citizen_name,
+            'person_role': 'Verified Community Reporter & Authority Caller',
+            'ward_label': f"{issue.ward.ward_number} ({issue.ward.name})" if issue.ward else "Dhaka Municipal Ward",
+            'credit_score': credit_score,
+            'prize_or_pledge': prize_title,
+            'issue_id': issue.id,
+            'issue_title': issue.title,
+            'issue_category': issue.category,
+            'upvotes': issue.upvotes_count,
+            'photo_url': issue.photo.url if issue.photo else None,
+            'avatar_url': avatar_url,
+            'days_left': days_left,
+            'action_summary': f"Reported critical {issue.category.lower()} hazard and mobilized {issue.upvotes_count} citizen upvotes to alert {issue.ward.councillor_name if issue.ward else 'Municipal Authority'}.",
+        })
+
+    # Interleave authority and citizen slides so the auto-slideshow alternates smoothly
+    auth_slides = [s for s in slides if s['slide_type'] == 'authority']
+    cit_slides = [s for s in slides if s['slide_type'] == 'citizen']
+
+    if not auth_slides:
+        official_name = (default_official.get_full_name() or default_official.username) if default_official else "Engr. Md. Mofizur Rahman"
+        auth_slides.append({
+            'slide_type': 'authority',
+            'badge_label': '🏛️ AUTHORITY PUBLIC SUPPORT SPOTLIGHT • 7-DAY FEATURE',
+            'person_name': official_name,
+            'person_role': default_official.designation if (default_official and default_official.designation) else "Ward Councillor & Engineering Lead",
+            'ward_label': f"{default_official.assigned_ward.ward_number} ({default_official.assigned_ward.name})" if (default_official and default_official.assigned_ward) else "Ward 19 (Banani & Gulshan)",
+            'credit_score': default_official.credit_score if default_official else 860,
+            'prize_or_pledge': "Public Support Verified • Rapid Action Award",
+            'issue_id': 1,
+            'issue_title': "24/7 Emergency Municipal Road & Drainage Response Unit",
+            'issue_category': "Infrastructure",
+            'upvotes': 42,
+            'photo_url': None,
+            'avatar_url': default_official.avatar_url if default_official else "https://ui-avatars.com/api/?name=Municipal+Official&background=0f766e&color=fff&bold=true",
+            'days_left': 7,
+            'action_summary': "Mobilizing rapid engineering repair teams to resolve community-upvoted civic defects within 48 hours.",
+        })
+
+    if not cit_slides:
+        cit_slides.append({
+            'slide_type': 'citizen',
+            'badge_label': '🌟 CITIZEN CIVIC CHAMPION • PRIZED BY LOCAL AUTHORITY',
+            'person_name': "Arif Ahmed",
+            'person_role': "Verified Community Reporter & Authority Caller",
+            'ward_label': "Ward 19 (Banani & Gulshan)",
+            'credit_score': 640,
+            'prize_or_pledge': "Prized by Ward 19 Authority • Gold Civic Vigilance Crest",
+            'issue_id': 1,
+            'issue_title': "Verified On-Site Hazard Reporting & Councillor Escalation",
+            'issue_category': "Pothole",
+            'upvotes': 46,
+            'photo_url': None,
+            'avatar_url': "https://ui-avatars.com/api/?name=Arif+Ahmed&background=1d4ed8&color=fff&bold=true",
+            'days_left': 7,
+            'action_summary': "Reported critical road crater with camera EXIF proof and called the Ward Councillor to initiate repairs.",
+        })
+
+    interleaved = []
+    max_len = max(len(auth_slides), len(cit_slides))
+    for idx in range(max_len):
+        if idx < len(auth_slides):
+            interleaved.append(auth_slides[idx])
+        if idx < len(cit_slides):
+            interleaved.append(cit_slides[idx])
+
+    return interleaved
 
 
 def index_view(request):
@@ -76,11 +230,13 @@ def index_view(request):
 
     wards = Ward.objects.all().order_by('ward_number')
     form = IssueForm()
+    promo_slides = _build_seven_day_promo_slides()
 
     context = {
         'issues': issues,
         'stats': stats,
         'wards': wards,
+        'promo_slides': promo_slides,
         'selected_ward': ward_filter,
         'selected_category': category_filter,
         'selected_status': status_filter,
@@ -164,6 +320,14 @@ def create_issue_view(request):
                 issue.longitude = 90.4125
 
             issue.save()
+
+            # Award Citizen Credit Score for reporting and calling the authority
+            if request.user.is_authenticated:
+                request.user.credit_score = (request.user.credit_score or 100) + 35
+                if not request.user.authority_prize_title:
+                    ward_tag = issue.ward.ward_number if issue.ward else "Municipal"
+                    request.user.authority_prize_title = f"Prized by {ward_tag} Authority • Active Civic Reporter"
+                request.user.save(update_fields=['credit_score', 'authority_prize_title'])
 
             # Record initial status log
             StatusHistory.objects.create(
@@ -283,6 +447,14 @@ def upvote_issue_api(request, issue_id):
         issue.save()
         issue.refresh_from_db()
 
+        # Reward reporter's Citizen Credit Score when community supports their report
+        if issue.reporter:
+            issue.reporter.credit_score = (issue.reporter.credit_score or 100) + 5
+            if issue.upvotes_count >= 10 and not issue.reporter.authority_prize_title:
+                ward_tag = issue.ward.ward_number if issue.ward else "Municipal"
+                issue.reporter.authority_prize_title = f"Prized by {ward_tag} Authority • Civic Hero Award"
+            issue.reporter.save(update_fields=['credit_score', 'authority_prize_title'])
+
         # Check threshold (10+ upvotes triggers civic escalation)
         notified = False
         if issue.upvotes_count >= 10 and not issue.threshold_notified:
@@ -375,6 +547,141 @@ def accountability_board_view(request):
     return render(request, 'issues/accountability_board.html', context)
 
 
+def authority_leaderboard_view(request):
+    """
+    Dedicated Leaderboard for Municipal Authority Members.
+    Ranks authority officials and ward councillors by Credit Score, upvoted issues solved,
+    and public support so officials are motivated to resolve citizen problems quickly.
+    """
+    officials = CustomUser.objects.filter(role='OFFICIAL').select_related('assigned_ward', 'assigned_department').order_by('-credit_score')
+    authority_leaders = []
+
+    for off in officials:
+        solved_qs = Issue.objects.filter(Q(resolved_by=off) | Q(ward=off.assigned_ward, status='Resolved')).distinct()
+        solved_count = solved_qs.count()
+        upvotes_honored = sum(i.upvotes_count for i in solved_qs)
+        computed_credit = max(off.credit_score, 400 + solved_count * 65 + upvotes_honored * 5)
+
+        authority_leaders.append({
+            'name': off.get_full_name() or off.username,
+            'username': off.username,
+            'designation': off.designation or 'Municipal Executive Engineer',
+            'ward_label': f"{off.assigned_ward.ward_number} — {off.assigned_ward.name}" if off.assigned_ward else 'Dhaka City Corporation',
+            'city_corp': off.assigned_ward.city_corporation if off.assigned_ward else 'DNCC / DSCC',
+            'department': off.assigned_department.name if off.assigned_department else 'Civil Infrastructure & Roads',
+            'solved_count': solved_count,
+            'upvotes_honored': upvotes_honored,
+            'credit_score': computed_credit,
+            'badge': off.authority_prize_title or 'Public Support Star • Active Authority',
+            'avatar_url': off.avatar_url,
+            'is_promo_featured': True,
+        })
+
+    # Also include Ward Councillors from Wards not yet represented by an official user account
+    existing_wards = {off.assigned_ward_id for off in officials if off.assigned_ward_id}
+    for w in Ward.objects.exclude(id__in=existing_wards):
+        solved_qs = w.issues.filter(status='Resolved')
+        solved_count = solved_qs.count()
+        upvotes_honored = sum(i.upvotes_count for i in solved_qs)
+        computed_credit = 380 + solved_count * 60 + upvotes_honored * 5
+        name_slug = w.councillor_name.replace(' ', '+')
+        authority_leaders.append({
+            'name': w.councillor_name,
+            'username': None,
+            'designation': f"Honorable Ward Councillor ({w.ward_number})",
+            'ward_label': f"{w.ward_number} — {w.name}",
+            'city_corp': w.city_corporation,
+            'department': 'Municipal Ward Council Office',
+            'solved_count': solved_count,
+            'upvotes_honored': upvotes_honored,
+            'credit_score': computed_credit,
+            'badge': 'Public Support Verified • Ward Authority' if solved_count > 0 else 'Active Ward Jurisdiction',
+            'avatar_url': f"https://ui-avatars.com/api/?name={name_slug}&background=0f766e&color=fff&bold=true",
+            'is_promo_featured': solved_count > 0,
+        })
+
+    authority_leaders.sort(key=lambda x: x['credit_score'], reverse=True)
+
+    return render(request, 'issues/leaderboard_authority.html', {
+        'authority_leaders': authority_leaders,
+        'total_officials': len(authority_leaders),
+    })
+
+
+def citizen_leaderboard_view(request):
+    """
+    Dedicated Leaderboard for Local Citizens.
+    Ranks general citizens by Credit Score, verified problems posted, community upvotes mobilized,
+    and Prizes awarded by the Local Authority.
+    """
+    citizen_users = CustomUser.objects.filter(role='CITIZEN').order_by('-credit_score')
+    citizen_leaders = []
+    seen_names = set()
+
+    for cit in citizen_users:
+        full_name = cit.get_full_name() or cit.username
+        seen_names.add(full_name.lower())
+        reports_qs = Issue.objects.filter(Q(reporter=cit) | Q(reporter_name__iexact=full_name)).select_related('ward')
+        reports_count = reports_qs.count()
+        upvotes_mobilized = sum(i.upvotes_count for i in reports_qs)
+        resolved_reports = reports_qs.filter(status='Resolved').count()
+        first_ward = reports_qs.first().ward if reports_qs.exists() else None
+        computed_credit = max(cit.credit_score, 150 + reports_count * 40 + upvotes_mobilized * 6)
+
+        prize = cit.authority_prize_title
+        if not prize:
+            ward_num = first_ward.ward_number if first_ward else "Ward 19"
+            prize = f"🏆 Prized by {ward_num} Authority • Civic Hero Medallion" if upvotes_mobilized >= 10 else f"🎖️ {ward_num} Civic Watch Recognition"
+
+        citizen_leaders.append({
+            'name': full_name,
+            'username': cit.username,
+            'ward_label': f"{first_ward.ward_number} ({first_ward.name})" if first_ward else "Dhaka Metropolitan Citizen",
+            'reports_count': max(reports_count, 1),
+            'upvotes_mobilized': upvotes_mobilized,
+            'resolved_reports': resolved_reports,
+            'credit_score': computed_credit,
+            'prize_badge': prize,
+            'avatar_url': cit.avatar_url,
+            'is_promo_featured': upvotes_mobilized >= 10,
+        })
+
+    # Include citizen reporters from Issue records who reported issues
+    for issue in Issue.objects.select_related('ward').all():
+        r_name = (issue.reporter_name or '').strip()
+        if not r_name or r_name.lower() in seen_names or r_name == 'Anonymous Citizen':
+            continue
+        seen_names.add(r_name.lower())
+        r_issues = Issue.objects.filter(reporter_name__iexact=r_name)
+        r_count = r_issues.count()
+        r_upvotes = sum(i.upvotes_count for i in r_issues)
+        r_resolved = r_issues.filter(status='Resolved').count()
+        computed_credit = 140 + r_count * 40 + r_upvotes * 6
+        ward_num = issue.ward.ward_number if issue.ward else "Local Ward"
+        prize = f"🏆 Prized by {ward_num} Authority • Civic Sentinel Prize" if r_upvotes >= 15 else f"🎖️ {ward_num} Authority Commendation"
+        name_slug = r_name.replace(' ', '+')
+
+        citizen_leaders.append({
+            'name': r_name,
+            'username': None,
+            'ward_label': f"{issue.ward.ward_number} ({issue.ward.name})" if issue.ward else "Dhaka Municipal Ward",
+            'reports_count': r_count,
+            'upvotes_mobilized': r_upvotes,
+            'resolved_reports': r_resolved,
+            'credit_score': computed_credit,
+            'prize_badge': prize,
+            'avatar_url': f"https://ui-avatars.com/api/?name={name_slug}&background=2563eb&color=fff&bold=true",
+            'is_promo_featured': r_upvotes >= 10,
+        })
+
+    citizen_leaders.sort(key=lambda x: x['credit_score'], reverse=True)
+
+    return render(request, 'issues/leaderboard_citizens.html', {
+        'citizen_leaders': citizen_leaders,
+        'total_citizens': len(citizen_leaders),
+    })
+
+
 def authority_dashboard_view(request):
     """
     Municipal Authority & Ward Official Dashboard
@@ -442,6 +749,14 @@ def update_issue_status_view(request, issue_id):
 
             if new_status == 'Resolved' and not issue.resolved_at:
                 issue.resolved_at = timezone.now()
+            if new_status == 'Resolved' and request.user.is_authenticated:
+                issue.resolved_by = request.user
+                # Award Authority Credit Score for solving upvoted community problems
+                bonus_points = 60 + (issue.upvotes_count * 4)
+                request.user.credit_score = (request.user.credit_score or 100) + bonus_points
+                if not request.user.authority_prize_title:
+                    request.user.authority_prize_title = "Public Support Star • Rapid Problem Solver"
+                request.user.save(update_fields=['credit_score', 'authority_prize_title'])
 
             issue.save()
 

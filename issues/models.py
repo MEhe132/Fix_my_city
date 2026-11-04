@@ -133,6 +133,10 @@ class CustomUser(AbstractUser):
     is_verified = models.BooleanField(default=False, help_text="OTP verification status for phone or email")
     is_official_approved = models.BooleanField(default=False, help_text="Official credential approval by City Administrator")
 
+    # Credit Score & Local Authority Recognition / Prize System
+    credit_score = models.IntegerField(default=100, help_text="Credit score earned by Officials (solving upvoted issues) or Citizens (reporting & alerting authorities)")
+    authority_prize_title = models.CharField(max_length=160, blank=True, default='', help_text="Prize or recognition badge awarded by local authority")
+
     def is_official(self):
         return self.role in ['OFFICIAL', 'ADMIN'] or self.is_staff or self.is_superuser
 
@@ -256,6 +260,7 @@ class Issue(models.Model):
     exif_timestamp = models.CharField(max_length=100, blank=True, default='')
 
     # Resolution details by Municipal Authority
+    resolved_by = models.ForeignKey(CustomUser, on_delete=models.SET_NULL, null=True, blank=True, related_name='resolved_issues')
     resolution_proof_photo = models.ImageField(upload_to='resolution_proofs/', blank=True, null=True)
     resolution_notes = models.TextField(blank=True, default='')
     resolved_at = models.DateTimeField(null=True, blank=True)

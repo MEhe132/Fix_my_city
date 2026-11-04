@@ -152,9 +152,9 @@
                 </button>
             </div>
 
-            <!-- 1-Click Social Campaign Trigger -->
+            <!-- 1-Click Civic Dispatch Trigger -->
             <button onclick="openCampaignModal('{{ issue.id }}')" class="w-full py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs rounded-2xl shadow transition flex items-center justify-center gap-2 cursor-pointer">
-                <span>📢 1-Click Social Campaign (Facebook / WhatsApp)</span>
+                <span>📢 1-Click Civic Dispatch & Councillor Call Notice</span>
             </button>
 
             <!-- Automated Official PDF Petition Download -->
@@ -207,7 +207,7 @@
 
 </div>
 
-<!-- 1-Click Social Campaign Modal -->
+<!-- 1-Click Civic Dispatch Modal -->
 <div id="campaign-modal" class="modal-overlay fixed inset-0 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 z-50 hidden">
     <div class="bg-white border border-slate-200 rounded-3xl w-full max-w-lg p-6 shadow-2xl relative space-y-4">
         
@@ -215,8 +215,8 @@
             <div class="flex items-center gap-2">
                 <span class="text-xl">📢</span>
                 <div>
-                    <h2 class="text-base font-extrabold text-slate-900">1-Click Social Media Campaign</h2>
-                    <p class="text-[11px] text-slate-500">Mobilize community pressure on Facebook & WhatsApp</p>
+                    <h2 class="text-base font-extrabold text-slate-900">1-Click Civic Dispatch & Escalation Notice</h2>
+                    <p class="text-[11px] text-slate-500">Send formal municipal notice & mobilize ward neighbors</p>
                 </div>
             </div>
             <button onclick="closeCampaignModal()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-400 hover:text-red-500 flex items-center justify-center transition cursor-pointer text-lg">&times;</button>
@@ -224,7 +224,7 @@
 
         <div class="space-y-1.5">
             <label class="text-xs font-bold text-slate-700 flex justify-between">
-                <span>Pre-Formatted Post with Ward Tags & Upvote Count</span>
+                <span>Pre-Formatted Municipal Notice with Ward Tags & Upvote Count</span>
                 <span id="copy-status" class="text-emerald-600 text-[11px] hidden">✓ Copied to clipboard!</span>
             </label>
             <textarea id="campaign-text-area" class="w-full h-36 px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-mono-code text-slate-800 focus:outline-none" readonly></textarea>
@@ -232,16 +232,12 @@
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
             <a id="btn-share-whatsapp" href="#" target="_blank" class="py-2.5 px-4 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold flex items-center justify-center gap-2 shadow transition">
-                <span>💬 Share on WhatsApp</span>
+                <span>💬 Dispatch on WhatsApp</span>
             </a>
-            <a id="btn-share-facebook" href="#" target="_blank" class="py-2.5 px-4 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold flex items-center justify-center gap-2 shadow transition">
-                <span>🔵 Share on Facebook</span>
-            </a>
+            <button onclick="copyCampaignText()" class="py-2.5 px-4 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-bold flex items-center justify-center gap-2 shadow transition cursor-pointer">
+                <span>📋 Copy Official Notice</span>
+            </button>
         </div>
-
-        <button onclick="copyCampaignText()" class="w-full py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-xl text-xs font-bold flex items-center justify-center gap-2 transition cursor-pointer border border-slate-200">
-            <span>📋 Copy Complete Campaign Copy</span>
-        </button>
     </div>
 </div>
 {% endblock %}

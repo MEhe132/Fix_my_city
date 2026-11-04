@@ -1,0 +1,140 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Authority Leaderboard — Municipal Official Credit Scores | Fix My City BD{% endblock %}
+
+{% block content %}
+<!-- Header Banner -->
+<section class="bg-gradient-to-r from-slate-900 via-amber-950 to-slate-900 text-white rounded-2xl p-5 sm:p-6 shadow-md flex flex-col md:flex-row justify-between items-start md:items-center gap-4 border border-amber-500/30">
+    <div class="space-y-1.5">
+        <div class="flex items-center gap-2">
+            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-400/20 text-amber-300 border border-amber-400/40 uppercase tracking-wider">
+                🏛️ Authority Public Support Rankings
+            </span>
+            <span class="text-xs text-slate-300">• 7-Day Banner Promotion Ledger</span>
+        </div>
+        <h1 class="text-xl sm:text-2xl font-black tracking-tight">Municipal Authority Leaderboard</h1>
+        <p class="text-xs text-slate-300 max-w-2xl leading-relaxed">
+            Authority members and Ward Councillors earn <b>Credit Score</b> points every time they resolve an upvoted citizen issue. Top-performing officials are automatically promoted on the 7-day homepage banner to build public support.
+        </p>
+    </div>
+
+    <div class="flex items-center gap-2">
+        <a href="{% url 'citizen_leaderboard' %}" class="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-white text-xs font-bold transition">
+            🏅 Switch to Citizen Leaderboard &rarr;
+        </a>
+    </div>
+</section>
+
+<!-- Top 3 Authority Podium Cards -->
+<section class="grid grid-cols-1 md:grid-cols-3 gap-4">
+    {% for leader in authority_leaders|slice:":3" %}
+    <div class="bg-white border {% if forloop.first %}border-amber-400 ring-2 ring-amber-400/20{% else %}border-slate-200{% endif %} rounded-2xl p-5 shadow-xs flex flex-col justify-between gap-3 relative overflow-hidden">
+        <div class="flex items-start justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+                <img src="{{ leader.avatar_url }}" alt="{{ leader.name }}" width="52" height="52" class="w-13 h-13 rounded-xl object-cover border-2 {% if forloop.first %}border-amber-400{% else %}border-teal-500{% endif %}">
+                <div class="min-w-0">
+                    <div class="text-[10px] font-extrabold uppercase text-amber-600">
+                        {% if forloop.counter == 1 %}🥇 Rank #1 Authority{% elif forloop.counter == 2 %}🥈 Rank #2 Authority{% else %}🥉 Rank #3 Authority{% endif %}
+                    </div>
+                    <h3 class="text-sm font-black text-slate-900 truncate">{{ leader.name }}</h3>
+                    <p class="text-[11px] text-slate-500 truncate">{{ leader.designation }}</p>
+                </div>
+            </div>
+            <span class="px-2.5 py-1 rounded-xl bg-amber-100 text-amber-900 font-mono-code font-black text-xs flex-shrink-0">
+                ★ {{ leader.credit_score }}
+            </span>
+        </div>
+
+        <div class="p-3 rounded-xl bg-slate-50 border border-slate-100 grid grid-cols-2 gap-2 text-xs">
+            <div>
+                <span class="text-[10px] text-slate-400 font-bold uppercase block">Jurisdiction</span>
+                <span class="font-bold text-slate-800 truncate block">{{ leader.ward_label }}</span>
+            </div>
+            <div>
+                <span class="text-[10px] text-slate-400 font-bold uppercase block">Solved / Upvotes</span>
+                <span class="font-extrabold text-emerald-600">{{ leader.solved_count }} Solved ({{ leader.upvotes_honored }} ▲)</span>
+            </div>
+        </div>
+
+        <div class="flex items-center justify-between text-[11px] pt-1">
+            <span class="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold">
+                {{ leader.badge }}
+            </span>
+            {% if leader.is_promo_featured %}
+            <span class="text-[10px] font-extrabold text-amber-600">🔥 7-Day Banner Active</span>
+            {% endif %}
+        </div>
+    </div>
+    {% endfor %}
+</section>
+
+<!-- Full Authority Ranking Table -->
+<section class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-6 shadow-xs overflow-hidden space-y-4">
+    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2">
+        <div>
+            <h2 class="text-sm font-extrabold text-slate-900">Complete Municipal Authority Credit Score Standings</h2>
+            <p class="text-[11px] text-slate-500">Ranked by Official Credit Score, Resolved Upvoted Problems, and Public Support Status</p>
+        </div>
+        <a href="{% url 'authority_dashboard' %}" class="px-3 py-1.5 bg-purple-600 hover:bg-purple-700 text-white rounded-xl text-xs font-bold transition">
+            🛡️ Open Official Triage Desk
+        </a>
+    </div>
+
+    <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse text-xs">
+            <thead>
+                <tr class="border-b border-slate-200 bg-slate-50 text-[11px] font-extrabold text-slate-500 uppercase tracking-wider">
+                    <th class="py-3 px-3">Rank</th>
+                    <th class="py-3 px-3">Authority Member</th>
+                    <th class="py-3 px-3">Ward & Department</th>
+                    <th class="py-3 px-3 text-center">Solved Issues</th>
+                    <th class="py-3 px-3 text-center">Citizen Upvotes Honored</th>
+                    <th class="py-3 px-3 text-center">Credit Score</th>
+                    <th class="py-3 px-3">Public Support Status</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100">
+                {% for leader in authority_leaders %}
+                <tr class="hover:bg-slate-50/80 transition">
+                    <td class="py-3 px-3 font-black text-slate-700">
+                        #{{ forloop.counter }}
+                    </td>
+                    <td class="py-3 px-3">
+                        <div class="flex items-center gap-2.5">
+                            <img src="{{ leader.avatar_url }}" alt="{{ leader.name }}" width="32" height="32" class="w-8 h-8 rounded-lg object-cover">
+                            <div>
+                                <div class="font-extrabold text-slate-900">{{ leader.name }}</div>
+                                <div class="text-[11px] text-slate-500">{{ leader.designation }}</div>
+                            </div>
+                        </div>
+                    </td>
+                    <td class="py-3 px-3">
+                        <div class="font-bold text-slate-800">{{ leader.ward_label }}</div>
+                        <div class="text-[10px] text-slate-400">{{ leader.department }}</div>
+                    </td>
+                    <td class="py-3 px-3 text-center">
+                        <span class="px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-extrabold">
+                            {{ leader.solved_count }}
+                        </span>
+                    </td>
+                    <td class="py-3 px-3 text-center font-mono-code font-bold text-blue-600">
+                        ▲ {{ leader.upvotes_honored }}
+                    </td>
+                    <td class="py-3 px-3 text-center">
+                        <span class="px-2.5 py-1 rounded-lg bg-amber-100 text-amber-900 font-mono-code font-black">
+                            ★ {{ leader.credit_score }}
+                        </span>
+                    </td>
+                    <td class="py-3 px-3">
+                        <span class="px-2 py-0.5 rounded-md bg-teal-50 text-teal-800 border border-teal-200 text-[10px] font-bold">
+                            {{ leader.badge }}
+                        </span>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endblock %}

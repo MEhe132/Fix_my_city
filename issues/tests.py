@@ -264,6 +264,30 @@ class PublicAccountabilityAndTriageViewsTest(TestCase):
         self.assertEqual(latest_log.new_status, 'Resolved')
         self.assertEqual(latest_log.changed_by, self.official)
 
+        # Verify official credit score increased and resolved_by recorded
+        self.official.refresh_from_db()
+        self.assertEqual(self.issue.resolved_by, self.official)
+        self.assertGreater(self.official.credit_score, 100)
+
+    def test_promo_slideshow_and_approval_certificate_section_on_index(self):
+        response = self.client.get(reverse('index'))
+        self.assertEqual(response.status_code, 200)
+        self.assertIn('promo_slides', response.context)
+        self.assertGreaterEqual(len(response.context['promo_slides']), 2)
+        self.assertContains(response, "7-Day Public Promotion")
+        self.assertContains(response, "Pinned Permission Certificate")
+        self.assertContains(response, "Pinned Authority Authentication")
+
+    def test_dual_leaderboards_render(self):
+        auth_res = self.client.get(reverse('authority_leaderboard'))
+        self.assertEqual(auth_res.status_code, 200)
+        self.assertContains(auth_res, "Municipal Authority Leaderboard")
+        self.assertContains(auth_res, "ward_officer")
+
+        cit_res = self.client.get(reverse('citizen_leaderboard'))
+        self.assertEqual(cit_res.status_code, 200)
+        self.assertContains(cit_res, "Local Citizen Leaderboard")
+
     def test_reverse_geocode_endpoint(self):
         response = self.client.get(reverse('api_reverse_geocode'), {'lat': '23.7937', 'lng': '90.4066'})
         self.assertEqual(response.status_code, 200)

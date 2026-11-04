@@ -1,0 +1,133 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Citizen Leaderboard — Local People Credit Scores & Prizes | Fix My City BD{% endblock %}
+
+{% block content %}
+<!-- Header Banner -->
+<section class="bg-gradient-to-r from-slate-900 via-blue-950 to-slate-900 text-white rounded-2xl p-5 sm:p-6 shadow-md flex flex-col md:flex-row justify-between items-start md:items-center gap-4 border border-blue-500/30">
+    <div class="space-y-1.5">
+        <div class="flex items-center gap-2">
+            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-sky-400/20 text-sky-300 border border-sky-400/40 uppercase tracking-wider">
+                🏅 Local Citizen Champions & Authority Prizes
+            </span>
+            <span class="text-xs text-slate-300">• 7-Day Spotlight Eligible</span>
+        </div>
+        <h1 class="text-xl sm:text-2xl font-black tracking-tight">Local Citizen Leaderboard</h1>
+        <p class="text-xs text-slate-300 max-w-2xl leading-relaxed">
+            General citizens who report broken infrastructure and call local authorities earn <b>Citizen Credit Scores</b>, 7-day homepage promotion, and official <b>Prizes & Commendations</b> from their Ward Authority.
+        </p>
+    </div>
+
+    <div class="flex items-center gap-2">
+        <a href="{% url 'authority_leaderboard' %}" class="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-white text-xs font-bold transition">
+            🏛️ Switch to Authority Leaderboard &rarr;
+        </a>
+    </div>
+</section>
+
+<!-- Top 3 Prized Citizens Podium -->
+<section class="grid grid-cols-1 md:grid-cols-3 gap-4">
+    {% for citizen in citizen_leaders|slice:":3" %}
+    <div class="bg-white border {% if forloop.first %}border-blue-500 ring-2 ring-blue-500/20{% else %}border-slate-200{% endif %} rounded-2xl p-5 shadow-xs flex flex-col justify-between gap-3">
+        <div class="flex items-start justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+                <img src="{{ citizen.avatar_url }}" alt="{{ citizen.name }}" width="52" height="52" class="w-13 h-13 rounded-xl object-cover border-2 {% if forloop.first %}border-amber-400{% else %}border-blue-500{% endif %}">
+                <div class="min-w-0">
+                    <div class="text-[10px] font-extrabold uppercase text-blue-600">
+                        {% if forloop.counter == 1 %}🥇 #1 Prized Citizen{% elif forloop.counter == 2 %}🥈 #2 Prized Citizen{% else %}🥉 #3 Prized Citizen{% endif %}
+                    </div>
+                    <h3 class="text-sm font-black text-slate-900 truncate">{{ citizen.name }}</h3>
+                    <p class="text-[11px] text-slate-500 truncate">{{ citizen.ward_label }}</p>
+                </div>
+            </div>
+            <span class="px-2.5 py-1 rounded-xl bg-blue-100 text-blue-900 font-mono-code font-black text-xs flex-shrink-0">
+                ★ {{ citizen.credit_score }}
+            </span>
+        </div>
+
+        <div class="p-3 rounded-xl bg-slate-50 border border-slate-100 grid grid-cols-2 gap-2 text-xs">
+            <div>
+                <span class="text-[10px] text-slate-400 font-bold uppercase block">Problems Posted</span>
+                <span class="font-extrabold text-slate-900">{{ citizen.reports_count }} Verified Reports</span>
+            </div>
+            <div>
+                <span class="text-[10px] text-slate-400 font-bold uppercase block">Public Upvotes</span>
+                <span class="font-extrabold text-blue-600">▲ {{ citizen.upvotes_mobilized }} Mobilized</span>
+            </div>
+        </div>
+
+        <div class="p-2 rounded-xl bg-amber-50 border border-amber-200 text-[11px] font-bold text-amber-900 flex items-center justify-between">
+            <span class="truncate">{{ citizen.prize_badge }}</span>
+            <span class="text-[9px] uppercase font-black bg-amber-200 px-1.5 py-0.5 rounded ml-1 flex-shrink-0">Prized</span>
+        </div>
+    </div>
+    {% endfor %}
+</section>
+
+<!-- Full Citizen Leaderboard Table -->
+<section class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-6 shadow-xs overflow-hidden space-y-4">
+    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2">
+        <div>
+            <h2 class="text-sm font-extrabold text-slate-900">Local Citizen Credit Score & Prize Registry</h2>
+            <p class="text-[11px] text-slate-500">Citizens are prized by local ward authorities based on verified reports and community support</p>
+        </div>
+        <a href="{% url 'index' %}" class="px-3 py-1.5 bg-teal-600 hover:bg-teal-700 text-white rounded-xl text-xs font-bold transition">
+            + Report Problem & Earn Credit
+        </a>
+    </div>
+
+    <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse text-xs">
+            <thead>
+                <tr class="border-b border-slate-200 bg-slate-50 text-[11px] font-extrabold text-slate-500 uppercase tracking-wider">
+                    <th class="py-3 px-3">Rank</th>
+                    <th class="py-3 px-3">Local Citizen</th>
+                    <th class="py-3 px-3">Ward Community</th>
+                    <th class="py-3 px-3 text-center">Reports Posted</th>
+                    <th class="py-3 px-3 text-center">Upvotes Mobilized</th>
+                    <th class="py-3 px-3 text-center">Credit Score</th>
+                    <th class="py-3 px-3">Local Authority Prize / Recognition</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100">
+                {% for citizen in citizen_leaders %}
+                <tr class="hover:bg-slate-50/80 transition">
+                    <td class="py-3 px-3 font-black text-slate-700">
+                        #{{ forloop.counter }}
+                    </td>
+                    <td class="py-3 px-3">
+                        <div class="flex items-center gap-2.5">
+                            <img src="{{ citizen.avatar_url }}" alt="{{ citizen.name }}" width="32" height="32" class="w-8 h-8 rounded-lg object-cover">
+                            <div>
+                                <div class="font-extrabold text-slate-900">{{ citizen.name }}</div>
+                                <div class="text-[10px] text-slate-400">Verified Community Reporter</div>
+                            </div>
+                        </div>
+                    </td>
+                    <td class="py-3 px-3 font-semibold text-slate-700">
+                        {{ citizen.ward_label }}
+                    </td>
+                    <td class="py-3 px-3 text-center font-bold text-slate-800">
+                        {{ citizen.reports_count }}
+                    </td>
+                    <td class="py-3 px-3 text-center font-mono-code font-bold text-blue-600">
+                        ▲ {{ citizen.upvotes_mobilized }}
+                    </td>
+                    <td class="py-3 px-3 text-center">
+                        <span class="px-2.5 py-1 rounded-lg bg-blue-100 text-blue-900 font-mono-code font-black">
+                            ★ {{ citizen.credit_score }}
+                        </span>
+                    </td>
+                    <td class="py-3 px-3">
+                        <span class="px-2.5 py-1 rounded-lg bg-amber-50 text-amber-900 border border-amber-200 text-[11px] font-bold inline-block">
+                            {{ citizen.prize_badge }}
+                        </span>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endblock %}

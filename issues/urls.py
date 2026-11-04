@@ -10,8 +10,10 @@ urlpatterns = [
     path('issues/<int:issue_id>/campaign/', views.social_campaign_api, name='social_campaign_api'),
     path('issues/<int:issue_id>/update-status/', views.update_issue_status_view, name='update_issue_status'),
 
-    # Public Ward Accountability Board
+    # Public Ward Accountability Board & Dual Leaderboards (Authority + Citizens)
     path('accountability/', views.accountability_board_view, name='accountability_board'),
+    path('leaderboard/authority/', views.authority_leaderboard_view, name='authority_leaderboard'),
+    path('leaderboard/citizens/', views.citizen_leaderboard_view, name='citizen_leaderboard'),
 
     # Municipal Authority Dashboard
     path('authority/dashboard/', views.authority_dashboard_view, name='authority_dashboard'),

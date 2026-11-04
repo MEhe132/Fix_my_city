@@ -151,25 +151,101 @@ def run_seed():
         email='admin@fixmycity.bd',
         password='adminpassword123',
         role='ADMIN',
-        designation='System Super Administrator'
+        designation='System Super Administrator',
+        credit_score=990
     )
 
     official_w19 = CustomUser.objects.create_user(
         username='ward19_official',
+        first_name='Engr. Mofizur',
+        last_name='Rahman',
         email='official19@dncc.gov.bd',
         password='password123',
         role='OFFICIAL',
         assigned_ward=w19,
         assigned_department=dept_roads,
-        designation='Assistant Executive Engineer, Zone-3'
+        designation='Assistant Executive Engineer, Zone-3 (DNCC)',
+        gov_employee_id='DNCC-ENG-3019',
+        credit_score=940,
+        authority_prize_title='Public Support Star & Best Ward Resolver (DNCC)'
+    )
+
+    official_w18 = CustomUser.objects.create_user(
+        username='ward18_official',
+        first_name='Engr. Zakir',
+        last_name='Hossain',
+        email='official18@dncc.gov.bd',
+        password='password123',
+        role='OFFICIAL',
+        assigned_ward=w18,
+        assigned_department=dept_electrical,
+        designation='Sub-Divisional Electrical Engineer (DNCC)',
+        gov_employee_id='DNCC-ELEC-2018',
+        credit_score=875,
+        authority_prize_title='Rapid Streetlight & Grid Restoration Commendation'
+    )
+
+    official_w7 = CustomUser.objects.create_user(
+        username='ward7_official',
+        first_name='Md. Shahidul',
+        last_name='Islam',
+        email='official7@dscc.gov.bd',
+        password='password123',
+        role='OFFICIAL',
+        assigned_ward=w7,
+        assigned_department=dept_sanitation,
+        designation='Chief Conservancy & Sanitation Officer (DSCC)',
+        gov_employee_id='DSCC-SAN-1007',
+        credit_score=890,
+        authority_prize_title='Heritage Zone Cleanliness & Rapid Action Medal'
     )
 
     citizen_arif = CustomUser.objects.create_user(
         username='arif_ahmed',
+        first_name='Arif',
+        last_name='Ahmed',
         email='arif.ahmed@gmail.com',
         password='password123',
         role='CITIZEN',
-        phone_number='+880 1712-987654'
+        phone_number='+880 1712-987654',
+        credit_score=685,
+        authority_prize_title='Ward 19 Gold Civic Vigilance Crest & Municipal Honour'
+    )
+
+    citizen_farzana = CustomUser.objects.create_user(
+        username='farzana_kabir',
+        first_name='Farzana',
+        last_name='Kabir',
+        email='farzana.kabir@gmail.com',
+        password='password123',
+        role='CITIZEN',
+        phone_number='+880 1819-456789',
+        credit_score=610,
+        authority_prize_title='DNCC Monsoon Flood-Watch Citizen Champion Prize'
+    )
+
+    citizen_tanvir = CustomUser.objects.create_user(
+        username='tanvir_hassan',
+        first_name='Tanvir',
+        last_name='Hassan',
+        email='tanvir.hassan@gmail.com',
+        password='password123',
+        role='CITIZEN',
+        phone_number='+880 1911-332211',
+        credit_score=560,
+        authority_prize_title='DSCC Water Conservation & WASA Alert Award'
+    )
+
+    citizen_sabbir = CustomUser.objects.create_user(
+        username='sabbir_ahmed',
+        first_name='Sabbir',
+        last_name='Ahmed',
+        email='sabbir.ahmed@gmail.com',
+        password='password123',
+        role='CITIZEN',
+        phone_number='+880 1677-889900',
+        credit_score=530,
+        authority_prize_title='Old Dhaka Heritage Sanitation Guardian Medallion'
     )
 
     print("Generating photographic assets & realistic issues...")
@@ -239,6 +315,7 @@ def run_seed():
         upvotes_count=18,
         status="Under Review",
         threshold_notified=True,
+        reporter=citizen_farzana,
         reporter_name="Farzana Kabir",
         reporter_phone="+880 1819-456789"
     )
@@ -270,6 +347,7 @@ def run_seed():
         upvotes_count=24,
         status="In Progress",
         threshold_notified=True,
+        reporter=citizen_tanvir,
         reporter_name="Tanvir Hassan",
         reporter_phone="+880 1911-332211"
     )
@@ -294,8 +372,9 @@ def run_seed():
         upvotes_count=35,
         status="In Progress",
         threshold_notified=True,
-        reporter_name="Kamrul Islam",
-        reporter_phone="+880 1677-889900"
+        reporter=citizen_arif,
+        reporter_name="Arif Ahmed",
+        reporter_phone="+880 1712-987654"
     )
 
     # Issue 5: Lalbagh Sanitation Cleared (Resolved)
@@ -321,11 +400,13 @@ def run_seed():
         status="Resolved",
         threshold_notified=True,
         resolved_at=resolved_time,
+        resolved_by=official_w7,
+        reporter=citizen_sabbir,
         reporter_name="Sabbir Ahmed"
     )
     StatusHistory.objects.create(
         issue=i5,
-        changed_by=official_w19,
+        changed_by=official_w7,
         old_status="In Progress",
         new_status="Resolved",
         comment="Cleared by night sanitation squad. Resolution proof photo verified.",
@@ -352,15 +433,17 @@ def run_seed():
         camera_make="Apple",
         camera_model="iPhone 14",
         exif_timestamp="2026-10-15 20:10:00",
-        upvotes_count=9,
+        upvotes_count=19,
         status="Resolved",
-        threshold_notified=False,
+        threshold_notified=True,
         resolved_at=resolved_time_2,
-        reporter_name="Nadia Chowdhury"
+        resolved_by=official_w18,
+        reporter=citizen_farzana,
+        reporter_name="Farzana Kabir"
     )
     StatusHistory.objects.create(
         issue=i6,
-        changed_by=official_w19,
+        changed_by=official_w18,
         old_status="In Progress",
         new_status="Resolved",
         comment="LED drivers replaced by DNCC electrical division.",
