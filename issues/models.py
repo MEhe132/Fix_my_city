@@ -144,9 +144,9 @@ class CustomUser(AbstractUser):
     def avatar_url(self):
         if self.profile_picture and hasattr(self.profile_picture, 'url'):
             return self.profile_picture.url
-        name_for_avatar = (self.get_full_name() or self.username).replace(' ', '+')
-        bg_color = "7c3aed" if self.role == 'OFFICIAL' else "2563eb"
-        return f"https://ui-avatars.com/api/?name={name_for_avatar}&background={bg_color}&color=fff&size=128&bold=true"
+        if self.role in ['OFFICIAL', 'ADMIN']:
+            return '/static/img/avatar_official.svg'
+        return '/static/img/avatar_citizen.svg'
 
     @property
     def masked_nid(self):

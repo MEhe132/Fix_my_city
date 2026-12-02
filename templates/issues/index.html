@@ -212,11 +212,11 @@
             <a href="?category=Sanitation{% if selected_ward != 'all' %}&ward={{ selected_ward }}{% endif %}" class="px-2.5 py-1 rounded-lg text-[11px] font-bold transition {% if selected_category == 'Sanitation' %}bg-emerald-600 text-white{% else %}bg-slate-100 text-slate-600 hover:bg-slate-200{% endif %}">🗑️ Waste</a>
         </div>
 
-        <button type="button" onclick="openIssueMapModal(null, 23.8103, 90.4125, 'Dhaka City GIS Overview', 'Dhaka Metropolitan Area', 'All Issues', 0)" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-700 rounded-xl text-xs font-bold transition flex items-center gap-1 cursor-pointer">
+        <button type="button" onclick="openIssueMapModal(null, 23.6070, 89.8429, 'Faridpur Zilla GIS Overview', 'Faridpur Sadar & Upazilas', 'All Issues', 0)" class="pro-btn px-3 py-1.5 bg-white hover:bg-slate-50 border border-slate-300 text-slate-700 text-xs">
             <span>🗺️ GIS Map</span>
         </button>
 
-        <button onclick="openReportModal()" class="px-3.5 py-1.5 bg-teal-600 hover:bg-teal-700 text-white text-xs font-extrabold rounded-xl shadow-xs transition flex items-center gap-1 cursor-pointer">
+        <button onclick="openReportModal()" class="pro-btn px-3.5 py-1.5 bg-teal-600 hover:bg-teal-700 border border-teal-700 text-white text-xs font-extrabold">
             <span>+ Submit Issue (+35 Credit)</span>
         </button>
     </div>
@@ -404,14 +404,14 @@
             <div class="flex items-center justify-between">
                 <div class="flex items-center gap-2">
                     <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
-                    <h3 class="text-xs font-extrabold text-slate-900 uppercase tracking-wider">Dhaka GIS Spatial Radar</h3>
+                    <h3 class="text-xs font-extrabold text-slate-900 uppercase tracking-wider">Faridpur GIS Spatial Radar</h3>
                 </div>
                 <span class="text-[10px] bg-teal-50 text-teal-700 font-bold px-2 py-0.5 rounded-full">Live GPS</span>
             </div>
             <p class="text-xs text-slate-500 leading-relaxed">
-                Inspect ward boundaries, camera EXIF pinpoints, and ongoing municipal work orders across DNCC & DSCC.
+                Inspect Faridpur Zilla boundaries, camera EXIF pinpoints, and ongoing municipal work orders.
             </p>
-            <button type="button" onclick="openIssueMapModal(null, 23.8103, 90.4125, 'Dhaka City GIS Overview', 'Dhaka Metropolitan Jurisdiction', 'All Issues', 0)" class="w-full py-2.5 px-4 bg-teal-600 hover:bg-teal-700 text-white rounded-xl text-xs font-bold transition flex items-center justify-center gap-2 shadow-xs cursor-pointer">
+            <button type="button" onclick="openIssueMapModal(null, 23.6070, 89.8429, 'Faridpur Zilla GIS Overview', 'Faridpur Zilla Jurisdiction', 'All Issues', 0)" class="pro-btn w-full py-2.5 px-4 bg-teal-600 hover:bg-teal-700 border border-teal-700 text-white text-xs">
                 <span>🗺️ Launch Interactive GIS Map</span>
             </button>
         </div>
@@ -477,7 +477,7 @@
             <div>
                 <div class="flex items-center gap-2">
                     <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
-                    <h3 id="map-modal-title" class="text-sm sm:text-base font-extrabold text-slate-900 leading-snug">Dhaka Civic Infrastructure Defect Map</h3>
+                    <h3 id="map-modal-title" class="text-sm sm:text-base font-extrabold text-slate-900 leading-snug">Faridpur Zilla Civic Infrastructure Map</h3>
                 </div>
                 <p id="map-modal-subtitle" class="text-xs text-slate-500 mt-0.5 flex items-center gap-2">
                     <span id="map-modal-category" class="px-2 py-0.5 rounded font-bold bg-teal-100 text-teal-800 text-[10px]">Pothole</span>
@@ -485,18 +485,18 @@
                 </p>
             </div>
 
-            <div class="flex items-center gap-2 flex-wrap">
-                <div class="flex items-center gap-1 bg-slate-200/80 p-0.5 rounded-xl text-[11px] font-bold">
-                    <button type="button" onclick="switchMapLayer('streets')" class="px-2 py-1 rounded-lg bg-white text-teal-700 shadow-xs cursor-pointer">🏙️ Streets</button>
-                    <button type="button" onclick="switchMapLayer('voyager')" class="px-2 py-1 rounded-lg text-slate-700 hover:text-slate-900 cursor-pointer">🗺️ Carto</button>
-                    <button type="button" onclick="switchMapLayer('satellite')" class="px-2 py-1 rounded-lg text-slate-700 hover:text-slate-900 cursor-pointer">🛰️ Satellite</button>
+            <div class="flex items-center justify-end gap-2 flex-wrap ml-auto">
+                <div class="flex items-center gap-1 bg-slate-200/80 p-1 rounded text-[11px] font-bold">
+                    <button type="button" id="btn-layer-streets" onclick="switchMapLayer('streets')" class="px-2.5 py-1 rounded-sm bg-white text-teal-700 shadow-sm hover:shadow-md hover:-translate-y-0.5 active:translate-y-0 transition-all duration-150 cursor-pointer">🏙️ Streets</button>
+                    <button type="button" id="btn-layer-voyager" onclick="switchMapLayer('voyager')" class="px-2.5 py-1 rounded-sm text-slate-700 hover:bg-white/80 hover:text-slate-900 hover:shadow-sm hover:-translate-y-0.5 active:translate-y-0 transition-all duration-150 cursor-pointer">🗺️ Carto</button>
+                    <button type="button" id="btn-layer-satellite" onclick="switchMapLayer('satellite')" class="px-2.5 py-1 rounded-sm text-slate-700 hover:bg-white/80 hover:text-slate-900 hover:shadow-sm hover:-translate-y-0.5 active:translate-y-0 transition-all duration-150 cursor-pointer">🛰️ Satellite</button>
                 </div>
 
-                <a id="map-modal-gmaps-link" href="#" target="_blank" class="px-3 py-1.5 bg-teal-50 hover:bg-teal-100 text-teal-700 border border-teal-200 rounded-xl text-xs font-bold flex items-center gap-1 transition">
+                <a id="map-modal-gmaps-link" href="#" target="_blank" class="px-3 py-1.5 bg-teal-50 hover:bg-teal-100 text-teal-700 border border-teal-200 rounded-sm text-xs font-bold flex items-center gap-1 shadow-sm hover:shadow-md hover:-translate-y-0.5 active:translate-y-0 transition-all duration-150">
                     <span>🚗 Directions</span>
                 </a>
 
-                <button onclick="closeIssueMapModal()" class="w-8 h-8 rounded-full bg-slate-200/80 hover:bg-slate-300 text-slate-600 hover:text-slate-900 flex items-center justify-center font-bold text-lg transition cursor-pointer">
+                <button onclick="closeIssueMapModal()" class="w-8 h-8 rounded-sm bg-slate-200/90 hover:bg-rose-500 text-slate-600 hover:text-white flex items-center justify-center font-bold text-lg shadow-sm hover:shadow-md hover:-translate-y-0.5 active:translate-y-0 transition-all duration-150 cursor-pointer">
                     &times;
                 </button>
             </div>
@@ -509,14 +509,14 @@
         <div class="p-3 sm:p-4 border-t border-slate-100 bg-slate-50 flex flex-col sm:flex-row justify-between items-center gap-2 text-xs text-slate-600">
             <div class="flex items-center gap-2">
                 <span>GPS Pin Coordinates:</span>
-                <span id="map-modal-coords" class="font-mono-code font-bold text-teal-600">23.8103°N, 90.4125°E</span>
+                <span id="map-modal-coords" class="font-mono-code font-bold text-teal-600">23.6070°N, 89.8429°E</span>
             </div>
             <div class="flex items-center gap-2">
-                <button type="button" onclick="locateUserOnMap()" class="px-3 py-1 bg-white border border-slate-200 rounded-lg font-bold text-teal-600 hover:bg-teal-50 transition flex items-center gap-1 cursor-pointer">
+                <button type="button" onclick="locateUserOnMap()" class="pro-btn px-3 py-1.5 bg-white border border-slate-300 text-teal-700 hover:bg-teal-50 text-xs">
                     🎯 Locate Me
                 </button>
-                <button type="button" onclick="showAllIssuesOnMap()" class="px-3 py-1 bg-teal-600 text-white rounded-lg font-bold hover:bg-teal-700 transition cursor-pointer">
-                    🌍 View All Dhaka Issues
+                <button type="button" onclick="showAllIssuesOnMap()" class="pro-btn px-3 py-1.5 bg-teal-600 border border-teal-700 text-white hover:bg-teal-700 text-xs">
+                    🌍 View All Faridpur Issues
                 </button>
             </div>
         </div>

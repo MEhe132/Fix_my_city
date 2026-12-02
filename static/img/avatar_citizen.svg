@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <defs>
+    <linearGradient id="citGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0f766e"/>
+      <stop offset="100%" stop-color="#0284c7"/>
+    </linearGradient>
+  </defs>
+  <rect width="128" height="128" rx="20" fill="url(#citGrad)"/>
+  <circle cx="64" cy="48" r="22" fill="#ffffff" fill-opacity="0.95"/>
+  <path d="M26 108c0-20 17-34 38-34s38 14 38 34" fill="#ffffff" fill-opacity="0.95"/>
+</svg>

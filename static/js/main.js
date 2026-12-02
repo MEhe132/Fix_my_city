@@ -12,9 +12,14 @@ let mainMap = null;
 let modalMap = null;
 let modalMarker = null;
 let markersLayerGroup = null;
+let currentTileLayer = null;
 
-// Dhaka, Bangladesh Geocenter
-const DHAKA_DEFAULT_CENTER = [23.8103, 90.4125];
+// Faridpur Zilla, Bangladesh Geocenter & District Bounds
+const FARIDPUR_DEFAULT_CENTER = [23.6070, 89.8429];
+const FARIDPUR_BOUNDS = [
+    [23.15, 89.45], // South-West corner of Faridpur Zilla
+    [23.95, 90.25]  // North-East corner of Faridpur Zilla
+];
 
 const CATEGORY_COLORS = {
     Pothole: '#ef4444',
@@ -28,7 +33,8 @@ const CATEGORY_COLORS = {
 
 document.addEventListener('DOMContentLoaded', () => {
     initThemeManager();
-    initStickyNavObserver();
+    initSmartNavbar();
+    initNavButtonEffects();
     initPromoSlideshow();
     initMainMap();
     initModalMap();
@@ -77,9 +83,9 @@ window.setAppTheme = function(mode) {
         const btn = document.getElementById(`theme-btn-${t}`);
         if (btn) {
             if (t === mode) {
-                btn.className = "py-2 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 bg-white dark:bg-slate-800 text-blue-600 shadow-sm border border-blue-500 cursor-pointer";
+                btn.className = "nav-btn nav-btn-active";
             } else {
-                btn.className = "py-2 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 text-slate-600 dark:text-slate-300 hover:text-slate-900 cursor-pointer border border-transparent";
+                btn.className = "nav-btn";
             }
         }
     });
@@ -223,8 +229,12 @@ function initMainMap() {
     attachTileErrorFallback(currentTileLayer, activeLayerKey);
 
     mainMap = L.map('main-map', {
-        center: DHAKA_DEFAULT_CENTER,
-        zoom: 12,
+        center: FARIDPUR_DEFAULT_CENTER,
+        zoom: 11,
+        minZoom: 10,
+        maxZoom: 18,
+        maxBounds: FARIDPUR_BOUNDS,
+        maxBoundsViscosity: 1.0,
         layers: [currentTileLayer],
         zoomControl: true
     });
@@ -257,7 +267,7 @@ function attachTileErrorFallback(layer, sourceKey) {
             if (alertBadge) {
                 alertBadge.innerHTML = `<span class="text-amber-600">⚡ Auto-switched to Esri backup tiles</span>`;
                 setTimeout(() => {
-                    alertBadge.textContent = "23.8103°N, 90.4125°E";
+                    alertBadge.textContent = "23.6070°N, 89.8429°E";
                 }, 4000);
             }
         }
@@ -293,9 +303,9 @@ function updateLayerButtonsUI(activeKey) {
         const btn = document.getElementById(`btn-layer-${key}`);
         if (btn) {
             if (key === activeKey) {
-                btn.className = 'px-2 py-0.5 rounded-md bg-white text-blue-700 shadow-xs font-bold';
+                btn.className = 'px-2.5 py-1 rounded-sm bg-white text-teal-700 shadow-sm hover:shadow-md hover:-translate-y-0.5 active:translate-y-0 transition-all duration-150 font-bold cursor-pointer';
             } else {
-                btn.className = 'px-2 py-0.5 rounded-md text-slate-600 hover:text-slate-900 font-medium';
+                btn.className = 'px-2.5 py-1 rounded-sm text-slate-700 hover:bg-white/80 hover:text-slate-900 hover:shadow-sm hover:-translate-y-0.5 active:translate-y-0 transition-all duration-150 font-medium cursor-pointer';
             }
         }
     });
@@ -408,9 +418,9 @@ function fallbackToIPLocation(coordsDisplay, isModal = false) {
     fetch('/api/ip-locate/')
         .then(res => res.json())
         .then(data => {
-            const lat = data.lat || DHAKA_DEFAULT_CENTER[0];
-            const lng = data.lng || DHAKA_DEFAULT_CENTER[1];
-            const city = data.city || "Dhaka";
+            const lat = data.lat || FARIDPUR_DEFAULT_CENTER[0];
+            const lng = data.lng || FARIDPUR_DEFAULT_CENTER[1];
+            const city = data.city || "Faridpur";
 
             if (coordsDisplay) {
                 coordsDisplay.textContent = `${lat.toFixed(4)}°N, ${lng.toFixed(4)}°E (${city})`;
@@ -441,8 +451,8 @@ function fallbackToIPLocation(coordsDisplay, isModal = false) {
             }
         })
         .catch(() => {
-            if (coordsDisplay) coordsDisplay.textContent = "23.8103°N, 90.4125°E";
-            if (isModal) setModalPin(DHAKA_DEFAULT_CENTER[0], DHAKA_DEFAULT_CENTER[1]);
+            if (coordsDisplay) coordsDisplay.textContent = "23.6070°N, 89.8429°E";
+            if (isModal) setModalPin(FARIDPUR_DEFAULT_CENTER[0], FARIDPUR_DEFAULT_CENTER[1]);
         });
 }
 
@@ -450,7 +460,13 @@ function initModalMap() {
     const mapContainer = document.getElementById('modal-map');
     if (!mapContainer) return;
 
-    modalMap = L.map('modal-map', { zoomControl: false }).setView(DHAKA_DEFAULT_CENTER, 14);
+    modalMap = L.map('modal-map', {
+        zoomControl: false,
+        minZoom: 10,
+        maxZoom: 18,
+        maxBounds: FARIDPUR_BOUNDS,
+        maxBoundsViscosity: 1.0
+    }).setView(FARIDPUR_DEFAULT_CENTER, 13);
     createTileLayer('streets').addTo(modalMap);
 
     modalMap.on('click', (e) => {
@@ -601,8 +617,8 @@ window.openIssueMapModal = function(id, lat, lng, title, address, category, upvo
     if (catEl) catEl.textContent = category || 'Civic Defect';
 
     const hasCoords = lat && lng && !isNaN(parseFloat(lat)) && !isNaN(parseFloat(lng));
-    const targetLat = hasCoords ? parseFloat(lat) : DHAKA_DEFAULT_CENTER[0];
-    const targetLng = hasCoords ? parseFloat(lng) : DHAKA_DEFAULT_CENTER[1];
+    const targetLat = hasCoords ? parseFloat(lat) : FARIDPUR_DEFAULT_CENTER[0];
+    const targetLng = hasCoords ? parseFloat(lng) : FARIDPUR_DEFAULT_CENTER[1];
 
     if (coordsEl) {
         coordsEl.textContent = `${targetLat.toFixed(4)}°N, ${targetLng.toFixed(4)}°E`;
@@ -678,7 +694,7 @@ window.showAllIssuesOnMap = function() {
             return;
         }
     }
-    mainMap.setView(DHAKA_DEFAULT_CENTER, 12);
+    mainMap.setView(FARIDPUR_DEFAULT_CENTER, 11);
 };
 
 window.focusMap = function(lat, lng) {
@@ -783,10 +799,10 @@ window.openReportModal = function() {
             if (navigator.geolocation) {
                 navigator.geolocation.getCurrentPosition(
                     pos => setModalPin(pos.coords.latitude, pos.coords.longitude),
-                    () => setModalPin(DHAKA_DEFAULT_CENTER[0], DHAKA_DEFAULT_CENTER[1])
+                    () => setModalPin(FARIDPUR_DEFAULT_CENTER[0], FARIDPUR_DEFAULT_CENTER[1])
                 );
             } else {
-                setModalPin(DHAKA_DEFAULT_CENTER[0], DHAKA_DEFAULT_CENTER[1]);
+                setModalPin(FARIDPUR_DEFAULT_CENTER[0], FARIDPUR_DEFAULT_CENTER[1]);
             }
         }
     }, 200);
@@ -879,20 +895,87 @@ window.handleUpvote = function(issueId, btnElement) {
 };
 
 /* ==========================================================================
-   7. Frozen Translucent Navbar Observer & 7-Day Auto-Sliding Promo Banner
+   7. Smart Scroll Navbar (Hide on Scroll Down • Reappear on Scroll Up)
+      & Responsive Mobile Drawer + Button Selection Animation
    ========================================================================== */
-function initStickyNavObserver() {
-    const stickyContainer = document.querySelector('.sticky-nav-container');
-    if (!stickyContainer) return;
+function initSmartNavbar() {
+    const navbar = document.getElementById('smart-navbar');
+    if (!navbar) return;
 
-    // Fallback when CSS scroll-state container queries aren't supported
-    if (!window.CSS || !CSS.supports('container-type', 'scroll-state')) {
-        const updateStuckState = () => {
-            stickyContainer.classList.toggle('is-stuck', window.scrollY > 6);
-        };
-        window.addEventListener('scroll', updateStuckState, { passive: true });
-        updateStuckState();
+    let lastScrollY = window.scrollY || 0;
+    let ticking = false;
+
+    const updateNavbarOnScroll = () => {
+        const currentY = Math.max(0, window.scrollY || 0);
+        const delta = currentY - lastScrollY;
+
+        if (currentY <= 16) {
+            // At top of page: always visible, flat border
+            navbar.classList.remove('nav-hidden', 'nav-elevated');
+        } else if (delta > 6 && currentY > 72) {
+            // Scrolling down past header: smoothly hide navbar
+            navbar.classList.add('nav-hidden');
+            navbar.classList.remove('nav-elevated');
+            window.closeMobileNav();
+        } else if (delta < -6) {
+            // Scrolling up: immediately reappear with elevated shadow
+            navbar.classList.remove('nav-hidden');
+            navbar.classList.add('nav-elevated');
+        }
+
+        lastScrollY = currentY;
+        ticking = false;
+    };
+
+    window.addEventListener('scroll', () => {
+        if (!ticking) {
+            window.requestAnimationFrame(updateNavbarOnScroll);
+            ticking = true;
+        }
+    }, { passive: true });
+
+    updateNavbarOnScroll();
+}
+
+window.toggleMobileNav = function() {
+    const drawer = document.getElementById('mobile-nav-drawer');
+    const btn = document.getElementById('mobile-menu-btn');
+    const iconOpen = document.getElementById('mobile-icon-open');
+    const iconClose = document.getElementById('mobile-icon-close');
+    if (!drawer) return;
+
+    const isHidden = drawer.classList.contains('hidden');
+    if (isHidden) {
+        drawer.classList.remove('hidden');
+        if (btn) btn.setAttribute('aria-expanded', 'true');
+        if (iconOpen) iconOpen.classList.add('hidden');
+        if (iconClose) iconClose.classList.remove('hidden');
+    } else {
+        window.closeMobileNav();
     }
+};
+
+window.closeMobileNav = function() {
+    const drawer = document.getElementById('mobile-nav-drawer');
+    const btn = document.getElementById('mobile-menu-btn');
+    const iconOpen = document.getElementById('mobile-icon-open');
+    const iconClose = document.getElementById('mobile-icon-close');
+    if (!drawer || drawer.classList.contains('hidden')) return;
+
+    drawer.classList.add('hidden');
+    if (btn) btn.setAttribute('aria-expanded', 'false');
+    if (iconOpen) iconOpen.classList.remove('hidden');
+    if (iconClose) iconClose.classList.add('hidden');
+};
+
+function initNavButtonEffects() {
+    const navButtons = document.querySelectorAll('header .nav-btn[href]');
+    navButtons.forEach(btn => {
+        btn.addEventListener('click', () => {
+            btn.classList.add('is-selecting');
+            setTimeout(() => btn.classList.remove('is-selecting'), 220);
+        });
+    });
 }
 
 let promoCurrentIndex = 0;
@@ -1005,10 +1088,11 @@ document.addEventListener('keydown', (e) => {
         if (typeof closeReportModal === 'function') closeReportModal();
         if (typeof closeCampaignModal === 'function') closeCampaignModal();
         if (typeof closeCertificateModal === 'function') closeCertificateModal();
+        if (typeof closeMobileNav === 'function') closeMobileNav();
     }
 });
 
-// Click outside modal content to dismiss
+// Click outside modal content or mobile drawer to dismiss
 document.addEventListener('click', (e) => {
     ['settings-modal', 'issue-map-modal', 'report-modal', 'campaign-modal', 'certificate-modal'].forEach(modalId => {
         const modal = document.getElementById(modalId);
@@ -1016,4 +1100,10 @@ document.addEventListener('click', (e) => {
             modal.classList.add('hidden');
         }
     });
+
+    const navbar = document.getElementById('smart-navbar');
+    const drawer = document.getElementById('mobile-nav-drawer');
+    if (drawer && !drawer.classList.contains('hidden') && navbar && !navbar.contains(e.target)) {
+        closeMobileNav();
+    }
 });

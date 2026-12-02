@@ -57,7 +57,7 @@ def _build_seven_day_promo_slides():
             official_name = issue.ward.councillor_name if issue.ward else "Engr. Md. Mofizur Rahman"
             designation = "Ward Councillor & Engineering Lead"
             credit_score = 620 + issue.upvotes_count * 10
-            avatar_url = "https://ui-avatars.com/api/?name=Municipal+Official&background=0f766e&color=fff&bold=true"
+            avatar_url = "/static/img/avatar_official.svg"
 
         ref_time = issue.resolved_at or issue.updated_at or now
         elapsed_days = max(0, (now - ref_time).days)
@@ -100,8 +100,7 @@ def _build_seven_day_promo_slides():
         else:
             credit_score = 240 + issue.upvotes_count * 7
             prize_title = f"Prized by {issue.ward.ward_number if issue.ward else 'Local'} Councillor • Civic Vigilance Award"
-            name_slug = citizen_name.replace(' ', '+')
-            avatar_url = f"https://ui-avatars.com/api/?name={name_slug}&background=1d4ed8&color=fff&bold=true"
+            avatar_url = "/static/img/avatar_citizen.svg"
 
         elapsed_days = max(0, (now - issue.created_at).days)
         days_left = max(1, 7 - min(elapsed_days, 6))
@@ -143,7 +142,7 @@ def _build_seven_day_promo_slides():
             'issue_category': "Infrastructure",
             'upvotes': 42,
             'photo_url': None,
-            'avatar_url': default_official.avatar_url if default_official else "https://ui-avatars.com/api/?name=Municipal+Official&background=0f766e&color=fff&bold=true",
+            'avatar_url': default_official.avatar_url if default_official else "/static/img/avatar_official.svg",
             'days_left': 7,
             'action_summary': "Mobilizing rapid engineering repair teams to resolve community-upvoted civic defects within 48 hours.",
         })
@@ -162,7 +161,7 @@ def _build_seven_day_promo_slides():
             'issue_category': "Pothole",
             'upvotes': 46,
             'photo_url': None,
-            'avatar_url': "https://ui-avatars.com/api/?name=Arif+Ahmed&background=1d4ed8&color=fff&bold=true",
+            'avatar_url': "/static/img/avatar_citizen.svg",
             'days_left': 7,
             'action_summary': "Reported critical road crater with camera EXIF proof and called the Ward Councillor to initiate repairs.",
         })
@@ -596,7 +595,7 @@ def authority_leaderboard_view(request):
             'upvotes_honored': upvotes_honored,
             'credit_score': computed_credit,
             'badge': 'Public Support Verified • Ward Authority' if solved_count > 0 else 'Active Ward Jurisdiction',
-            'avatar_url': f"https://ui-avatars.com/api/?name={name_slug}&background=0f766e&color=fff&bold=true",
+            'avatar_url': "/static/img/avatar_official.svg",
             'is_promo_featured': solved_count > 0,
         })
 
@@ -670,7 +669,7 @@ def citizen_leaderboard_view(request):
             'resolved_reports': r_resolved,
             'credit_score': computed_credit,
             'prize_badge': prize,
-            'avatar_url': f"https://ui-avatars.com/api/?name={name_slug}&background=2563eb&color=fff&bold=true",
+            'avatar_url': "/static/img/avatar_citizen.svg",
             'is_promo_featured': r_upvotes >= 10,
         })
 

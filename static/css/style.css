@@ -1,29 +1,393 @@
 /* ==========================================================================
-   Fix My City - Minimalist UI Custom Extensions (Tailwind CSS Companion)
+   Fix My City (Faridpur Zilla) — Local Fonts & Professional UI System
+   100% Local Assets • Responsive Desktop & Mobile • Smart Hide/Show Navbar
    ========================================================================== */
 
-/* Leaflet Map Guaranteed Heights & Dimensions */
+@font-face {
+    font-family: 'Plus Jakarta Sans';
+    src: url('../fonts/plus-jakarta-sans-var.woff2') format('woff2');
+    font-weight: 400 800;
+    font-style: normal;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: 'JetBrains Mono';
+    src: url('../fonts/jetbrains-mono-var.woff2') format('woff2');
+    font-weight: 400 800;
+    font-style: normal;
+    font-display: swap;
+}
+
+:root {
+    --nav-height-desktop: 68px;
+    --nav-height-mobile: 60px;
+}
+
+html {
+    scroll-behavior: smooth;
+    overflow-x: clip;
+}
+
+body {
+    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    overflow-x: clip;
+}
+
+.font-mono-code {
+    font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+.app-shell-wrapper {
+    overflow-anchor: none;
+}
+
+/* ==========================================================================
+   1. Wide Responsive Layout Container
+   ========================================================================== */
+.layout-shell {
+    width: 100%;
+    max-width: 1440px;
+    margin-left: auto;
+    margin-right: auto;
+    padding-left: 1rem;
+    padding-right: 1rem;
+}
+
+@media (min-width: 640px) {
+    .layout-shell {
+        padding-left: 1.75rem;
+        padding-right: 1.75rem;
+    }
+}
+
+@media (min-width: 1024px) {
+    .layout-shell {
+        padding-left: 2.5rem;
+        padding-right: 2.5rem;
+    }
+}
+
+/* ==========================================================================
+   2. Smart Scroll Navbar (Shows at Top & Scroll Up • Hides on Scroll Down)
+   ========================================================================== */
+.nav-spacer {
+    height: var(--nav-height-mobile);
+    flex-shrink: 0;
+}
+
+@media (min-width: 1024px) {
+    .nav-spacer {
+        height: var(--nav-height-desktop);
+    }
+}
+
+.smart-navbar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 45;
+    width: 100%;
+    background-color: rgba(255, 255, 255, 0.95);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border-bottom: 1px solid #e2e8f0;
+    transform: translateY(0);
+    transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+                box-shadow 0.25s ease,
+                background-color 0.25s ease,
+                border-color 0.25s ease;
+    will-change: transform;
+}
+
+/* Hidden when user scrolls down */
+.smart-navbar.nav-hidden {
+    transform: translateY(-105%);
+    box-shadow: none !important;
+}
+
+/* Elevated shadow when user scrolls up away from very top */
+.smart-navbar.nav-elevated {
+    background-color: rgba(255, 255, 255, 0.98);
+    box-shadow: 0 10px 28px -8px rgba(15, 23, 42, 0.12), 0 4px 10px -4px rgba(15, 23, 42, 0.06);
+    border-bottom-color: #cbd5e1;
+}
+
+[data-theme="dark"] .smart-navbar,
+html.dark .smart-navbar {
+    background-color: rgba(15, 23, 42, 0.95) !important;
+    border-bottom-color: #1e293b !important;
+}
+
+[data-theme="dark"] .smart-navbar.nav-elevated,
+html.dark .smart-navbar.nav-elevated {
+    background-color: rgba(15, 23, 42, 0.98) !important;
+    box-shadow: 0 12px 30px -8px rgba(0, 0, 0, 0.5) !important;
+    border-bottom-color: #334155 !important;
+}
+
+.smart-navbar-inner {
+    height: var(--nav-height-mobile);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+}
+
+@media (min-width: 1024px) {
+    .smart-navbar-inner {
+        height: var(--nav-height-desktop);
+        gap: 1.25rem;
+    }
+}
+
+/* ==========================================================================
+   3. Uniform Professional Navbar Buttons (Shadow + Selection Animation)
+   ========================================================================== */
+.nav-links-grid {
+    display: none;
+}
+
+@media (min-width: 1024px) {
+    .nav-links-grid {
+        display: grid;
+        grid-template-columns: repeat(5, 134px);
+        gap: 0.5rem;
+        align-items: center;
+    }
+}
+
+@media (min-width: 1280px) {
+    .nav-links-grid {
+        grid-template-columns: repeat(5, 152px);
+        gap: 0.625rem;
+    }
+}
+
+/* Every button in the navbar shares identical height, low-radius & crisp shadow */
+.nav-btn {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.45rem;
+    width: 100%;
+    height: 40px;
+    padding: 0 0.75rem;
+    border-radius: 6px;
+    font-size: 0.76rem;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    white-space: nowrap;
+    text-decoration: none;
+    cursor: pointer;
+    user-select: none;
+    overflow: hidden;
+    background-color: #ffffff;
+    color: #334155;
+    border: 1px solid #cbd5e1;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06), 0 2px 5px rgba(15, 23, 42, 0.04);
+    transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1),
+                box-shadow 0.18s ease,
+                background-color 0.18s ease,
+                border-color 0.18s ease,
+                color 0.18s ease;
+}
+
+.nav-btn svg {
+    width: 15px;
+    height: 15px;
+    flex-shrink: 0;
+    transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Subtle bottom selection bar (animates on hover & active) */
+.nav-btn::after {
+    content: '';
+    position: absolute;
+    bottom: 0;
+    left: 14%;
+    right: 14%;
+    height: 2.5px;
+    border-radius: 2px 2px 0 0;
+    background: #0d9488;
+    transform: scaleX(0);
+    transform-origin: center;
+    transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.nav-btn:hover {
+    transform: translateY(-2px);
+    background-color: #f8fafc;
+    color: #0f766e;
+    border-color: #0d9488;
+    box-shadow: 0 6px 14px -3px rgba(15, 23, 42, 0.12), 0 3px 6px -2px rgba(13, 148, 136, 0.12);
+}
+
+.nav-btn:hover svg {
+    transform: scale(1.1);
+}
+
+.nav-btn:hover::after {
+    transform: scaleX(0.65);
+}
+
+.nav-btn:active,
+.nav-btn.is-selecting {
+    transform: translateY(0) scale(0.96);
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.12);
+}
+
+/* Selected / Active Navbar Button */
+@keyframes navSelectSpring {
+    0% { transform: scale(0.95); }
+    60% { transform: translateY(-1px) scale(1.02); }
+    100% { transform: translateY(0) scale(1); }
+}
+
+.nav-btn.nav-btn-active {
+    background: linear-gradient(135deg, #0f766e 0%, #0d9488 100%);
+    color: #ffffff !important;
+    border-color: #0f766e !important;
+    box-shadow: 0 5px 14px -2px rgba(13, 148, 136, 0.4),
+                0 2px 5px -1px rgba(15, 23, 42, 0.12),
+                inset 0 1px 0 rgba(255, 255, 255, 0.22);
+    animation: navSelectSpring 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.nav-btn.nav-btn-active::after {
+    background: #99f6e4;
+    transform: scaleX(1);
+}
+
+.nav-btn.nav-btn-active:hover {
+    transform: translateY(-2px);
+    background: linear-gradient(135deg, #115e59 0%, #0f766e 100%);
+    box-shadow: 0 8px 18px -3px rgba(13, 148, 136, 0.48),
+                0 3px 6px -2px rgba(15, 23, 42, 0.15);
+}
+
+/* Right-side Navbar Action Buttons (Sign In / Profile / Gear) match exact 40px height */
+.nav-action-btn {
+    height: 40px;
+    padding: 0 0.85rem;
+    width: auto;
+}
+
+.nav-icon-btn {
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    flex-shrink: 0;
+}
+
+/* Dark Mode Navbar Buttons */
+[data-theme="dark"] .nav-btn,
+html.dark .nav-btn {
+    background-color: #1e293b;
+    color: #e2e8f0;
+    border-color: #334155;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+}
+
+[data-theme="dark"] .nav-btn:hover,
+html.dark .nav-btn:hover {
+    background-color: #263548;
+    color: #5eead4;
+    border-color: #14b8a6;
+    box-shadow: 0 6px 16px -2px rgba(0, 0, 0, 0.45);
+}
+
+[data-theme="dark"] .nav-btn.nav-btn-active,
+html.dark .nav-btn.nav-btn-active {
+    background: linear-gradient(135deg, #0f766e 0%, #0d9488 100%);
+    color: #ffffff !important;
+    border-color: #14b8a6 !important;
+}
+
+/* ==========================================================================
+   4. Mobile Navigation Drawer
+   ========================================================================== */
+.mobile-nav-drawer {
+    border-top: 1px solid #e2e8f0;
+    background-color: rgba(255, 255, 255, 0.98);
+    box-shadow: 0 16px 32px -8px rgba(15, 23, 42, 0.16);
+    animation: drawerSlideDown 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+[data-theme="dark"] .mobile-nav-drawer,
+html.dark .mobile-nav-drawer {
+    border-top-color: #1e293b;
+    background-color: rgba(15, 23, 42, 0.98);
+}
+
+@keyframes drawerSlideDown {
+    from {
+        opacity: 0;
+        transform: translateY(-8px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* Reusable Crisp Professional Button Utility (for Modals, Gear Role Switcher, Toolbars) */
+.pro-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.45rem;
+    border-radius: 6px;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08), 0 2px 6px rgba(15, 23, 42, 0.04);
+    transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1),
+                box-shadow 0.16s ease,
+                background-color 0.16s ease,
+                border-color 0.16s ease;
+}
+
+.pro-btn:hover {
+    transform: translateY(-1.5px);
+    box-shadow: 0 6px 14px -3px rgba(15, 23, 42, 0.14);
+}
+
+.pro-btn:active {
+    transform: translateY(0) scale(0.97);
+}
+
+/* ==========================================================================
+   5. Responsive Leaflet Map & Viewport Sizing
+   ========================================================================== */
 #main-map, .map-container {
-    height: 520px !important;
-    min-height: 500px !important;
+    height: min(62vh, 500px) !important;
+    min-height: 320px !important;
     width: 100% !important;
     display: block !important;
     position: relative !important;
-    border-radius: 14px;
+    border-radius: 8px;
     z-index: 1;
+}
+
+@media (max-width: 640px) {
+    #main-map, .map-container {
+        height: 55vh !important;
+        min-height: 280px !important;
+    }
 }
 
 #modal-map {
     height: 200px !important;
-    min-height: 200px !important;
+    min-height: 190px !important;
     width: 100% !important;
     display: block !important;
     position: relative !important;
-    border-radius: 12px;
+    border-radius: 8px;
     z-index: 1;
 }
 
-/* Leaflet Map Custom Styling for Minimal UI */
 .leaflet-container {
     font-family: inherit !important;
     background-color: #f1f5f9 !important;
@@ -34,8 +398,8 @@
 .leaflet-popup-content-wrapper, .leaflet-popup-tip {
     background: #ffffff !important;
     color: #0f172a !important;
-    box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1) !important;
-    border-radius: 12px !important;
+    box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.12), 0 8px 10px -6px rgba(0, 0, 0, 0.08) !important;
+    border-radius: 8px !important;
     border: 1px solid #e2e8f0 !important;
 }
 
@@ -46,21 +410,64 @@
     border-color: #334155 !important;
 }
 
+/* ==========================================================================
+   6. Dark Theme Global Overrides
+   ========================================================================== */
+[data-theme="dark"], html.dark {
+    color-scheme: dark;
+}
+[data-theme="dark"] body, html.dark body {
+    background-color: #0b0f19 !important;
+    color: #f1f5f9 !important;
+}
+[data-theme="dark"] .bg-white, html.dark .bg-white {
+    background-color: #111827 !important;
+}
+[data-theme="dark"] .bg-slate-50, html.dark .bg-slate-50 {
+    background-color: #0b0f19 !important;
+}
+[data-theme="dark"] .border-slate-200, html.dark .border-slate-200,
+[data-theme="dark"] .border-slate-100, html.dark .border-slate-100 {
+    border-color: #1f2937 !important;
+}
+[data-theme="dark"] .text-slate-900, html.dark .text-slate-900 {
+    color: #f9fafb !important;
+}
+[data-theme="dark"] .text-slate-800, html.dark .text-slate-800 {
+    color: #f3f4f6 !important;
+}
+[data-theme="dark"] .text-slate-700, html.dark .text-slate-700 {
+    color: #e5e7eb !important;
+}
+[data-theme="dark"] .text-slate-600, html.dark .text-slate-600,
+[data-theme="dark"] .text-slate-500, html.dark .text-slate-500 {
+    color: #9ca3af !important;
+}
+[data-theme="dark"] .bg-slate-100, html.dark .bg-slate-100 {
+    background-color: #1f2937 !important;
+}
+[data-theme="dark"] .bg-slate-200, html.dark .bg-slate-200 {
+    background-color: #374151 !important;
+}
+[data-theme="dark"] input, [data-theme="dark"] select, [data-theme="dark"] textarea,
+html.dark input, html.dark select, html.dark textarea {
+    background-color: #1f2937 !important;
+    color: #f9fafb !important;
+    border-color: #374151 !important;
+}
+
 /* Custom Minimal Scrollbar */
 ::-webkit-scrollbar {
     width: 6px;
     height: 6px;
 }
-
 ::-webkit-scrollbar-track {
     background: transparent;
 }
-
 ::-webkit-scrollbar-thumb {
     background: #cbd5e1;
     border-radius: 9999px;
 }
-
 .dark ::-webkit-scrollbar-thumb,
 [data-theme="dark"] ::-webkit-scrollbar-thumb {
     background: #374151;
@@ -70,21 +477,16 @@
 .modal-overlay {
     transition: opacity 0.2s cubic-bezier(0.16, 1, 0.3, 1), backdrop-filter 0.2s ease;
 }
-
 .modal-overlay.hidden {
     opacity: 0;
     pointer-events: none;
 }
 
-/* ==========================================================================
-   Twitter / X Civic Timeline Enhancements
-   ========================================================================== */
 article {
     transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
 }
-
 article:hover {
-    box-shadow: 0 4px 20px -2px rgba(15, 23, 42, 0.06);
+    box-shadow: 0 4px 20px -2px rgba(15, 23, 42, 0.07);
 }
 
 /* Compact Mode */
@@ -92,39 +494,33 @@ body.compact-mode article {
     padding: 0.75rem 1rem !important;
     gap: 0.75rem !important;
 }
-
 body.compact-mode article img {
     max-height: 160px !important;
 }
-
 body.compact-mode article p {
     font-size: 12.5px !important;
     line-height: 1.4 !important;
 }
 
-/* Upvote Button Micro-Pop Animation */
 @keyframes upvotePop {
     0% { transform: scale(1); }
-    40% { transform: scale(1.25); }
+    40% { transform: scale(1.2); }
     100% { transform: scale(1); }
 }
-
 .upvote-pop {
     animation: upvotePop 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
 }
 
-/* Modal Animation */
 @keyframes modalSlideUp {
     from {
         opacity: 0;
-        transform: translateY(12px) scale(0.98);
+        transform: translateY(10px) scale(0.98);
     }
     to {
         opacity: 1;
         transform: translateY(0) scale(1);
     }
 }
-
 .modal-overlay:not(.hidden) > div {
     animation: modalSlideUp 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
