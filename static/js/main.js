@@ -1247,3 +1247,72 @@ document.addEventListener('click', (e) => {
         });
     });
 })();
+
+/* ==========================================================================
+   11. Language Preference (EN / BN)
+   ========================================================================== */
+window.setAppLanguage = function(lang) {
+    localStorage.setItem('fmc_lang', lang);
+    document.documentElement.setAttribute('lang', lang);
+
+    const enBtn = document.getElementById('lang-btn-en');
+    const bnBtn = document.getElementById('lang-btn-bn');
+    const label = document.getElementById('current-lang-label');
+
+    if (enBtn) enBtn.className = lang === 'en' ? 'nav-btn nav-btn-active' : 'nav-btn';
+    if (bnBtn) bnBtn.className = lang === 'bn' ? 'nav-btn nav-btn-active' : 'nav-btn';
+    if (label) label.textContent = lang.toUpperCase();
+};
+
+document.addEventListener('DOMContentLoaded', () => {
+    const savedLang = localStorage.getItem('fmc_lang') || 'en';
+    window.setAppLanguage(savedLang);
+});
+
+const I18N_BN = {
+    'nav_portal': 'নাগরিক পোর্টাল',
+    'nav_authority': 'কর্তৃপক্ষ বোর্ড',
+    'nav_citizen': 'নাগরিক বোর্ড',
+    'nav_scorecard': 'ওয়ার্ড স্কোরকার্ড',
+    'nav_console': 'অফিসিয়াল কনসোল',
+    'nav_signin': 'সাইন ইন',
+    'gear_title': 'সেটিংস ও ভূমিকা পরিবর্তন',
+    'gear_role_label': 'অ্যাকাউন্ট মোড',
+    'gear_citizen_mode': 'নাগরিক মোড',
+    'gear_official_mode': 'অফিসিয়াল মোড',
+    'gear_theme_label': 'থিম ও রঙ',
+    'gear_lang_label': 'ভাষা',
+    'gear_auth_label': 'অফিসিয়াল অনুমোদন',
+    'gear_save': 'সংরক্ষণ ও বন্ধ',
+    'cat_heading': 'সমস্যার ধরন অনুযায়ী দেখুন',
+    'cat_sub': 'ফরিদপুর জেলার রিপোর্ট দেখতে একটি ক্যাটাগরি বেছে নিন',
+    'cat_view_all': 'সব দেখুন',
+    'kpi_credit_title': '🏆 ক্রেডিট স্কোর ও পুরস্কার',
+    'kpi_infra_title': '📊 পৌর অবকাঠামো সূচক',
+    'kpi_total': 'মোট রিপোর্ট',
+    'kpi_progress': 'চলমান',
+    'kpi_resolved': 'সমাধানকৃত',
+    'kpi_rate': 'সমাধানের হার',
+    'btn_report': 'সমস্যা রিপোর্ট (+৩৫ ক্রেডিট)',
+    'back_cats': '← সব ক্যাটাগরিতে ফিরুন',
+    'lbl_total': 'মোট',
+    'lbl_open': 'চলমান'
+};
+
+const I18N_EN_CACHE = {};
+
+const _origSetAppLanguage = window.setAppLanguage;
+window.setAppLanguage = function(lang) {
+    _origSetAppLanguage(lang);
+    document.querySelectorAll('[data-i18n]').forEach(el => {
+        const key = el.getAttribute('data-i18n');
+        if (!I18N_EN_CACHE[key]) {
+            I18N_EN_CACHE[key] = el.textContent;
+        }
+        if (lang === 'bn' && I18N_BN[key]) {
+            el.textContent = I18N_BN[key];
+        } else if (I18N_EN_CACHE[key]) {
+            el.textContent = I18N_EN_CACHE[key];
+        }
+    });
+};

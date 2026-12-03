@@ -53,10 +53,10 @@
 <section aria-label="Issue Categories" class="space-y-3">
     <div class="flex items-end justify-between gap-3">
         <div>
-            <h2 class="text-lg sm:text-xl font-extrabold text-slate-900">Browse by Problem Type</h2>
-            <p class="text-xs text-slate-500">Pick a category to see reported issues across Faridpur Zilla</p>
+            <h2 class="text-lg sm:text-xl font-extrabold text-slate-900" data-i18n="cat_heading">Browse by Problem Type</h2>
+            <p class="text-xs text-slate-500" data-i18n="cat_sub">Pick a category to see reported issues across Faridpur Zilla</p>
         </div>
-        <a href="{% url 'index' %}" data-category-filter="all" class="pro-btn px-3 py-1.5 bg-white border border-slate-300 text-slate-700 text-xs">View All</a>
+        <a href="{% url 'index' %}" data-category-filter="all" class="pro-btn px-3 py-1.5 bg-white border border-slate-300 text-slate-700 text-xs" data-i18n="cat_view_all">View All</a>
     </div>
     <div class="category-grid">
         {% for c in category_cards %}
@@ -86,8 +86,8 @@
     <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs flex flex-col justify-between gap-3">
         <div class="space-y-3">
             <div class="flex items-center justify-between">
-                <h3 class="text-xs font-extrabold text-slate-900 uppercase tracking-wider flex items-center gap-1.5">
-                    <span>🏆 Credit Score & Prize System</span>
+                <h3 class="text-xs font-extrabold text-slate-900 uppercase tracking-wider flex items-center gap-1.5" data-i18n="kpi_credit_title">
+                    🏆 Credit Score & Prize System
                 </h3>
                 <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-100 text-amber-800">7-Day Promo</span>
             </div>
@@ -120,24 +120,24 @@
 
     <!-- 2. City Corporation Aggregated KPIs -->
     <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs flex flex-col justify-between gap-3">
-        <h3 class="text-xs font-extrabold text-slate-900 uppercase tracking-wider">
+        <h3 class="text-xs font-extrabold text-slate-900 uppercase tracking-wider" data-i18n="kpi_infra_title">
             📊 Municipal Infrastructure KPIs
         </h3>
         <div class="grid grid-cols-2 gap-3 text-xs flex-1">
             <div class="p-3.5 bg-slate-50 rounded-xl border border-slate-200 flex flex-col justify-center">
-                <span class="text-slate-500 text-[11px] font-semibold">Total Dossiers</span>
+                <span class="text-slate-500 text-[11px] font-semibold" data-i18n="kpi_total">Total Dossiers</span>
                 <span class="text-xl font-extrabold text-slate-900 mt-0.5">{{ stats.total }}</span>
             </div>
             <div class="p-3.5 bg-amber-50 rounded-xl border border-amber-200 flex flex-col justify-center">
-                <span class="text-amber-800 text-[11px] font-semibold">In Progress</span>
+                <span class="text-amber-800 text-[11px] font-semibold" data-i18n="kpi_progress">In Progress</span>
                 <span class="text-xl font-extrabold text-amber-600 mt-0.5">{{ stats.in_progress }}</span>
             </div>
             <div class="p-3.5 bg-emerald-50 rounded-xl border border-emerald-200 flex flex-col justify-center">
-                <span class="text-emerald-800 text-[11px] font-semibold">Resolved</span>
+                <span class="text-emerald-800 text-[11px] font-semibold" data-i18n="kpi_resolved">Resolved</span>
                 <span class="text-xl font-extrabold text-emerald-600 mt-0.5">{{ stats.resolved }}</span>
             </div>
             <div class="p-3.5 bg-teal-50 rounded-xl border border-teal-200 flex flex-col justify-center">
-                <span class="text-teal-800 text-[11px] font-semibold">Resolution Rate</span>
+                <span class="text-teal-800 text-[11px] font-semibold" data-i18n="kpi_rate">Resolution Rate</span>
                 <span class="text-xl font-extrabold text-teal-600 mt-0.5">{{ stats.rate }}%</span>
             </div>
         </div>
@@ -200,7 +200,7 @@
         <line x1="12" y1="5" x2="12" y2="19"></line>
         <line x1="5" y1="12" x2="19" y2="12"></line>
     </svg>
-    <span>Report Defect (+35 Credit)</span>
+    <span data-i18n="btn_report">Report Defect (+35 Credit)</span>
 </button>
 
 <!-- 1. Report Issue Modal with AI Image & Spam Verification Engine -->

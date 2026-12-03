@@ -21,7 +21,7 @@
     <link rel="stylesheet" href="{% static 'vendor/leaflet/leaflet.css' %}">
 
     <!-- Local Fonts & Professional UI Stylesheet -->
-    <link rel="stylesheet" href="{% static 'css/style.css' %}?v=13">
+    <link rel="stylesheet" href="{% static 'css/style.css' %}?v=15">
     {% block extra_css %}{% endblock %}
 </head>
 <body class="min-h-full bg-slate-50 text-slate-900 transition-colors duration-200 antialiased flex flex-col app-shell-wrapper">
@@ -49,27 +49,27 @@
                 <nav aria-label="Primary Navigation" class="nav-links-grid">
                     <a href="{% url 'index' %}" class="nav-btn {% if request.resolver_match.url_name == 'index' %}nav-btn-active{% endif %}">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg>
-                        <span>Civic Portal</span>
+                        <span data-i18n="nav_portal">Civic Portal</span>
                     </a>
 
                     <a href="{% url 'authority_leaderboard' %}" class="nav-btn {% if request.resolver_match.url_name == 'authority_leaderboard' %}nav-btn-active{% endif %}">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"/><path d="M5 21V7l7-4 7 4v14"/><path d="M9 9h1"/><path d="M14 9h1"/><path d="M9 13h1"/><path d="M14 13h1"/><path d="M10 21v-4h4v4"/></svg>
-                        <span>Authority Board</span>
+                        <span data-i18n="nav_authority">Authority Board</span>
                     </a>
 
                     <a href="{% url 'citizen_leaderboard' %}" class="nav-btn {% if request.resolver_match.url_name == 'citizen_leaderboard' %}nav-btn-active{% endif %}">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="5"/><path d="M8.21 13.89 7 22l5-3 5 3-1.21-8.12"/></svg>
-                        <span>Citizen Board</span>
+                        <span data-i18n="nav_citizen">Citizen Board</span>
                     </a>
 
                     <a href="{% url 'accountability_board' %}" class="nav-btn {% if request.resolver_match.url_name == 'accountability_board' %}nav-btn-active{% endif %}">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
-                        <span>Ward Scorecard</span>
+                        <span data-i18n="nav_scorecard">Ward Scorecard</span>
                     </a>
 
                     <a href="{% url 'authority_dashboard' %}" class="nav-btn {% if request.resolver_match.url_name == 'authority_dashboard' %}nav-btn-active{% endif %}">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
-                        <span>Official Console</span>
+                        <span data-i18n="nav_console">Official Console</span>
                     </a>
                 </nav>
 
@@ -86,7 +86,7 @@
                     {% else %}
                     <a href="{% url 'login' %}" class="nav-btn nav-action-btn {% if request.resolver_match.url_name == 'login' %}nav-btn-active{% endif %}">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" x2="3" y1="12" y2="12"/></svg>
-                        <span>Sign In</span>
+                        <span data-i18n="nav_signin">Sign In</span>
                     </a>
                     {% endif %}
 
@@ -183,7 +183,7 @@
                         <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
                     </div>
                     <div>
-                        <h3 class="text-sm sm:text-base font-extrabold text-slate-900">Settings & Role Switcher</h3>
+                        <h3 class="text-sm sm:text-base font-extrabold text-slate-900" data-i18n="gear_title">Settings & Role Switcher</h3>
                         <p class="text-[11px] text-slate-500">Switch Citizen/Official mode, theme & map layers</p>
                     </div>
                 </div>
@@ -193,7 +193,7 @@
             <!-- 1. Active Role / Persona Switcher (Moved from Navbar into Gear!) -->
             <div class="p-3.5 rounded-lg bg-slate-50 border border-slate-200 space-y-2.5">
                 <div class="flex items-center justify-between">
-                    <label class="text-xs font-extrabold text-slate-800">Account Mode (Role Switcher)</label>
+                    <label class="text-xs font-extrabold text-slate-800" data-i18n="gear_role_label">Account Mode (Role Switcher)</label>
                     {% if user.is_authenticated and user.role == 'OFFICIAL' %}
                         <span class="px-2 py-0.5 rounded-sm bg-purple-100 text-purple-800 border border-purple-200 text-[10px] font-extrabold uppercase">Official Active</span>
                     {% else %}
@@ -206,11 +206,11 @@
                 <div class="grid grid-cols-2 gap-2.5 pt-0.5">
                     <a href="{% url 'quick_demo_role' role='citizen' %}" class="nav-btn {% if not user.is_authenticated or user.role != 'OFFICIAL' %}nav-btn-active{% endif %}">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-                        <span>Citizen Mode</span>
+                        <span data-i18n="gear_citizen_mode">Citizen Mode</span>
                     </a>
                     <a href="{% url 'quick_demo_role' role='official' %}" class="nav-btn {% if user.is_authenticated and user.role == 'OFFICIAL' %}nav-btn-active{% endif %}">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-                        <span>Official Mode</span>
+                        <span data-i18n="gear_official_mode">Official Mode</span>
                     </a>
                 </div>
             </div>
@@ -218,7 +218,7 @@
             <!-- 2. Appearance & Color Theme -->
             <div class="space-y-2">
                 <label class="text-xs font-bold text-slate-700 flex justify-between items-center">
-                    <span>Appearance & Color Theme</span>
+                    <span data-i18n="gear_theme_label">Appearance & Color Theme</span>
                     <span id="current-theme-label" class="text-[11px] text-teal-600 font-bold uppercase">Light</span>
                 </label>
                 <div class="grid grid-cols-3 gap-2">
@@ -234,21 +234,25 @@
                 </div>
             </div>
 
-            <!-- 3. GIS Mapping Preferences -->
+            <!-- 3. Language Selector (EN / BN) -->
             <div class="space-y-2">
-                <label class="text-xs font-bold text-slate-700" for="setting-map-layer">Default Faridpur GIS Map Layer</label>
-                <select id="setting-map-layer" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-300 rounded-md text-xs font-semibold text-slate-800 focus:outline-none focus:border-teal-600 cursor-pointer shadow-sm" onchange="switchMapLayer(this.value)">
-                    <option value="streets">🏙️ Esri World Streets</option>
-                    <option value="voyager">🗺️ CARTO Voyager (Clean Civic Vector)</option>
-                    <option value="satellite">🛰️ Satellite High-Resolution Imagery</option>
-                    <option value="hot">🌍 Humanitarian OpenStreetMap (OSM)</option>
-                    <option value="dark">🌙 Carto Dark Theme</option>
-                </select>
+                <label class="text-xs font-bold text-slate-700 flex justify-between items-center">
+                    <span data-i18n="gear_lang_label">Language</span>
+                    <span id="current-lang-label" class="text-[11px] text-teal-600 font-bold uppercase">EN</span>
+                </label>
+                <div class="grid grid-cols-2 gap-2">
+                    <button type="button" onclick="setAppLanguage('en')" id="lang-btn-en" class="nav-btn nav-btn-active">
+                        <span>🇬🇧 English (EN)</span>
+                    </button>
+                    <button type="button" onclick="setAppLanguage('bn')" id="lang-btn-bn" class="nav-btn">
+                        <span>🇧🇩 বাংলা (BN)</span>
+                    </button>
+                </div>
             </div>
 
             <!-- 4. Official Certificates & Authorization -->
             <div class="space-y-2">
-                <label class="text-xs font-bold text-slate-700">Official Authorization</label>
+                <label class="text-xs font-bold text-slate-700" data-i18n="gear_auth_label">Official Authorization</label>
                 <div class="grid grid-cols-2 gap-2.5">
                     <button type="button" onclick="closeSettingsModal(); openCertificateModal('permission')" class="nav-btn">
                         <span>📜 Permission Certificate</span>
@@ -261,7 +265,7 @@
 
             <!-- Done Button -->
             <div class="pt-1">
-                <button type="button" onclick="closeSettingsModal()" class="pro-btn w-full py-2.5 bg-teal-600 hover:bg-teal-700 text-white text-xs font-extrabold border border-teal-700">
+                <button type="button" onclick="closeSettingsModal()" class="pro-btn w-full py-2.5 bg-teal-600 hover:bg-teal-700 text-white text-xs font-extrabold border border-teal-700" data-i18n="gear_save">
                     Save & Close
                 </button>
             </div>
@@ -363,7 +367,7 @@
     <script src="{% static 'vendor/exif/exif.min.js' %}"></script>
 
     <!-- Master App Script -->
-    <script src="{% static 'js/main.js' %}?v=10"></script>
+    <script src="{% static 'js/main.js' %}?v=12"></script>
     {% block extra_js %}{% endblock %}
 </body>
 </html>

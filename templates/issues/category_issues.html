@@ -10,7 +10,7 @@
         <div class="flex items-center gap-4">
             <img src="{% static category.image %}" alt="{{ category.title }}" class="w-16 h-16 sm:w-20 sm:h-20 rounded-lg object-cover border border-slate-200 shadow-sm flex-shrink-0">
             <div>
-                <a href="{% url 'index' %}" class="text-xs font-bold text-teal-700 hover:underline inline-flex items-center gap-1 mb-1">
+                <a href="{% url 'index' %}" class="text-xs font-bold text-teal-700 hover:underline inline-flex items-center gap-1 mb-1" data-i18n="back_cats">
                     &larr; Back to All Categories
                 </a>
                 <h1 class="text-xl sm:text-2xl font-extrabold text-slate-900">{{ category.title }} Reports</h1>
@@ -20,11 +20,11 @@
         <div class="flex items-center gap-3">
             <div class="px-3.5 py-2 rounded-lg bg-slate-50 border border-slate-200 text-center">
                 <div class="text-lg font-extrabold text-slate-900 font-mono-code">{{ total_count }}</div>
-                <div class="text-[10px] font-bold text-slate-500 uppercase">Total</div>
+                <div class="text-[10px] font-bold text-slate-500 uppercase" data-i18n="lbl_total">Total</div>
             </div>
             <div class="px-3.5 py-2 rounded-lg bg-amber-50 border border-amber-200 text-center">
                 <div class="text-lg font-extrabold text-amber-700 font-mono-code">{{ open_count }}</div>
-                <div class="text-[10px] font-bold text-amber-700 uppercase">Open</div>
+                <div class="text-[10px] font-bold text-amber-700 uppercase" data-i18n="lbl_open">Open</div>
             </div>
         </div>
     </div>
