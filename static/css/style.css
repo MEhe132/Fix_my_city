@@ -31,6 +31,9 @@ html {
 
 body {
     font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background-color: #e9eff6 !important;
+    background-image: linear-gradient(180deg, #edf2f7 0%, #e4ebf3 100%);
+    background-attachment: fixed;
     overflow-x: clip;
 }
 
