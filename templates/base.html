@@ -21,7 +21,7 @@
     <link rel="stylesheet" href="{% static 'vendor/leaflet/leaflet.css' %}">
 
     <!-- Local Fonts & Professional UI Stylesheet -->
-    <link rel="stylesheet" href="{% static 'css/style.css' %}?v=9">
+    <link rel="stylesheet" href="{% static 'css/style.css' %}?v=13">
     {% block extra_css %}{% endblock %}
 </head>
 <body class="min-h-full bg-slate-50 text-slate-900 transition-colors duration-200 antialiased flex flex-col app-shell-wrapper">
@@ -98,15 +98,7 @@
                         </svg>
                     </button>
 
-                    <!-- Mobile / Tablet Menu Button (< 1024px) -->
-                    <button type="button" id="mobile-menu-btn" onclick="toggleMobileNav()" class="nav-btn nav-icon-btn lg:hidden" aria-label="Toggle Navigation Menu" aria-expanded="false">
-                        <svg id="mobile-icon-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                            <line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/>
-                        </svg>
-                        <svg id="mobile-icon-close" class="hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                            <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
-                        </svg>
-                    </button>
+
                 </div>
 
             </div>
@@ -254,6 +246,19 @@
                 </select>
             </div>
 
+            <!-- 4. Official Certificates & Authorization -->
+            <div class="space-y-2">
+                <label class="text-xs font-bold text-slate-700">Official Authorization</label>
+                <div class="grid grid-cols-2 gap-2.5">
+                    <button type="button" onclick="closeSettingsModal(); openCertificateModal('permission')" class="nav-btn">
+                        <span>📜 Permission Certificate</span>
+                    </button>
+                    <button type="button" onclick="closeSettingsModal(); openCertificateModal('authentication')" class="nav-btn">
+                        <span>🛡️ Authority Authentication</span>
+                    </button>
+                </div>
+            </div>
+
             <!-- Done Button -->
             <div class="pt-1">
                 <button type="button" onclick="closeSettingsModal()" class="pro-btn w-full py-2.5 bg-teal-600 hover:bg-teal-700 text-white text-xs font-extrabold border border-teal-700">
@@ -263,12 +268,102 @@
         </div>
     </div>
 
+<!-- Interactive GIS Civic Map Modal -->
+<div id="issue-map-modal" class="modal-overlay fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5 z-50 hidden transition-opacity duration-200">
+    <div class="bg-white border border-slate-200 rounded-3xl w-full max-w-4xl max-h-[92vh] flex flex-col shadow-2xl overflow-hidden relative">
+        
+        <div class="p-4 sm:p-5 border-b border-slate-100 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 bg-slate-50/80">
+            <div>
+                <div class="flex items-center gap-2">
+                    <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                    <h3 id="map-modal-title" class="text-sm sm:text-base font-extrabold text-slate-900 leading-snug">Faridpur Zilla Civic Infrastructure Map</h3>
+                </div>
+                <p id="map-modal-subtitle" class="text-xs text-slate-500 mt-0.5 flex items-center gap-2">
+                    <span id="map-modal-category" class="px-2 py-0.5 rounded font-bold bg-teal-100 text-teal-800 text-[10px]">Pothole</span>
+                    <span id="map-modal-address">Mirpur Road, Ward 19</span>
+                </p>
+            </div>
+
+            <div class="flex items-center justify-end gap-2 flex-wrap ml-auto">
+                <div class="flex items-center gap-1 bg-slate-200/80 p-1 rounded text-[11px] font-bold">
+                    <button type="button" id="btn-layer-streets" onclick="switchMapLayer('streets')" class="px-2.5 py-1 rounded-sm bg-white text-teal-700 shadow-sm hover:shadow-md hover:-translate-y-0.5 active:translate-y-0 transition-all duration-150 cursor-pointer">🏙️ Streets</button>
+                    <button type="button" id="btn-layer-satellite" onclick="switchMapLayer('satellite')" class="px-2.5 py-1 rounded-sm text-slate-700 hover:bg-white/80 hover:text-slate-900 hover:shadow-sm hover:-translate-y-0.5 active:translate-y-0 transition-all duration-150 cursor-pointer">🛰️ Satellite</button>
+                </div>
+
+                <a id="map-modal-gmaps-link" href="#" target="_blank" class="px-3 py-1.5 bg-teal-50 hover:bg-teal-100 text-teal-700 border border-teal-200 rounded-sm text-xs font-bold flex items-center gap-1 shadow-sm hover:shadow-md hover:-translate-y-0.5 active:translate-y-0 transition-all duration-150">
+                    <span>🚗 Directions</span>
+                </a>
+
+                <button onclick="closeIssueMapModal()" class="w-8 h-8 rounded-sm bg-slate-200/90 hover:bg-rose-500 text-slate-600 hover:text-white flex items-center justify-center font-bold text-lg shadow-sm hover:shadow-md hover:-translate-y-0.5 active:translate-y-0 transition-all duration-150 cursor-pointer">
+                    &times;
+                </button>
+            </div>
+        </div>
+
+        <div class="relative flex-1 min-h-[420px] sm:min-h-[480px] w-full bg-slate-100">
+            <div id="main-map" class="w-full h-full" style="height: 480px; min-height: 420px; width: 100%;"></div>
+        </div>
+
+        <div class="p-3 sm:p-4 border-t border-slate-100 bg-slate-50 flex flex-col sm:flex-row justify-between items-center gap-2 text-xs text-slate-600">
+            <div class="flex items-center gap-2">
+                <span>GPS Pin Coordinates:</span>
+                <span id="map-modal-coords" class="font-mono-code font-bold text-teal-600">23.6070°N, 89.8429°E</span>
+            </div>
+            <div class="flex items-center gap-2">
+                <button type="button" onclick="locateUserOnMap()" class="pro-btn px-3 py-1.5 bg-white border border-slate-300 text-teal-700 hover:bg-teal-50 text-xs">
+                    🎯 Locate Me
+                </button>
+                <button type="button" onclick="showAllIssuesOnMap()" class="pro-btn px-3 py-1.5 bg-teal-600 border border-teal-700 text-white hover:bg-teal-700 text-xs">
+                    🌍 View All Faridpur Issues
+                </button>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+
+<!-- 2. Public Mobilization & Authority Call Dispatch Modal -->
+<div id="campaign-modal" class="modal-overlay fixed inset-0 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 z-50 hidden">
+    <div class="bg-white border border-slate-200 rounded-3xl w-full max-w-lg p-6 shadow-2xl relative space-y-4">
+        
+        <div class="flex justify-between items-center pb-2 border-b border-slate-100">
+            <div class="flex items-center gap-2">
+                <span class="text-xl">📢</span>
+                <div>
+                    <h2 class="text-base font-extrabold text-slate-900">Authority Alert & Public Support Dispatch</h2>
+                    <p class="text-[11px] text-slate-500">Call Ward Authority & rally citizen endorsements for 7-day banner promotion</p>
+                </div>
+            </div>
+            <button onclick="closeCampaignModal()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-400 hover:text-red-500 flex items-center justify-center transition cursor-pointer text-lg">&times;</button>
+        </div>
+
+        <div class="space-y-1.5">
+            <label class="text-xs font-bold text-slate-700 flex justify-between">
+                <span>Formatted Official Civic Alert Notice</span>
+                <span id="copy-status" class="text-emerald-600 text-[11px] hidden">✓ Copied to clipboard!</span>
+            </label>
+            <textarea id="campaign-text-area" class="w-full h-36 px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-mono-code text-slate-800 focus:outline-none focus:border-teal-500" readonly></textarea>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+            <a id="btn-share-whatsapp" href="#" target="_blank" class="py-2.5 px-4 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold flex items-center justify-center gap-2 shadow transition">
+                <span>💬 Dispatch via WhatsApp</span>
+            </a>
+            
+            <button type="button" onclick="copyCampaignText()" class="py-2.5 px-4 bg-teal-600 hover:bg-teal-700 text-white rounded-xl text-xs font-bold flex items-center justify-center gap-2 shadow transition cursor-pointer">
+                <span>📋 Copy Official Alert Notice</span>
+            </button>
+        </div>
+    </div>
+</div>
+
     <!-- 100% Local Offline Libraries -->
     <script src="{% static 'vendor/leaflet/leaflet.js' %}"></script>
     <script src="{% static 'vendor/exif/exif.min.js' %}"></script>
 
     <!-- Master App Script -->
-    <script src="{% static 'js/main.js' %}?v=9"></script>
+    <script src="{% static 'js/main.js' %}?v=10"></script>
     {% block extra_js %}{% endblock %}
 </body>
 </html>

@@ -1,0 +1,97 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}{{ category.title }} Issues — Fix My City Faridpur{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    <!-- Category Header -->
+    <div class="bg-white border border-slate-200 rounded-xl p-4 sm:p-6 shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+        <div class="flex items-center gap-4">
+            <img src="{% static category.image %}" alt="{{ category.title }}" class="w-16 h-16 sm:w-20 sm:h-20 rounded-lg object-cover border border-slate-200 shadow-sm flex-shrink-0">
+            <div>
+                <a href="{% url 'index' %}" class="text-xs font-bold text-teal-700 hover:underline inline-flex items-center gap-1 mb-1">
+                    &larr; Back to All Categories
+                </a>
+                <h1 class="text-xl sm:text-2xl font-extrabold text-slate-900">{{ category.title }} Reports</h1>
+                <p class="text-xs sm:text-sm text-slate-500">{{ category.subtitle }} • Faridpur Zilla</p>
+            </div>
+        </div>
+        <div class="flex items-center gap-3">
+            <div class="px-3.5 py-2 rounded-lg bg-slate-50 border border-slate-200 text-center">
+                <div class="text-lg font-extrabold text-slate-900 font-mono-code">{{ total_count }}</div>
+                <div class="text-[10px] font-bold text-slate-500 uppercase">Total</div>
+            </div>
+            <div class="px-3.5 py-2 rounded-lg bg-amber-50 border border-amber-200 text-center">
+                <div class="text-lg font-extrabold text-amber-700 font-mono-code">{{ open_count }}</div>
+                <div class="text-[10px] font-bold text-amber-700 uppercase">Open</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 3-Column 3:5 Aspect Ratio Post Grid -->
+    <div class="post-3x5-grid">
+        {% for issue in issues %}
+        <article class="post-3x5-card">
+            <div class="post-3x5-img-wrap" onclick="window.location.href='{% url 'issue_detail' issue.id %}'">
+                {% if issue.photo %}
+                    <img src="{{ issue.photo.url }}" alt="{{ issue.title }}" loading="lazy">
+                {% else %}
+                    <img src="{% static category.image %}" alt="{{ issue.title }}" loading="lazy">
+                {% endif %}
+                <span class="post-3x5-status {% if issue.status == 'Resolved' %}bg-emerald-600{% elif issue.status == 'In Progress' %}bg-amber-600{% elif issue.status == 'Under Review' %}bg-blue-600{% else %}bg-slate-800{% endif %}">
+                    {{ issue.status }}
+                </span>
+                <span class="post-3x5-ward">
+                    {{ issue.ward.ward_number|default:"Faridpur" }}
+                </span>
+            </div>
+
+            <div class="post-3x5-body">
+                <div class="flex items-center justify-between gap-2 text-[11px]">
+                    <span class="font-mono-code font-extrabold text-slate-500">#{{ issue.id }}</span>
+                    <span class="px-2 py-0.5 rounded font-bold {% if issue.severity == 'Critical' %}bg-rose-50 text-rose-700 border border-rose-200{% elif issue.severity == 'High' %}bg-amber-50 text-amber-700 border border-amber-200{% else %}bg-slate-100 text-slate-600{% endif %}">
+                        {{ issue.severity }}
+                    </span>
+                </div>
+
+                <a href="{% url 'issue_detail' issue.id %}" class="post-3x5-title">
+                    {{ issue.title }}
+                </a>
+
+                <p class="post-3x5-desc">{{ issue.description }}</p>
+
+                <div class="post-3x5-meta">
+                    <div class="truncate"><span class="text-slate-400">By:</span> <b>{{ issue.reporter_name|default:"Verified Citizen" }}</b></div>
+                    <div class="truncate text-teal-700 font-semibold">{{ issue.address|default:"Faridpur Zilla" }}</div>
+                </div>
+            </div>
+
+            <div class="post-3x5-footer">
+                <button type="button" class="pro-btn px-2.5 py-1.5 bg-teal-600 hover:bg-teal-700 text-white text-[11px]" onclick="handleUpvote('{{ issue.id }}', this)">
+                    <span>▲</span>
+                    <span class="upvote-text">{{ issue.upvotes_count }}</span>
+                </button>
+                <div class="flex items-center gap-1">
+                    <button type="button" class="pro-btn px-2 py-1.5 bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 text-[11px]" onclick="openCampaignModal('{{ issue.id }}')" title="Call Authority & Mobilize">
+                        📢 Alert
+                    </button>
+                    <a href="{% url 'download_petition_pdf' issue.id %}" class="pro-btn px-2 py-1.5 bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 text-[11px]" title="Download Statutory RTI PDF">
+                        📄 PDF
+                    </a>
+                    <button type="button" class="pro-btn px-2 py-1.5 bg-sky-50 hover:bg-sky-100 border border-sky-200 text-sky-700 text-[11px]" onclick="openIssueMapModal('{{ issue.id }}', '{{ issue.latitude }}', '{{ issue.longitude }}', '{{ issue.title|escapejs }}', '{{ issue.address|default:issue.ward.name|escapejs }}', '{{ issue.category|escapejs }}', '{{ issue.upvotes_count }}')" title="Inspect on GIS Map">
+                        📍 Map
+                    </button>
+                </div>
+            </div>
+        </article>
+        {% empty %}
+        <div class="col-span-full text-center py-16 px-4 bg-white border border-slate-200 rounded-xl">
+            <p class="font-extrabold text-base text-slate-800">No {{ category.title }} issues reported yet</p>
+            <p class="text-xs text-slate-500 mt-1">Be the first citizen in Faridpur Zilla to report a {{ category.title|lower }} issue.</p>
+            <a href="{% url 'index' %}" class="pro-btn inline-flex mt-4 px-4 py-2 bg-teal-600 text-white text-xs">Back to Civic Portal</a>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

@@ -276,8 +276,8 @@ class PublicAccountabilityAndTriageViewsTest(TestCase):
         self.assertGreaterEqual(len(response.context['promo_slides']), 2)
         self.assertContains(response, "hero-carousel")
         self.assertContains(response, "Browse by Problem Type")
-        self.assertContains(response, "Pinned Permission Certificate")
-        self.assertContains(response, "Pinned Authority Authentication")
+        self.assertContains(response, "Permission Certificate")
+        self.assertContains(response, "Authority Authentication")
 
     def test_dual_leaderboards_render(self):
         auth_res = self.client.get(reverse('authority_leaderboard'))

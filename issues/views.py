@@ -230,6 +230,28 @@ def _build_top_contributors(limit=6):
     return result
 
 
+def category_issues_view(request, category_key):
+    """
+    Dedicated page for a specific problem category (e.g., Road, Bridge, Streetlight).
+    Displays all reported posts in that category as 3-column 3:5 cards.
+    """
+    cat_meta = next(
+        ({'key': k, 'title': t, 'subtitle': s, 'image': f'img/categories/{img}'}
+         for k, t, s, img in CATEGORY_CARDS if k == category_key),
+        {'key': category_key, 'title': category_key, 'subtitle': 'Civic infrastructure reports', 'image': 'img/categories/other.jpg'}
+    )
+    issues = Issue.objects.select_related('ward', 'department', 'reporter').filter(
+        category=category_key
+    ).order_by('-upvotes_count', '-created_at')
+
+    return render(request, 'issues/category_issues.html', {
+        'category': cat_meta,
+        'issues': issues,
+        'total_count': issues.count(),
+        'open_count': issues.exclude(status__in=['Resolved', 'Rejected']).count(),
+    })
+
+
 def index_view(request):
     """
     Main Civic Infrastructure Dashboard (Map + Feed + Filters + Modal)

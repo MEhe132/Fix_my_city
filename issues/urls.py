@@ -4,6 +4,7 @@ from . import views
 urlpatterns = [
     # Citizen Interface
     path('', views.index_view, name='index'),
+    path('category/<str:category_key>/', views.category_issues_view, name='category_issues'),
     path('create/', views.create_issue_view, name='create_issue'),
     path('issues/<int:issue_id>/', views.issue_detail_view, name='issue_detail'),
     path('issues/<int:issue_id>/petition-pdf/', views.download_petition_pdf_view, name='download_petition_pdf'),

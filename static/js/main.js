@@ -1183,3 +1183,67 @@ document.addEventListener('click', (e) => {
         restart();
     });
 })();
+
+/* ==========================================================================
+   10. Instant Category Card Filtering (No Page Refresh)
+   ========================================================================== */
+(function () {
+    async function loadCategoryFilter(url, categoryKey, pushState = true) {
+        const feed = document.getElementById('issue-feed');
+        if (!feed) return;
+
+        // Update active state immediately for snappy feedback
+        document.querySelectorAll('.category-card').forEach(card => {
+            card.classList.toggle('is-active', card.dataset.categoryFilter === categoryKey);
+        });
+
+        feed.style.opacity = '0.5';
+        feed.style.transition = 'opacity 0.15s ease';
+
+        try {
+            const res = await fetch(url, { headers: { 'X-Requested-With': 'XMLHttpRequest' } });
+            if (!res.ok) throw new Error('Filter request failed');
+            const html = await res.text();
+            const doc = new DOMParser().parseFromString(html, 'text/html');
+            const newFeed = doc.getElementById('issue-feed');
+            if (newFeed) {
+                feed.innerHTML = newFeed.innerHTML;
+            }
+            if (pushState) {
+                history.pushState({ categoryKey }, '', url);
+            }
+            if (typeof fetchMapMarkersFromDjango === 'function') {
+                fetchMapMarkersFromDjango();
+            }
+        } catch (err) {
+            window.location.href = url;
+        } finally {
+            feed.style.opacity = '1';
+        }
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        const filterLinks = document.querySelectorAll('[data-category-filter]');
+        if (!filterLinks.length) return;
+
+        filterLinks.forEach(link => {
+            link.addEventListener('click', (e) => {
+                e.preventDefault();
+                const categoryKey = link.dataset.categoryFilter;
+                const url = new URL(window.location.href);
+                if (categoryKey === 'all') {
+                    url.searchParams.delete('category');
+                } else {
+                    url.searchParams.set('category', categoryKey);
+                }
+                loadCategoryFilter(url.toString(), categoryKey, true);
+            });
+        });
+
+        window.addEventListener('popstate', () => {
+            const url = new URL(window.location.href);
+            const cat = url.searchParams.get('category') || 'all';
+            loadCategoryFilter(url.toString(), cat, false);
+        });
+    });
+})();

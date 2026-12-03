@@ -56,11 +56,11 @@
             <h2 class="text-lg sm:text-xl font-extrabold text-slate-900">Browse by Problem Type</h2>
             <p class="text-xs text-slate-500">Pick a category to see reported issues across Faridpur Zilla</p>
         </div>
-        <a href="{% url 'index' %}" class="pro-btn px-3 py-1.5 bg-white border border-slate-300 text-slate-700 text-xs">View All</a>
+        <a href="{% url 'index' %}" data-category-filter="all" class="pro-btn px-3 py-1.5 bg-white border border-slate-300 text-slate-700 text-xs">View All</a>
     </div>
     <div class="category-grid">
         {% for c in category_cards %}
-        <a href="?category={{ c.key|urlencode }}" class="category-card {% if selected_category == c.key %}is-active{% endif %}">
+        <a href="{% url 'category_issues' c.key %}" class="category-card {% if selected_category == c.key %}is-active{% endif %}">
             <div class="category-img-wrap">
                 <img src="{% static c.image %}" alt="{{ c.title }}" loading="lazy" width="400" height="400" onerror="this.style.opacity='0'">
                 {% if c.open %}<span class="category-badge">🔥 {{ c.open }} Open</span>{% endif %}
@@ -79,229 +79,12 @@
 </section>
 
 <!-- =========================================================================
-     FIX 2B: Compact Two-Section Authority Approval & Permission Certificate Bar
-     Pinned directly below the slideshow:
-     Section 1: Official Permission Certificate of Our Work & App
-     Section 2: Municipal Authority & Engineering Authentication Pin
+     2-Card Summary Row: Credit Score & Prize System + Municipal Infrastructure KPIs
      ========================================================================= -->
-<section aria-label="Pinned Authority Approval and Permission Certificates" class="grid grid-cols-1 md:grid-cols-2 gap-2.5">
-    
-    <!-- Approval Section 1: Permission Certificate of Our Work & App -->
-    <div class="bg-white dark:bg-slate-900 border border-teal-200/90 dark:border-teal-800/70 rounded-xl px-3.5 py-2.5 shadow-xs flex items-center justify-between gap-3">
-        <div class="flex items-center gap-2.5 min-w-0">
-            <div class="w-8 h-8 rounded-lg bg-teal-50 dark:bg-teal-950/60 border border-teal-200 dark:border-teal-800 flex items-center justify-center text-teal-700 dark:text-teal-300 flex-shrink-0 font-bold text-sm" title="Pinned Official Permission Certificate">
-                📜
-            </div>
-            <div class="min-w-0">
-                <div class="flex items-center gap-1.5 flex-wrap">
-                    <span class="px-1.5 py-0.2 rounded bg-teal-100 dark:bg-teal-950 text-teal-800 dark:text-teal-300 text-[9px] font-extrabold uppercase tracking-wider">
-                        📌 Pinned Permission Certificate
-                    </span>
-                    <span class="text-[10px] font-mono-code font-bold text-slate-500">Cert #FMC-BD-2026-GOV</span>
-                </div>
-                <p class="text-[11px] font-bold text-slate-800 dark:text-slate-200 truncate mt-0.5">
-                    Authorized Civic Infrastructure & RTI Portal — Local Govt Act 2009
-                </p>
-            </div>
-        </div>
-        <button type="button" onclick="openCertificateModal('permission')" class="px-2.5 py-1 rounded-lg bg-teal-50 hover:bg-teal-100 dark:bg-teal-950/60 text-teal-700 dark:text-teal-300 border border-teal-200 dark:border-teal-800 text-[10px] font-extrabold whitespace-nowrap cursor-pointer transition flex-shrink-0">
-            View Certificate
-        </button>
-    </div>
-
-    <!-- Approval Section 2: Authentication from Municipal Authority -->
-    <div class="bg-white dark:bg-slate-900 border border-amber-200/90 dark:border-amber-800/70 rounded-xl px-3.5 py-2.5 shadow-xs flex items-center justify-between gap-3">
-        <div class="flex items-center gap-2.5 min-w-0">
-            <div class="w-8 h-8 rounded-lg bg-amber-50 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-800 flex items-center justify-center text-amber-700 dark:text-amber-300 flex-shrink-0 font-bold text-sm" title="Pinned Municipal Authority Authentication">
-                🛡️
-            </div>
-            <div class="min-w-0">
-                <div class="flex items-center gap-1.5 flex-wrap">
-                    <span class="px-1.5 py-0.2 rounded bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300 text-[9px] font-extrabold uppercase tracking-wider">
-                        📌 Pinned Authority Authentication
-                    </span>
-                    <span class="text-[10px] font-mono-code font-bold text-emerald-600">✓ DNCC & DSCC Verified</span>
-                </div>
-                <p class="text-[11px] font-bold text-slate-800 dark:text-slate-200 truncate mt-0.5">
-                    Ward Councillor & Zonal Engineering Work-Order Clearance Active
-                </p>
-            </div>
-        </div>
-        <button type="button" onclick="openCertificateModal('authentication')" class="px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800 text-[10px] font-extrabold whitespace-nowrap cursor-pointer transition flex-shrink-0">
-            Verify Seal
-        </button>
-    </div>
-
-</section>
-
-<!-- =========================================================================
-     Filter & Action Control Bar (Clean Civic Dossier Toolbar)
-     ========================================================================= -->
-<section class="bg-white border border-slate-200 rounded-2xl p-3.5 shadow-xs flex flex-col lg:flex-row justify-between items-stretch lg:items-center gap-3 transition-colors">
-    
-    <!-- Left: Jurisdiction Filter & Search -->
-    <form method="GET" action="{% url 'index' %}" class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 flex-1">
-        {% if selected_category != 'all' %}<input type="hidden" name="category" value="{{ selected_category }}">{% endif %}
-        
-        <select name="ward" class="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 focus:outline-none focus:border-teal-500 transition cursor-pointer" onchange="this.form.submit()">
-            <option value="all" {% if selected_ward == 'all' %}selected{% endif %}>🏛️ All Dhaka Wards (DNCC & DSCC)</option>
-            {% for w in wards %}
-                <option value="{{ w.id }}" {% if selected_ward == w.id|stringformat:"s" %}selected{% endif %}>
-                    {{ w.ward_number }} — {{ w.name }} ({{ w.city_corporation|slice:":4" }})
-                </option>
-            {% endfor %}
-        </select>
-
-        <div class="relative flex-1">
-            <svg class="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
-            </svg>
-            <input type="text" name="search" class="w-full pl-8 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium text-slate-900 placeholder-slate-400 focus:outline-none focus:border-teal-500 transition" placeholder="Search road name, ward, or defect ID..." value="{{ search_query }}">
-        </div>
-        <button type="submit" class="px-3.5 py-2 bg-slate-900 dark:bg-teal-600 text-white rounded-xl text-xs font-bold hover:bg-slate-800 transition cursor-pointer">Filter</button>
-    </form>
-
-    <!-- Right: Category Pills, Sort & Report Button -->
-    <div class="flex items-center justify-between sm:justify-end gap-2 flex-wrap">
-        <div class="flex items-center gap-1 overflow-x-auto py-0.5">
-            <a href="?category=all{% if selected_ward != 'all' %}&ward={{ selected_ward }}{% endif %}" class="px-2.5 py-1 rounded-lg text-[11px] font-bold transition {% if selected_category == 'all' %}bg-teal-600 text-white{% else %}bg-slate-100 text-slate-600 hover:bg-slate-200{% endif %}">All</a>
-            <a href="?category=Pothole{% if selected_ward != 'all' %}&ward={{ selected_ward }}{% endif %}" class="px-2.5 py-1 rounded-lg text-[11px] font-bold transition {% if selected_category == 'Pothole' %}bg-rose-600 text-white{% else %}bg-slate-100 text-slate-600 hover:bg-slate-200{% endif %}">🚧 Potholes</a>
-            <a href="?category=Water Leak{% if selected_ward != 'all' %}&ward={{ selected_ward }}{% endif %}" class="px-2.5 py-1 rounded-lg text-[11px] font-bold transition {% if selected_category == 'Water Leak' %}bg-blue-600 text-white{% else %}bg-slate-100 text-slate-600 hover:bg-slate-200{% endif %}">🚰 WASA</a>
-            <a href="?category=Waterlogging{% if selected_ward != 'all' %}&ward={{ selected_ward }}{% endif %}" class="px-2.5 py-1 rounded-lg text-[11px] font-bold transition {% if selected_category == 'Waterlogging' %}bg-cyan-600 text-white{% else %}bg-slate-100 text-slate-600 hover:bg-slate-200{% endif %}">🌊 Drainage</a>
-            <a href="?category=Streetlight{% if selected_ward != 'all' %}&ward={{ selected_ward }}{% endif %}" class="px-2.5 py-1 rounded-lg text-[11px] font-bold transition {% if selected_category == 'Streetlight' %}bg-amber-600 text-white{% else %}bg-slate-100 text-slate-600 hover:bg-slate-200{% endif %}">💡 Lights</a>
-            <a href="?category=Sanitation{% if selected_ward != 'all' %}&ward={{ selected_ward }}{% endif %}" class="px-2.5 py-1 rounded-lg text-[11px] font-bold transition {% if selected_category == 'Sanitation' %}bg-emerald-600 text-white{% else %}bg-slate-100 text-slate-600 hover:bg-slate-200{% endif %}">🗑️ Waste</a>
-        </div>
-
-        <button type="button" onclick="openIssueMapModal(null, 23.6070, 89.8429, 'Faridpur Zilla GIS Overview', 'Faridpur Sadar & Upazilas', 'All Issues', 0)" class="pro-btn px-3 py-1.5 bg-white hover:bg-slate-50 border border-slate-300 text-slate-700 text-xs">
-            <span>🗺️ GIS Map</span>
-        </button>
-
-        <button onclick="openReportModal()" class="pro-btn px-3.5 py-1.5 bg-teal-600 hover:bg-teal-700 border border-teal-700 text-white text-xs font-extrabold">
-            <span>+ Submit Issue (+35 Credit)</span>
-        </button>
-    </div>
-</section>
-
-<!-- =========================================================================
-     Main Workspace: Civic Infrastructure Dossier Grid (No FB/Twitter UI) + Sidebar
-     ========================================================================= -->
-<main class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-
-    <!-- Left 8 Cols: Structured Municipal Infrastructure Dossier Cards -->
-    <section class="lg:col-span-8 flex flex-col gap-4">
-        
-        <div id="issue-feed" class="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {% for issue in issues %}
-            <article class="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-xs hover:shadow-md hover:border-teal-500/50 transition flex flex-col justify-between">
-                
-                <div>
-                    <!-- Dossier Header Strip -->
-                    <div class="px-4 py-2.5 bg-slate-50 border-b border-slate-100 flex items-center justify-between gap-2">
-                        <div class="flex items-center gap-1.5">
-                            <span class="font-mono-code text-[11px] font-extrabold text-slate-500">#{{ issue.id }}</span>
-                            <span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold bg-white border border-slate-200 text-slate-700">
-                                {{ issue.category }}
-                            </span>
-                            <span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold {% if issue.severity == 'Critical' %}bg-rose-50 text-rose-700 border border-rose-200{% elif issue.severity == 'High' %}bg-amber-50 text-amber-700 border border-amber-200{% else %}bg-slate-100 text-slate-600{% endif %}">
-                                {{ issue.severity }}
-                            </span>
-                        </div>
-
-                        <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider {% if issue.status == 'Resolved' %}bg-emerald-100 text-emerald-800 border border-emerald-300{% elif issue.status == 'In Progress' %}bg-amber-100 text-amber-800 border border-amber-300{% elif issue.status == 'Under Review' %}bg-blue-100 text-blue-800 border border-blue-300{% else %}bg-slate-100 text-slate-700 border border-slate-300{% endif %}">
-                            {{ issue.status }}
-                        </span>
-                    </div>
-
-                    <!-- Evidence Image with Hardware/AI Badge -->
-                    {% if issue.photo %}
-                    <div class="relative h-44 w-full bg-slate-100 overflow-hidden border-b border-slate-100">
-                        <img src="{{ issue.photo.url }}" alt="{{ issue.title }}" width="400" height="176" class="w-full h-full object-cover hover:scale-105 transition duration-300 cursor-pointer" onclick="window.location.href='{% url 'issue_detail' issue.id %}'">
-                        <div class="absolute bottom-2 left-2 bg-slate-900/85 backdrop-blur-xs text-white px-2 py-0.5 rounded-md text-[10px] font-bold flex items-center gap-1">
-                            {% if 'Auto-Verified' in issue.verification_status %}
-                                <span class="text-emerald-400">✓ EXIF Verified</span>
-                            {% else %}
-                                <span class="text-sky-300">✓ AI Optical Verified</span>
-                            {% endif %}
-                        </div>
-                        <div class="absolute top-2 right-2 bg-slate-900/85 text-amber-300 px-2 py-0.5 rounded-md text-[10px] font-mono-code font-extrabold">
-                            {{ issue.ward.ward_number|default:"Dhaka Ward" }}
-                        </div>
-                    </div>
-                    {% endif %}
-
-                    <!-- Body Content -->
-                    <div class="p-4 space-y-2">
-                        <div class="text-[11px] font-semibold text-teal-700 dark:text-teal-400 flex items-center gap-1 truncate">
-                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
-                            <span class="truncate">{{ issue.address|default:issue.ward.name }} ({{ issue.ward.ward_number }})</span>
-                        </div>
-
-                        <a href="{% url 'issue_detail' issue.id %}" class="font-extrabold text-sm text-slate-900 hover:text-teal-600 transition block leading-snug line-clamp-2">
-                            {{ issue.title }}
-                        </a>
-
-                        <p class="text-xs text-slate-600 line-clamp-2 leading-relaxed">
-                            {{ issue.description }}
-                        </p>
-
-                        <!-- Citizen Reporter & Authority Assignment Strip -->
-                        <div class="pt-2 flex items-center justify-between text-[11px] text-slate-500 border-t border-slate-100">
-                            <div>
-                                <span class="text-slate-400">Citizen:</span>
-                                <strong class="text-slate-700">{{ issue.reporter_name|default:"Verified Citizen" }}</strong>
-                            </div>
-                            <div>
-                                <span class="text-slate-400">Authority:</span>
-                                <strong class="text-slate-700">{{ issue.ward.councillor_name|default:"Ward Engineer" }}</strong>
-                            </div>
-                        </div>
-
-                        {% if issue.upvotes_count >= 10 %}
-                        <div class="p-2 rounded-lg bg-amber-50 border border-amber-200 text-[11px] text-amber-900 flex items-center justify-between">
-                            <span class="font-bold">⚡ Authority Escalated (7-Day Promo Eligible)</span>
-                            <span class="font-mono-code font-extrabold text-[10px] bg-amber-200/80 px-1.5 py-0.2 rounded">+Credit</span>
-                        </div>
-                        {% endif %}
-                    </div>
-                </div>
-
-                <!-- Card Action Footer -->
-                <div class="px-4 py-2.5 bg-slate-50 border-t border-slate-100 flex items-center justify-between gap-1.5">
-                    <button type="button" class="px-2.5 py-1.5 bg-teal-600 hover:bg-teal-700 text-white rounded-lg text-xs font-extrabold transition flex items-center gap-1 cursor-pointer active:scale-95 shadow-xs" onclick="handleUpvote('{{ issue.id }}', this)">
-                        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
-                        <span class="upvote-text">{{ issue.upvotes_count }} Upvotes</span>
-                    </button>
-
-                    <div class="flex items-center gap-1">
-                        <button type="button" class="px-2 py-1.5 bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 rounded-lg text-[11px] font-bold transition cursor-pointer" onclick="openCampaignModal('{{ issue.id }}')" title="Call Authority & Mobilize">
-                            📢 Alert
-                        </button>
-                        <a href="{% url 'download_petition_pdf' issue.id %}" class="px-2 py-1.5 bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 rounded-lg text-[11px] font-bold transition" title="Download Statutory RTI PDF">
-                            📄 PDF
-                        </a>
-                        <button type="button" class="px-2 py-1.5 bg-sky-50 hover:bg-sky-100 border border-sky-200 text-sky-700 rounded-lg text-[11px] font-bold transition cursor-pointer" onclick="openIssueMapModal('{{ issue.id }}', '{{ issue.latitude }}', '{{ issue.longitude }}', '{{ issue.title|escapejs }}', '{{ issue.address|default:issue.ward.name|escapejs }}', '{{ issue.category|escapejs }}', '{{ issue.upvotes_count }}')" title="Inspect on GIS Map">
-                            📍 Map
-                        </button>
-                    </div>
-                </div>
-
-            </article>
-            {% empty %}
-            <div class="md:col-span-2 text-center py-14 px-4 bg-white border border-slate-200 rounded-2xl text-slate-400">
-                <p class="font-extrabold text-base text-slate-800">No infrastructure dossiers match your filter</p>
-                <p class="text-xs mt-1 text-slate-500">Select another Dhaka ward or clear the category filter.</p>
-                <a href="{% url 'index' %}" class="inline-block mt-4 px-4 py-2 bg-teal-600 text-white rounded-xl text-xs font-bold shadow hover:bg-teal-700 transition">Reset Filters</a>
-            </div>
-            {% endfor %}
-        </div>
-
-    </section>
-
-    <!-- Right 4 Cols: Credit Score System, Quick Leaderboards & Municipal Analytics -->
-    <aside class="lg:col-span-4 flex flex-col gap-4">
-        
-        <!-- 1. Credit Score & 7-Day Promotion Incentive Card -->
-        <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-xs space-y-3">
+<section class="grid grid-cols-1 md:grid-cols-2 gap-5 items-stretch">
+    <!-- 1. Credit Score & 7-Day Promotion Incentive Card -->
+    <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs flex flex-col justify-between gap-3">
+        <div class="space-y-3">
             <div class="flex items-center justify-between">
                 <h3 class="text-xs font-extrabold text-slate-900 uppercase tracking-wider flex items-center gap-1.5">
                     <span>🏆 Credit Score & Prize System</span>
@@ -323,61 +106,43 @@
                     </p>
                 </div>
             </div>
-
-            <div class="grid grid-cols-2 gap-2 pt-1">
-                <a href="{% url 'authority_leaderboard' %}" class="py-2 px-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-[11px] font-extrabold text-center transition shadow-xs">
-                    🏛️ Authority Board
-                </a>
-                <a href="{% url 'citizen_leaderboard' %}" class="py-2 px-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-extrabold text-center transition shadow-xs">
-                    🏅 Citizen Board
-                </a>
-            </div>
         </div>
 
-        <!-- 2. City Corporation Aggregated KPIs -->
-        <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-xs flex flex-col gap-3">
-            <h3 class="text-xs font-extrabold text-slate-900 uppercase tracking-wider">
-                📊 Municipal Infrastructure KPIs
-            </h3>
-            <div class="grid grid-cols-2 gap-2 text-xs">
-                <div class="p-3 bg-slate-50 rounded-xl border border-slate-200 flex flex-col">
-                    <span class="text-slate-500 text-[11px] font-semibold">Total Dossiers</span>
-                    <span class="text-base font-extrabold text-slate-900 mt-0.5">{{ stats.total }}</span>
-                </div>
-                <div class="p-3 bg-amber-50 rounded-xl border border-amber-200 flex flex-col">
-                    <span class="text-amber-800 text-[11px] font-semibold">In Progress</span>
-                    <span class="text-base font-extrabold text-amber-600 mt-0.5">{{ stats.in_progress }}</span>
-                </div>
-                <div class="p-3 bg-emerald-50 rounded-xl border border-emerald-200 flex flex-col">
-                    <span class="text-emerald-800 text-[11px] font-semibold">Resolved</span>
-                    <span class="text-base font-extrabold text-emerald-600 mt-0.5">{{ stats.resolved }}</span>
-                </div>
-                <div class="p-3 bg-teal-50 rounded-xl border border-teal-200 flex flex-col">
-                    <span class="text-teal-800 text-[11px] font-semibold">Resolution Rate</span>
-                    <span class="text-base font-extrabold text-teal-600 mt-0.5">{{ stats.rate }}%</span>
-                </div>
+        <div class="grid grid-cols-2 gap-2 pt-1">
+            <a href="{% url 'authority_leaderboard' %}" class="py-2 px-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-[11px] font-extrabold text-center transition shadow-xs">
+                🏛️ Authority Board
+            </a>
+            <a href="{% url 'citizen_leaderboard' %}" class="py-2 px-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-extrabold text-center transition shadow-xs">
+                🏅 Citizen Board
+            </a>
+        </div>
+    </div>
+
+    <!-- 2. City Corporation Aggregated KPIs -->
+    <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs flex flex-col justify-between gap-3">
+        <h3 class="text-xs font-extrabold text-slate-900 uppercase tracking-wider">
+            📊 Municipal Infrastructure KPIs
+        </h3>
+        <div class="grid grid-cols-2 gap-3 text-xs flex-1">
+            <div class="p-3.5 bg-slate-50 rounded-xl border border-slate-200 flex flex-col justify-center">
+                <span class="text-slate-500 text-[11px] font-semibold">Total Dossiers</span>
+                <span class="text-xl font-extrabold text-slate-900 mt-0.5">{{ stats.total }}</span>
+            </div>
+            <div class="p-3.5 bg-amber-50 rounded-xl border border-amber-200 flex flex-col justify-center">
+                <span class="text-amber-800 text-[11px] font-semibold">In Progress</span>
+                <span class="text-xl font-extrabold text-amber-600 mt-0.5">{{ stats.in_progress }}</span>
+            </div>
+            <div class="p-3.5 bg-emerald-50 rounded-xl border border-emerald-200 flex flex-col justify-center">
+                <span class="text-emerald-800 text-[11px] font-semibold">Resolved</span>
+                <span class="text-xl font-extrabold text-emerald-600 mt-0.5">{{ stats.resolved }}</span>
+            </div>
+            <div class="p-3.5 bg-teal-50 rounded-xl border border-teal-200 flex flex-col justify-center">
+                <span class="text-teal-800 text-[11px] font-semibold">Resolution Rate</span>
+                <span class="text-xl font-extrabold text-teal-600 mt-0.5">{{ stats.rate }}%</span>
             </div>
         </div>
-
-        <!-- 3. Interactive GIS Radar Card -->
-        <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-xs flex flex-col gap-3">
-            <div class="flex items-center justify-between">
-                <div class="flex items-center gap-2">
-                    <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
-                    <h3 class="text-xs font-extrabold text-slate-900 uppercase tracking-wider">Faridpur GIS Spatial Radar</h3>
-                </div>
-                <span class="text-[10px] bg-teal-50 text-teal-700 font-bold px-2 py-0.5 rounded-full">Live GPS</span>
-            </div>
-            <p class="text-xs text-slate-500 leading-relaxed">
-                Inspect Faridpur Zilla boundaries, camera EXIF pinpoints, and ongoing municipal work orders.
-            </p>
-            <button type="button" onclick="openIssueMapModal(null, 23.6070, 89.8429, 'Faridpur Zilla GIS Overview', 'Faridpur Zilla Jurisdiction', 'All Issues', 0)" class="pro-btn w-full py-2.5 px-4 bg-teal-600 hover:bg-teal-700 border border-teal-700 text-white text-xs">
-                <span>🗺️ Launch Interactive GIS Map</span>
-            </button>
-        </div>
-
-    </aside>
-</main>
+    </div>
+</section>
 
 <!-- =========================================================================
      Official Permission Certificate & Authority Authentication Modal
@@ -426,61 +191,6 @@
                 Close Certificate
             </button>
         </div>
-    </div>
-</div>
-
-<!-- Interactive GIS Civic Map Modal -->
-<div id="issue-map-modal" class="modal-overlay fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5 z-50 hidden transition-opacity duration-200">
-    <div class="bg-white border border-slate-200 rounded-3xl w-full max-w-4xl max-h-[92vh] flex flex-col shadow-2xl overflow-hidden relative">
-        
-        <div class="p-4 sm:p-5 border-b border-slate-100 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 bg-slate-50/80">
-            <div>
-                <div class="flex items-center gap-2">
-                    <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
-                    <h3 id="map-modal-title" class="text-sm sm:text-base font-extrabold text-slate-900 leading-snug">Faridpur Zilla Civic Infrastructure Map</h3>
-                </div>
-                <p id="map-modal-subtitle" class="text-xs text-slate-500 mt-0.5 flex items-center gap-2">
-                    <span id="map-modal-category" class="px-2 py-0.5 rounded font-bold bg-teal-100 text-teal-800 text-[10px]">Pothole</span>
-                    <span id="map-modal-address">Mirpur Road, Ward 19</span>
-                </p>
-            </div>
-
-            <div class="flex items-center justify-end gap-2 flex-wrap ml-auto">
-                <div class="flex items-center gap-1 bg-slate-200/80 p-1 rounded text-[11px] font-bold">
-                    <button type="button" id="btn-layer-streets" onclick="switchMapLayer('streets')" class="px-2.5 py-1 rounded-sm bg-white text-teal-700 shadow-sm hover:shadow-md hover:-translate-y-0.5 active:translate-y-0 transition-all duration-150 cursor-pointer">🏙️ Streets</button>
-                    <button type="button" id="btn-layer-voyager" onclick="switchMapLayer('voyager')" class="px-2.5 py-1 rounded-sm text-slate-700 hover:bg-white/80 hover:text-slate-900 hover:shadow-sm hover:-translate-y-0.5 active:translate-y-0 transition-all duration-150 cursor-pointer">🗺️ Carto</button>
-                    <button type="button" id="btn-layer-satellite" onclick="switchMapLayer('satellite')" class="px-2.5 py-1 rounded-sm text-slate-700 hover:bg-white/80 hover:text-slate-900 hover:shadow-sm hover:-translate-y-0.5 active:translate-y-0 transition-all duration-150 cursor-pointer">🛰️ Satellite</button>
-                </div>
-
-                <a id="map-modal-gmaps-link" href="#" target="_blank" class="px-3 py-1.5 bg-teal-50 hover:bg-teal-100 text-teal-700 border border-teal-200 rounded-sm text-xs font-bold flex items-center gap-1 shadow-sm hover:shadow-md hover:-translate-y-0.5 active:translate-y-0 transition-all duration-150">
-                    <span>🚗 Directions</span>
-                </a>
-
-                <button onclick="closeIssueMapModal()" class="w-8 h-8 rounded-sm bg-slate-200/90 hover:bg-rose-500 text-slate-600 hover:text-white flex items-center justify-center font-bold text-lg shadow-sm hover:shadow-md hover:-translate-y-0.5 active:translate-y-0 transition-all duration-150 cursor-pointer">
-                    &times;
-                </button>
-            </div>
-        </div>
-
-        <div class="relative flex-1 min-h-[420px] sm:min-h-[480px] w-full bg-slate-100">
-            <div id="main-map" class="w-full h-full" style="height: 480px; min-height: 420px; width: 100%;"></div>
-        </div>
-
-        <div class="p-3 sm:p-4 border-t border-slate-100 bg-slate-50 flex flex-col sm:flex-row justify-between items-center gap-2 text-xs text-slate-600">
-            <div class="flex items-center gap-2">
-                <span>GPS Pin Coordinates:</span>
-                <span id="map-modal-coords" class="font-mono-code font-bold text-teal-600">23.6070°N, 89.8429°E</span>
-            </div>
-            <div class="flex items-center gap-2">
-                <button type="button" onclick="locateUserOnMap()" class="pro-btn px-3 py-1.5 bg-white border border-slate-300 text-teal-700 hover:bg-teal-50 text-xs">
-                    🎯 Locate Me
-                </button>
-                <button type="button" onclick="showAllIssuesOnMap()" class="pro-btn px-3 py-1.5 bg-teal-600 border border-teal-700 text-white hover:bg-teal-700 text-xs">
-                    🌍 View All Faridpur Issues
-                </button>
-            </div>
-        </div>
-
     </div>
 </div>
 
@@ -594,38 +304,4 @@
     </div>
 </div>
 
-<!-- 2. Public Mobilization & Authority Call Dispatch Modal -->
-<div id="campaign-modal" class="modal-overlay fixed inset-0 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 z-50 hidden">
-    <div class="bg-white border border-slate-200 rounded-3xl w-full max-w-lg p-6 shadow-2xl relative space-y-4">
-        
-        <div class="flex justify-between items-center pb-2 border-b border-slate-100">
-            <div class="flex items-center gap-2">
-                <span class="text-xl">📢</span>
-                <div>
-                    <h2 class="text-base font-extrabold text-slate-900">Authority Alert & Public Support Dispatch</h2>
-                    <p class="text-[11px] text-slate-500">Call Ward Authority & rally citizen endorsements for 7-day banner promotion</p>
-                </div>
-            </div>
-            <button onclick="closeCampaignModal()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-400 hover:text-red-500 flex items-center justify-center transition cursor-pointer text-lg">&times;</button>
-        </div>
-
-        <div class="space-y-1.5">
-            <label class="text-xs font-bold text-slate-700 flex justify-between">
-                <span>Formatted Official Civic Alert Notice</span>
-                <span id="copy-status" class="text-emerald-600 text-[11px] hidden">✓ Copied to clipboard!</span>
-            </label>
-            <textarea id="campaign-text-area" class="w-full h-36 px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-mono-code text-slate-800 focus:outline-none focus:border-teal-500" readonly></textarea>
-        </div>
-
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-            <a id="btn-share-whatsapp" href="#" target="_blank" class="py-2.5 px-4 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold flex items-center justify-center gap-2 shadow transition">
-                <span>💬 Dispatch via WhatsApp</span>
-            </a>
-            
-            <button type="button" onclick="copyCampaignText()" class="py-2.5 px-4 bg-teal-600 hover:bg-teal-700 text-white rounded-xl text-xs font-bold flex items-center justify-center gap-2 shadow transition cursor-pointer">
-                <span>📋 Copy Official Alert Notice</span>
-            </button>
-        </div>
-    </div>
-</div>
 {% endblock %}
