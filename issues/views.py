@@ -177,6 +177,59 @@ def _build_seven_day_promo_slides():
     return interleaved
 
 
+CATEGORY_CARDS = [
+    ('Pothole', 'Road', 'Potholes & broken roads', 'road.jpg'),
+    ('Bridge', 'Bridge', 'Bridges & culverts', 'bridge.jpg'),
+    ('Streetlight', 'Streetlight', 'Lights & electrical', 'streetlight.jpg'),
+    ('Water Leak', 'Water Supply', 'Pipe leaks & supply', 'water.jpg'),
+    ('Sanitation', 'Waste', 'Garbage & sanitation', 'waste.jpg'),
+    ('Waterlogging', 'Drainage', 'Waterlogging & drains', 'drainage.jpg'),
+    ('Footpath', 'Footpath', 'Sidewalks & manholes', 'footpath.jpg'),
+    ('Other', 'Other', 'Other civic issues', 'other.jpg'),
+]
+
+
+def _build_category_cards():
+    counts = dict(Issue.objects.values_list('category').annotate(c=Count('id')))
+    open_counts = dict(
+        Issue.objects.exclude(status__in=['Resolved', 'Rejected'])
+        .values_list('category').annotate(c=Count('id'))
+    )
+    return [{
+        'key': key, 'title': title, 'subtitle': sub,
+        'image': f'img/categories/{img}',
+        'total': counts.get(key, 0), 'open': open_counts.get(key, 0),
+    } for key, title, sub, img in CATEGORY_CARDS]
+
+
+def _build_top_contributors(limit=6):
+    """Most-contributing people (citizens + officials) for the hero carousel."""
+    users = CustomUser.objects.filter(role__in=['CITIZEN', 'OFFICIAL']).select_related('assigned_ward').order_by('-credit_score')[:limit]
+    result = []
+    for u in users:
+        if u.role == 'OFFICIAL':
+            count = Issue.objects.filter(resolved_by=u).count()
+            stat_label = 'Issues Resolved'
+        else:
+            count = u.reported_issues.count()
+            stat_label = 'Issues Reported'
+        upvotes = u.reported_issues.aggregate(s=Sum('upvotes_count'))['s'] or 0
+        result.append({
+            'name': u.get_full_name() or u.username,
+            'username': u.username,
+            'role': u.role,
+            'designation': u.designation or ('Municipal Official' if u.role == 'OFFICIAL' else 'Community Reporter'),
+            'ward': u.assigned_ward.ward_number if u.assigned_ward else 'Faridpur Zilla',
+            'avatar_url': u.avatar_url,
+            'credit_score': u.credit_score,
+            'count': count,
+            'stat_label': stat_label,
+            'upvotes': upvotes,
+            'prize': u.authority_prize_title,
+        })
+    return result
+
+
 def index_view(request):
     """
     Main Civic Infrastructure Dashboard (Map + Feed + Filters + Modal)
@@ -230,12 +283,16 @@ def index_view(request):
     wards = Ward.objects.all().order_by('ward_number')
     form = IssueForm()
     promo_slides = _build_seven_day_promo_slides()
+    top_contributors = _build_top_contributors()
+    category_cards = _build_category_cards()
 
     context = {
         'issues': issues,
         'stats': stats,
         'wards': wards,
         'promo_slides': promo_slides,
+        'top_contributors': top_contributors,
+        'category_cards': category_cards,
         'selected_ward': ward_filter,
         'selected_category': category_filter,
         'selected_status': status_filter,

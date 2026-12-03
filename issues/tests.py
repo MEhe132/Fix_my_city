@@ -274,7 +274,8 @@ class PublicAccountabilityAndTriageViewsTest(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertIn('promo_slides', response.context)
         self.assertGreaterEqual(len(response.context['promo_slides']), 2)
-        self.assertContains(response, "7-Day Public Promotion")
+        self.assertContains(response, "hero-carousel")
+        self.assertContains(response, "Browse by Problem Type")
         self.assertContains(response, "Pinned Permission Certificate")
         self.assertContains(response, "Pinned Authority Authentication")
 

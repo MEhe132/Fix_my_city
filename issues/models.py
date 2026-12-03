@@ -202,6 +202,7 @@ class OTPRecord(models.Model):
 class Issue(models.Model):
     CATEGORY_CHOICES = [
         ('Pothole', 'Pothole & Road Damage'),
+        ('Bridge', 'Bridge & Culvert Damage'),
         ('Streetlight', 'Streetlight & Electrical'),
         ('Water Leak', 'Water Leak & WASA Pipeline'),
         ('Sanitation', 'Waste & Sanitation Dump'),

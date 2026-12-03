@@ -1107,3 +1107,79 @@ document.addEventListener('click', (e) => {
         closeMobileNav();
     }
 });
+
+/* ==========================================================================
+   9. Hero Top-Contributors Peek Carousel (auto-slide every 5s)
+   ========================================================================== */
+(function () {
+    let heroIndex = 0;
+    let heroTimer = null;
+    const HERO_INTERVAL = 5000;
+
+    function slides() { return document.querySelectorAll('#hero-track .hero-slide'); }
+
+    function render() {
+        const list = slides();
+        const n = list.length;
+        if (!n) return;
+        list.forEach((s, i) => {
+            s.classList.remove('is-active', 'is-prev', 'is-next');
+            if (i === heroIndex) s.classList.add('is-active');
+            else if (n > 1 && i === (heroIndex - 1 + n) % n) s.classList.add('is-prev');
+            else if (n > 2 && i === (heroIndex + 1) % n) s.classList.add('is-next');
+        });
+        document.querySelectorAll('#hero-dots .hero-dot').forEach((d, i) => {
+            d.classList.toggle('is-active', i === heroIndex);
+        });
+    }
+
+    function restart() {
+        clearInterval(heroTimer);
+        heroTimer = setInterval(() => window.heroNext(true), HERO_INTERVAL);
+    }
+
+    window.heroGo = function (i) {
+        const n = slides().length;
+        if (!n) return;
+        heroIndex = (i + n) % n;
+        render();
+        restart();
+    };
+    window.heroNext = function (auto) {
+        heroIndex = (heroIndex + 1) % Math.max(slides().length, 1);
+        render();
+        if (!auto) restart();
+    };
+    window.heroPrev = function () {
+        const n = Math.max(slides().length, 1);
+        heroIndex = (heroIndex - 1 + n) % n;
+        render();
+        restart();
+    };
+
+    document.addEventListener('DOMContentLoaded', () => {
+        const root = document.getElementById('hero-carousel');
+        if (!root || !slides().length) return;
+
+        // Click a peeking side slide to bring it to center
+        slides().forEach((s, i) => s.addEventListener('click', () => {
+            if (!s.classList.contains('is-active')) window.heroGo(i);
+        }));
+
+        // Pause on hover
+        root.addEventListener('mouseenter', () => clearInterval(heroTimer));
+        root.addEventListener('mouseleave', restart);
+
+        // Swipe on mobile
+        let startX = 0;
+        root.addEventListener('touchstart', e => { startX = e.changedTouches[0].screenX; clearInterval(heroTimer); }, { passive: true });
+        root.addEventListener('touchend', e => {
+            const dx = e.changedTouches[0].screenX - startX;
+            if (Math.abs(dx) > 40) (dx < 0 ? window.heroNext() : window.heroPrev());
+            else restart();
+        }, { passive: true });
+
+        render();
+        restart();
+    });
+})();

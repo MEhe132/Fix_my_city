@@ -3,118 +3,78 @@
 
 {% block content %}
 <!-- =========================================================================
-     FIX 2A: Advertisement-Type 7-Day Promotion & Credit Score Banner Slideshow
-     Flexible & Responsive for Smartphones & Desktops • Auto-Slides Every 4.5s
-     Promotes Authority Members (solving upvoted issues) & Citizens (calling authorities & prized)
+     HERO: Top Contributors Peek Carousel (auto-slides, center focus, side peeks)
      ========================================================================= -->
-<section aria-label="7-Day Civic Promotion Banner Slideshow" class="relative w-full rounded-2xl overflow-hidden shadow-md border border-slate-200 dark:border-slate-800 bg-gradient-to-r from-slate-900 via-teal-950 to-slate-900 text-white" id="promo-banner-container" onmouseenter="pausePromoSlideshow()" onmouseleave="resumePromoSlideshow()" ontouchstart="pausePromoSlideshow()" ontouchend="resumePromoSlideshow()">
-
-    <!-- Top Mini Promo Bar -->
-    <div class="px-3.5 sm:px-5 py-1.5 bg-black/30 border-b border-white/10 flex items-center justify-between gap-2 text-[10px] sm:text-[11px]">
-        <div class="flex items-center gap-2 min-w-0">
-            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-400/20 text-amber-300 border border-amber-400/40 font-extrabold uppercase tracking-wider flex-shrink-0">
-                <span class="w-1.5 h-1.5 rounded-full bg-amber-400 animate-ping"></span>
-                <span>7-Day Public Promotion</span>
-            </span>
-            <span class="text-slate-300 truncate font-medium">
-                Featuring Authority Problem-Solvers & Prized Local Citizens (Auto-rotates for 7 days)
-            </span>
-        </div>
-        <div class="flex items-center gap-2 flex-shrink-0">
-            <a href="{% url 'authority_leaderboard' %}" class="text-amber-300 hover:underline font-bold hidden sm:inline">Authority Ranks &rarr;</a>
-            <span class="text-slate-600 hidden sm:inline">|</span>
-            <a href="{% url 'citizen_leaderboard' %}" class="text-sky-300 hover:underline font-bold hidden sm:inline">Citizen Ranks &rarr;</a>
-        </div>
-    </div>
-
-    <!-- Slides Viewport -->
-    <div class="relative w-full min-h-[195px] sm:min-h-[175px]" id="promo-slides-viewport">
-        {% for slide in promo_slides %}
-        <div class="promo-slide {% if not forloop.first %}hidden{% endif %} p-3.5 sm:p-5 transition-opacity duration-500" data-slide-index="{{ forloop.counter0 }}">
-            <div class="grid grid-cols-1 md:grid-cols-12 gap-3.5 sm:gap-5 items-center">
-                
-                <!-- Left (Cols 1-5): Authority Member or Citizen Profile + Credit Score + Prize Badge -->
-                <div class="md:col-span-5 flex items-center gap-3 sm:gap-3.5 bg-white/10 backdrop-blur-md rounded-xl p-3 border border-white/15">
-                    <div class="relative flex-shrink-0">
-                        <img src="{{ slide.avatar_url }}" alt="{{ slide.person_name }}" width="56" height="56" class="w-12 h-12 sm:w-14 sm:h-14 rounded-xl object-cover border-2 {% if slide.slide_type == 'authority' %}border-amber-400{% else %}border-sky-400{% endif %} shadow-md">
-                        <span class="absolute -bottom-1 -right-1 px-1.5 py-0.2 rounded text-[9px] font-black uppercase {% if slide.slide_type == 'authority' %}bg-amber-400 text-slate-950{% else %}bg-sky-400 text-slate-950{% endif %}">
-                            {% if slide.slide_type == 'authority' %}GOV{% else %}CITIZEN{% endif %}
-                        </span>
+<section aria-label="Top Contributors" class="hero-carousel" id="hero-carousel">
+    <div class="hero-track" id="hero-track">
+        {% for p in top_contributors %}
+        <article class="hero-slide {% if p.role == 'OFFICIAL' %}hero-official{% else %}hero-citizen{% endif %}" data-index="{{ forloop.counter0 }}">
+            <img class="hero-bg" src="{% static 'img/hero_bg.jpg' %}" alt="" aria-hidden="true" onerror="this.style.display='none'">
+            <div class="hero-overlay"></div>
+            <div class="hero-content">
+                <div class="hero-text">
+                    <span class="hero-badge">
+                        {% if forloop.first %}👑 #1 Top Contributor{% else %}★ Top Contributor #{{ forloop.counter }}{% endif %}
+                    </span>
+                    <h2 class="hero-name">{{ p.name }}</h2>
+                    <p class="hero-role">{{ p.designation }} • {{ p.ward }}</p>
+                    <div class="hero-stats">
+                        <div class="hero-stat"><span class="hero-stat-val">{{ p.credit_score }}</span><span class="hero-stat-lbl">Credit Score</span></div>
+                        <div class="hero-stat"><span class="hero-stat-val">{{ p.count }}</span><span class="hero-stat-lbl">{{ p.stat_label }}</span></div>
+                        <div class="hero-stat"><span class="hero-stat-val">{{ p.upvotes }}</span><span class="hero-stat-lbl">Upvotes Earned</span></div>
                     </div>
-                    <div class="min-w-0 flex-1">
-                        <div class="text-[10px] font-extrabold uppercase tracking-wider {% if slide.slide_type == 'authority' %}text-amber-300{% else %}text-sky-300{% endif %} truncate">
-                            {{ slide.badge_label }}
-                        </div>
-                        <div class="text-sm sm:text-base font-black text-white truncate mt-0.5">
-                            {{ slide.person_name }}
-                        </div>
-                        <div class="text-[11px] text-slate-300 truncate">
-                            {{ slide.person_role }} • {{ slide.ward_label }}
-                        </div>
-                        <!-- Credit Score & Prize Pill -->
-                        <div class="flex items-center gap-1.5 mt-1.5 flex-wrap">
-                            <span class="px-2 py-0.5 rounded-md bg-amber-400 text-slate-950 text-[10px] font-black font-mono-code shadow-xs">
-                                ★ CREDIT SCORE: {{ slide.credit_score }}
-                            </span>
-                            <span class="px-2 py-0.5 rounded-md bg-emerald-500/25 border border-emerald-400/40 text-emerald-200 text-[10px] font-bold truncate max-w-[210px]">
-                                {{ slide.prize_or_pledge }}
-                            </span>
-                        </div>
-                    </div>
+                    {% if p.prize %}<p class="hero-prize">🏆 {{ p.prize }}</p>{% endif %}
                 </div>
-
-                <!-- Right (Cols 6-12): Solved / Escalated Problem Spotlight & 7-Day Timer -->
-                <div class="md:col-span-7 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-                    <div class="min-w-0 flex-1 space-y-1">
-                        <div class="flex items-center gap-2 flex-wrap">
-                            <span class="px-2 py-0.5 rounded text-[10px] font-extrabold {% if slide.slide_type == 'authority' %}bg-emerald-500 text-slate-950{% else %}bg-blue-500 text-white{% endif %}">
-                                {% if slide.slide_type == 'authority' %}✓ SOLVED UPVOTED PROBLEM{% else %}📢 POSTED & CALLED AUTHORITY{% endif %}
-                            </span>
-                            <span class="text-[11px] font-mono-code font-bold text-amber-300">
-                                ▲ {{ slide.upvotes }} Citizen Upvotes
-                            </span>
-                            <span class="text-[10px] px-2 py-0.5 rounded bg-white/10 text-slate-200 font-mono-code">
-                                ⏳ {{ slide.days_left }}d / 7d Banner Active
-                            </span>
-                        </div>
-                        {% if slide.issue_id %}
-                        <a href="{% url 'issue_detail' slide.issue_id %}" class="text-xs sm:text-sm font-extrabold text-white hover:text-amber-300 transition block truncate">
-                            Issue #{{ slide.issue_id }}: {{ slide.issue_title }}
-                        </a>
-                        {% else %}
-                        <div class="text-xs sm:text-sm font-extrabold text-white block truncate">
-                            {{ slide.issue_title }}
-                        </div>
-                        {% endif %}
-                        <p class="text-[11px] text-slate-300 line-clamp-2 leading-relaxed">
-                            {{ slide.action_summary }}
-                        </p>
-                    </div>
-
-                    {% if slide.photo_url and slide.issue_id %}
-                    <a href="{% url 'issue_detail' slide.issue_id %}" class="hidden sm:block flex-shrink-0">
-                        <img src="{{ slide.photo_url }}" alt="{{ slide.issue_title }}" width="88" height="64" class="w-22 h-16 rounded-xl object-cover border border-white/20 shadow-sm hover:scale-105 transition">
-                    </a>
-                    {% endif %}
+                <div class="hero-photo-wrap">
+                    <div class="hero-ring"></div>
+                    <img class="hero-photo" src="{{ p.avatar_url }}" alt="{{ p.name }}" width="220" height="220">
+                    <span class="hero-role-tag">{% if p.role == 'OFFICIAL' %}🛡️ OFFICIAL{% else %}👤 CITIZEN{% endif %}</span>
                 </div>
-
             </div>
-        </div>
+        </article>
         {% endfor %}
     </div>
 
-    <!-- Bottom Controls: Slide Dots, Progress Indicator & Prev/Next Buttons -->
-    <div class="px-3.5 sm:px-5 py-2 bg-black/40 border-t border-white/10 flex items-center justify-between gap-2">
-        <div class="flex items-center gap-1.5" id="promo-dots-container">
-            {% for slide in promo_slides %}
-            <button type="button" onclick="goToPromoSlide({{ forloop.counter0 }})" class="promo-dot h-2 rounded-full transition-all cursor-pointer {% if forloop.first %}w-6 bg-amber-400{% else %}w-2 bg-white/35 hover:bg-white/60{% endif %}" aria-label="Slide {{ forloop.counter }}"></button>
-            {% endfor %}
-        </div>
+    <button type="button" class="hero-nav hero-prev" onclick="heroPrev()" aria-label="Previous">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m15 18-6-6 6-6"/></svg>
+    </button>
+    <button type="button" class="hero-nav hero-next" onclick="heroNext()" aria-label="Next">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m9 18 6-6-6-6"/></svg>
+    </button>
 
-        <div class="flex items-center gap-1.5 text-[10px] text-slate-300">
-            <button type="button" onclick="prevPromoSlide()" class="px-2 py-0.5 rounded bg-white/10 hover:bg-white/20 text-white font-bold cursor-pointer transition" aria-label="Previous slide">&larr; Prev</button>
-            <button type="button" onclick="nextPromoSlide()" class="px-2 py-0.5 rounded bg-white/10 hover:bg-white/20 text-white font-bold cursor-pointer transition" aria-label="Next slide">Next &rarr;</button>
+    <div class="hero-dots" id="hero-dots">
+        {% for p in top_contributors %}<button type="button" class="hero-dot" onclick="heroGo({{ forloop.counter0 }})" aria-label="Slide {{ forloop.counter }}"></button>{% endfor %}
+    </div>
+</section>
+
+<!-- =========================================================================
+     CATEGORY CARDS: Road, Bridge, Streetlight ... (image cards, filter feed)
+     ========================================================================= -->
+<section aria-label="Issue Categories" class="space-y-3">
+    <div class="flex items-end justify-between gap-3">
+        <div>
+            <h2 class="text-lg sm:text-xl font-extrabold text-slate-900">Browse by Problem Type</h2>
+            <p class="text-xs text-slate-500">Pick a category to see reported issues across Faridpur Zilla</p>
         </div>
+        <a href="{% url 'index' %}" class="pro-btn px-3 py-1.5 bg-white border border-slate-300 text-slate-700 text-xs">View All</a>
+    </div>
+    <div class="category-grid">
+        {% for c in category_cards %}
+        <a href="?category={{ c.key|urlencode }}" class="category-card {% if selected_category == c.key %}is-active{% endif %}">
+            <div class="category-img-wrap">
+                <img src="{% static c.image %}" alt="{{ c.title }}" loading="lazy" width="400" height="400" onerror="this.style.opacity='0'">
+                {% if c.open %}<span class="category-badge">🔥 {{ c.open }} Open</span>{% endif %}
+            </div>
+            <div class="category-body">
+                <h3 class="category-title">{{ c.title }}</h3>
+                <p class="category-sub">{{ c.subtitle }}</p>
+                <div class="category-meta">
+                    <span><b>{{ c.total }}</b> reports</span>
+                    <span class="category-arrow">→</span>
+                </div>
+            </div>
+        </a>
+        {% endfor %}
     </div>
 </section>
 
