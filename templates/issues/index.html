@@ -48,15 +48,24 @@
 </section>
 
 <!-- =========================================================================
+     FARIDPUR LIVE WEATHER TICKER (Left-to-Right Sliding Row, EN / BN)
+     ========================================================================= -->
+<section aria-label="Faridpur Weather News" class="weather-ticker-bar">
+    <div class="weather-ticker-viewport">
+        <div class="weather-ticker-track" id="faridpur-weather-text">
+            🌤️ Temparature : 18°C (Clear Sky) &nbsp;&nbsp;&nbsp; • Humidity: 87% &nbsp;&nbsp;&nbsp; • Wind: 9 km/h
+        </div>
+    </div>
+</section>
+
+<!-- =========================================================================
      CATEGORY CARDS: Road, Bridge, Streetlight ... (image cards, filter feed)
      ========================================================================= -->
 <section aria-label="Issue Categories" class="space-y-3">
     <div class="flex items-end justify-between gap-3">
         <div>
-            <h2 class="text-lg sm:text-xl font-extrabold text-slate-900" data-i18n="cat_heading">Browse by Problem Type</h2>
-            <p class="text-xs text-slate-500" data-i18n="cat_sub">Pick a category to see reported issues across Faridpur Zilla</p>
+            <h2 class="text-lg sm:text-xl font-extrabold text-slate-900 tracking-tight" data-i18n="cat_heading">Category :</h2>
         </div>
-        <a href="{% url 'index' %}" data-category-filter="all" class="pro-btn px-3 py-1.5 bg-white border border-slate-300 text-slate-700 text-xs" data-i18n="cat_view_all">View All</a>
     </div>
     <div class="category-grid">
         {% for c in category_cards %}

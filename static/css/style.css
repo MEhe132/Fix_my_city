@@ -1052,3 +1052,103 @@ body.compact-mode article p {
 [data-theme="dark"] .post-3x5-title, html.dark .post-3x5-title { color: #f9fafb; }
 [data-theme="dark"] .post-3x5-desc, html.dark .post-3x5-desc { color: #9ca3af; }
 [data-theme="dark"] .post-3x5-footer, html.dark .post-3x5-footer { background: #0f172a; border-top-color: #1f2937; }
+
+/* ==========================================================================
+   Brand Top-to-Bottom Vertical Slide (Fix My City <-> Faridpur)
+   ========================================================================== */
+.brand-slide-wrap {
+    height: 28px;
+    overflow: hidden;
+    position: relative;
+}
+
+.brand-slide-track {
+    display: flex;
+    flex-direction: column;
+    animation: brandTopToBottom 5.5s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+.brand-slide-item {
+    height: 28px;
+    line-height: 28px;
+    display: block;
+    white-space: nowrap;
+}
+
+@keyframes brandTopToBottom {
+    0%, 40% {
+        transform: translateY(-56px);
+    }
+    50%, 90% {
+        transform: translateY(-28px);
+    }
+    100% {
+        transform: translateY(0);
+    }
+}
+
+/* ==========================================================================
+   Faridpur Live Weather Ticker (Left-to-Right Sliding)
+   ========================================================================== */
+.weather-ticker-bar {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    width: 100%;
+    padding: 0.5rem 0.85rem;
+    border-radius: 8px;
+    background: #ffffff;
+    border: 1px solid #cbd5e1;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.05);
+    overflow: hidden;
+}
+
+.weather-ticker-badge {
+    flex-shrink: 0;
+    padding: 0.25rem 0.65rem;
+    border-radius: 4px;
+    font-size: 0.7rem;
+    font-weight: 800;
+    letter-spacing: 0.03em;
+    background: linear-gradient(135deg, #0f766e, #0284c7);
+    color: #ffffff;
+    white-space: nowrap;
+}
+
+.weather-ticker-viewport {
+    flex: 1;
+    overflow: hidden;
+    position: relative;
+}
+
+.weather-ticker-track {
+    display: inline-block;
+    padding-left: 100%;
+    white-space: nowrap;
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: #0f172a;
+    will-change: transform;
+    animation: weatherSlideRTL 18s linear infinite;
+}
+
+.weather-ticker-bar:hover .weather-ticker-track {
+    animation-play-state: paused;
+}
+
+@keyframes weatherSlideRTL {
+    0% {
+        transform: translate3d(0, 0, 0);
+    }
+    100% {
+        transform: translate3d(-100%, 0, 0);
+    }
+}
+
+[data-theme="dark"] .weather-ticker-bar, html.dark .weather-ticker-bar {
+    background: #111827;
+    border-color: #1f2937;
+}
+[data-theme="dark"] .weather-ticker-track, html.dark .weather-ticker-track {
+    color: #f1f5f9;
+}

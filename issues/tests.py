@@ -275,7 +275,7 @@ class PublicAccountabilityAndTriageViewsTest(TestCase):
         self.assertIn('promo_slides', response.context)
         self.assertGreaterEqual(len(response.context['promo_slides']), 2)
         self.assertContains(response, "hero-carousel")
-        self.assertContains(response, "Browse by Problem Type")
+        self.assertContains(response, "Category")
         self.assertContains(response, "Permission Certificate")
         self.assertContains(response, "Authority Authentication")
 

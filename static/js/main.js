@@ -1157,7 +1157,7 @@ document.addEventListener('click', (e) => {
         restart();
     };
 
-    document.addEventListener('DOMContentLoaded', () => {
+    window.initHeroCarousel = function () {
         const root = document.getElementById('hero-carousel');
         if (!root || !slides().length) return;
 
@@ -1181,7 +1181,9 @@ document.addEventListener('click', (e) => {
 
         render();
         restart();
-    });
+    };
+
+    document.addEventListener('DOMContentLoaded', window.initHeroCarousel);
 })();
 
 /* ==========================================================================
@@ -1284,7 +1286,7 @@ const I18N_BN = {
     'gear_lang_label': 'ভাষা',
     'gear_auth_label': 'অফিসিয়াল অনুমোদন',
     'gear_save': 'সংরক্ষণ ও বন্ধ',
-    'cat_heading': 'সমস্যার ধরন অনুযায়ী দেখুন',
+    'cat_heading': 'ক্যাটাগরি',
     'cat_sub': 'ফরিদপুর জেলার রিপোর্ট দেখতে একটি ক্যাটাগরি বেছে নিন',
     'cat_view_all': 'সব দেখুন',
     'kpi_credit_title': '🏆 ক্রেডিট স্কোর ও পুরস্কার',
@@ -1316,3 +1318,155 @@ window.setAppLanguage = function(lang) {
         }
     });
 };
+
+/* ==========================================================================
+   12. Live Faridpur Weather Ticker (EN / BN)
+   ========================================================================== */
+(function () {
+    let weatherState = {
+        temp: 26,
+        humidity: 64,
+        wind: 8,
+        code: 0
+    };
+
+    function toBanglaDigits(val) {
+        const bn = ['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯'];
+        return String(val).replace(/\d/g, d => bn[d]);
+    }
+
+    function describeWeather(code, lang) {
+        const map = {
+            0: ['Clear Sky', 'পরিষ্কার আকাশ'],
+            1: ['Mainly Clear', 'প্রায় পরিষ্কার'],
+            2: ['Partly Cloudy', 'আংশিক মেঘলা'],
+            3: ['Overcast', 'মেঘলা আকাশ'],
+            45: ['Foggy', 'কুয়াশাচ্ছন্ন'],
+            51: ['Light Drizzle', 'হালকা গুঁড়ি গুঁড়ি বৃষ্টি'],
+            61: ['Rainy', 'বৃষ্টি হচ্ছে'],
+            63: ['Moderate Rain', 'মাঝারি বৃষ্টি'],
+            80: ['Rain Showers', 'দমকা বৃষ্টি'],
+            95: ['Thunderstorm', 'বজ্রসহ বৃষ্টি']
+        };
+        const pair = map[code] || (code >= 60 ? ['Rainy', 'বৃষ্টি হচ্ছে'] : ['Clear & Mild', 'স্বাভাবিক আবহাওয়া']);
+        return lang === 'bn' ? pair[1] : pair[0];
+    }
+
+    window.renderFaridpurWeather = function () {
+        const el = document.getElementById('faridpur-weather-text');
+        if (!el) return;
+        const lang = localStorage.getItem('fmc_lang') || 'en';
+        const cond = describeWeather(weatherState.code, lang);
+        el.textContent = lang === 'bn'
+            ? `🌤️ তাপমাত্রা : ${toBanglaDigits(weatherState.temp)}°সে (${cond})      • আর্দ্রতা: ${toBanglaDigits(weatherState.humidity)}%       • বাতাস: ${toBanglaDigits(weatherState.wind)} কিমি/ঘণ্টা`
+            : `🌤️ Temparature : ${weatherState.temp}°C (${cond})      • Humidity: ${weatherState.humidity}%       • Wind: ${weatherState.wind} km/h`;
+    };
+
+    const prevSetLang = window.setAppLanguage;
+    window.setAppLanguage = function (lang) {
+        if (typeof prevSetLang === 'function') prevSetLang(lang);
+        window.renderFaridpurWeather();
+    };
+
+    function fetchFaridpurWeather() {
+        fetch('https://api.open-meteo.com/v1/forecast?latitude=23.6070&longitude=89.8429&current=temperature_2m,relative_humidity_2m,wind_speed_10m,weather_code')
+            .then(r => r.json())
+            .then(d => {
+                if (d && d.current) {
+                    weatherState = {
+                        temp: Math.round(d.current.temperature_2m),
+                        humidity: Math.round(d.current.relative_humidity_2m),
+                        wind: Math.round(d.current.wind_speed_10m),
+                        code: d.current.weather_code
+                    };
+                    window.renderFaridpurWeather();
+                }
+            })
+            .catch(() => {});
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        if (!document.getElementById('faridpur-weather-text')) return;
+        window.renderFaridpurWeather();
+        fetchFaridpurWeather();
+        setInterval(fetchFaridpurWeather, 10 * 60 * 1000);
+    });
+})();
+
+/* ==========================================================================
+   13. Smooth SPA-Style Navbar Navigation (No Full-Page Refresh)
+   ========================================================================== */
+(function () {
+    const pageCache = new Map();
+
+    async function navigateSmooth(url, pushState = true) {
+        const shell = document.getElementById('page-content-shell');
+        if (!shell) {
+            window.location.href = url;
+            return;
+        }
+
+        const applyHtml = (html, finalUrl) => {
+            const doc = new DOMParser().parseFromString(html, 'text/html');
+            const newShell = doc.getElementById('page-content-shell');
+            if (!newShell) {
+                window.location.href = finalUrl;
+                return;
+            }
+            shell.innerHTML = newShell.innerHTML;
+            if (doc.title) document.title = doc.title;
+
+            const finalPath = new URL(finalUrl, window.location.origin).pathname;
+            document.querySelectorAll('header .nav-links-grid .nav-btn').forEach(btn => {
+                const btnPath = new URL(btn.href, window.location.origin).pathname;
+                btn.classList.toggle('nav-btn-active', btnPath === finalPath);
+            });
+
+            if (pushState) {
+                history.pushState({ spaUrl: finalUrl }, '', finalUrl);
+            }
+
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            const lang = localStorage.getItem('fmc_lang') || 'en';
+            if (typeof window.setAppLanguage === 'function') window.setAppLanguage(lang);
+            if (typeof window.initHeroCarousel === 'function') window.initHeroCarousel();
+            if (typeof window.renderFaridpurWeather === 'function') window.renderFaridpurWeather();
+        };
+
+        if (pageCache.has(url)) {
+            applyHtml(pageCache.get(url), url);
+            return;
+        }
+
+        shell.style.opacity = '0.55';
+        shell.style.transition = 'opacity 0.14s ease';
+
+        try {
+            const res = await fetch(url, { headers: { 'X-Requested-With': 'XMLHttpRequest' } });
+            if (!res.ok) throw new Error('Nav fetch failed');
+            const html = await res.text();
+            const finalUrl = res.url || url;
+            pageCache.set(url, html);
+            pageCache.set(finalUrl, html);
+            applyHtml(html, finalUrl);
+        } catch (err) {
+            window.location.href = url;
+        } finally {
+            shell.style.opacity = '1';
+        }
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        document.querySelectorAll('header .nav-links-grid a.nav-btn').forEach(link => {
+            link.addEventListener('click', (e) => {
+                if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+                e.preventDefault();
+                navigateSmooth(link.href, true);
+            });
+        });
+
+        window.addEventListener('popstate', () => {
+            navigateSmooth(window.location.href, false);
+        });
+    });
+})();
