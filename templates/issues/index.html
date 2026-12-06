@@ -48,15 +48,43 @@
 </section>
 
 <!-- =========================================================================
-     FARIDPUR LIVE WEATHER TICKER (Left-to-Right Sliding Row, EN / BN)
+     2-COLUMN ACTION BAR: Post Problem (35+ Credit) | Problem Near Me
      ========================================================================= -->
-<section aria-label="Faridpur Weather News" class="weather-ticker-bar">
-    <div class="weather-ticker-viewport">
-        <div class="weather-ticker-track" id="faridpur-weather-text">
-            🌤️ Temparature : 18°C (Clear Sky) &nbsp;&nbsp;&nbsp; • Humidity: 87% &nbsp;&nbsp;&nbsp; • Wind: 9 km/h
+<section aria-label="Quick Actions" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+    <button type="button" onclick="openReportModal()" class="pro-btn w-full py-3.5 px-5 bg-teal-600 hover:bg-teal-700 border border-teal-700 text-white text-sm font-extrabold">
+        <span data-i18n="btn_post_problem">+ Post Problem (35+ Credit)</span>
+    </button>
+    <button type="button" onclick="openNearMeModal()" class="pro-btn w-full py-3.5 px-5 bg-white hover:bg-slate-50 border border-slate-300 text-slate-900 text-sm font-extrabold">
+        <span data-i18n="btn_near_me">📍 Problem Near Me</span>
+    </button>
+</section>
+
+<!-- Problem Near Me Modal -->
+<div id="near-me-modal" class="modal-overlay fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5 z-50 hidden">
+    <div class="bg-white border border-slate-200 rounded-md w-full max-w-4xl max-h-[92vh] flex flex-col shadow-2xl overflow-hidden">
+        <div class="p-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+            <h3 class="text-base font-extrabold text-slate-900">Problems Near Me — Faridpur Zilla</h3>
+            <button type="button" onclick="closeNearMeModal()" class="pro-btn w-8 h-8 bg-slate-200 hover:bg-rose-500 text-slate-700 hover:text-white text-lg">&times;</button>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-12 flex-1 min-h-0 overflow-hidden">
+            <div class="md:col-span-7 bg-slate-100 min-h-[320px] md:min-h-[440px]">
+                <div id="near-me-map" class="w-full h-full" style="min-height: 360px;"></div>
+            </div>
+            <div id="near-me-list" class="md:col-span-5 p-3 overflow-y-auto max-h-[440px] space-y-2.5 bg-white border-t md:border-t-0 md:border-l border-slate-200">
+                <p class="text-xs text-slate-500 text-center py-8">Loading nearby issues...</p>
+            </div>
+        </div>
+        <div class="p-3 border-t border-slate-200 bg-slate-50 flex items-center justify-start gap-2">
+            <div class="flex items-center gap-1 bg-slate-200/80 p-1 rounded-sm text-[11px] font-bold">
+                <button type="button" id="near-me-btn-streets" onclick="switchNearMeLayer('streets')" class="px-2.5 py-1 rounded-sm bg-white text-teal-700 shadow-sm cursor-pointer">🏙️ Streets</button>
+                <button type="button" id="near-me-btn-satellite" onclick="switchNearMeLayer('satellite')" class="px-2.5 py-1 rounded-sm text-slate-700 hover:bg-white/80 cursor-pointer">🛰️ Satellite</button>
+            </div>
+            <button type="button" onclick="openNearMeModal()" class="pro-btn px-3 py-1.5 bg-white border border-slate-300 text-teal-700 hover:bg-teal-50 text-xs">
+                🎯 Locate Me
+            </button>
         </div>
     </div>
-</section>
+</div>
 
 <!-- =========================================================================
      CATEGORY CARDS: Road, Bridge, Streetlight ... (image cards, filter feed)
@@ -88,67 +116,68 @@
 </section>
 
 <!-- =========================================================================
-     2-Card Summary Row: Credit Score & Prize System + Municipal Infrastructure KPIs
+     Full-Width Municipal Infrastructure KPIs + Pie Chart
      ========================================================================= -->
-<section class="grid grid-cols-1 md:grid-cols-2 gap-5 items-stretch">
-    <!-- 1. Credit Score & 7-Day Promotion Incentive Card -->
-    <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs flex flex-col justify-between gap-3">
-        <div class="space-y-3">
-            <div class="flex items-center justify-between">
-                <h3 class="text-xs font-extrabold text-slate-900 uppercase tracking-wider flex items-center gap-1.5" data-i18n="kpi_credit_title">
-                    🏆 Credit Score & Prize System
-                </h3>
-                <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-100 text-amber-800">7-Day Promo</span>
-            </div>
-
-            <div class="space-y-2 text-xs">
-                <div class="p-2.5 rounded-xl bg-amber-50/70 border border-amber-200/80">
-                    <div class="font-extrabold text-amber-900">🏛️ For Authority Members</div>
-                    <p class="text-[11px] text-amber-800 mt-0.5">
-                        Solving an upvoted problem awards <b>+60 Credit Score</b> (+4 per upvote) and features the official on the <b>7-Day Top Promotion Banner</b> to earn public support.
-                    </p>
+<section class="bg-white border border-slate-200 rounded-2xl px-5 py-6 sm:px-7 sm:py-8 shadow-xs min-h-[270px] flex flex-col justify-center">
+    <h3 class="text-base sm:text-lg font-extrabold text-slate-900 uppercase tracking-wider text-center mb-4" data-i18n="kpi_infra_title">
+        Faridpur Repair Progress
+    </h3>
+    <div class="grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
+        <!-- Left: 2-Row KPI Info -->
+        <div class="md:col-span-7 space-y-3">
+            <!-- Row 1: Pending, Resolved -->
+            <div class="grid grid-cols-2 gap-3 text-xs">
+                <div class="p-4 rounded-xl border-2 flex flex-col justify-center" style="background-color: #f1f5f9; border-color: #64748b;">
+                    <span class="text-[11px] font-bold flex items-center gap-1.5" style="color: #475569;">
+                        <span class="w-3 h-3 rounded-sm inline-block" style="background-color: #64748b;"></span>
+                        <span data-i18n="kpi_pending">Pending</span>
+                    </span>
+                    <span class="text-2xl font-extrabold mt-1 font-mono-code" style="color: #334155;">{{ stats.pending }}</span>
                 </div>
-                <div class="p-2.5 rounded-xl bg-blue-50/70 border border-blue-200/80">
-                    <div class="font-extrabold text-blue-900">🏅 For Local Citizens</div>
-                    <p class="text-[11px] text-blue-800 mt-0.5">
-                        Reporting verified defects and calling the authority awards <b>+35 Credit Score</b> (+5 per upvote) and unlocks <b>Local Authority Prizes</b>.
-                    </p>
+                <div class="p-4 rounded-xl border-2 flex flex-col justify-center" style="background-color: #ecfdf5; border-color: #10b981;">
+                    <span class="text-[11px] font-bold flex items-center gap-1.5" style="color: #047857;">
+                        <span class="w-3 h-3 rounded-sm inline-block" style="background-color: #10b981;"></span>
+                        <span data-i18n="kpi_resolved">Resolved</span>
+                    </span>
+                    <span class="text-2xl font-extrabold mt-1 font-mono-code" style="color: #059669;">{{ stats.resolved }}</span>
+                </div>
+            </div>
+            <!-- Row 2: In Progress, Resolution Rate, Total -->
+            <div class="grid grid-cols-3 gap-3 text-xs">
+                <div class="p-4 rounded-xl border-2 flex flex-col justify-center" style="background-color: #fffbeb; border-color: #f59e0b;">
+                    <span class="text-[11px] font-bold flex items-center gap-1.5" style="color: #b45309;">
+                        <span class="w-3 h-3 rounded-sm inline-block" style="background-color: #f59e0b;"></span>
+                        <span data-i18n="kpi_progress">In Progress</span>
+                    </span>
+                    <span class="text-2xl font-extrabold mt-1 font-mono-code" style="color: #d97706;">{{ stats.in_progress }}</span>
+                </div>
+                <div class="p-4 rounded-xl border-2 flex flex-col justify-center" style="background-color: #f0fdfa; border-color: #14b8a6;">
+                    <span class="text-[11px] font-bold flex items-center gap-1.5" style="color: #0f766e;">
+                        <span class="w-3 h-3 rounded-sm inline-block" style="background-color: #14b8a6;"></span>
+                        <span data-i18n="kpi_rate">Resolution Rate</span>
+                    </span>
+                    <span class="text-2xl font-extrabold mt-1 font-mono-code" style="color: #0d9488;">{{ stats.rate }}%</span>
+                </div>
+                <div class="p-4 rounded-xl border-2 flex flex-col justify-center" style="background-color: #f8fafc; border-color: #0f172a;">
+                    <span class="text-[11px] font-bold flex items-center gap-1.5" style="color: #0f172a;">
+                        <span class="w-3 h-3 rounded-sm inline-block" style="background-color: #0f172a;"></span>
+                        <span data-i18n="kpi_total">Total</span>
+                    </span>
+                    <span class="text-2xl font-extrabold mt-1 font-mono-code" style="color: #0f172a;">{{ stats.total }}</span>
                 </div>
             </div>
         </div>
 
-        <div class="grid grid-cols-2 gap-2 pt-1">
-            <a href="{% url 'authority_leaderboard' %}" class="py-2 px-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-[11px] font-extrabold text-center transition shadow-xs">
-                🏛️ Authority Board
-            </a>
-            <a href="{% url 'citizen_leaderboard' %}" class="py-2 px-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-extrabold text-center transition shadow-xs">
-                🏅 Citizen Board
-            </a>
-        </div>
-    </div>
-
-    <!-- 2. City Corporation Aggregated KPIs -->
-    <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs flex flex-col justify-between gap-3">
-        <h3 class="text-xs font-extrabold text-slate-900 uppercase tracking-wider" data-i18n="kpi_infra_title">
-            📊 Municipal Infrastructure KPIs
-        </h3>
-        <div class="grid grid-cols-2 gap-3 text-xs flex-1">
-            <div class="p-3.5 bg-slate-50 rounded-xl border border-slate-200 flex flex-col justify-center">
-                <span class="text-slate-500 text-[11px] font-semibold" data-i18n="kpi_total">Total Dossiers</span>
-                <span class="text-xl font-extrabold text-slate-900 mt-0.5">{{ stats.total }}</span>
-            </div>
-            <div class="p-3.5 bg-amber-50 rounded-xl border border-amber-200 flex flex-col justify-center">
-                <span class="text-amber-800 text-[11px] font-semibold" data-i18n="kpi_progress">In Progress</span>
-                <span class="text-xl font-extrabold text-amber-600 mt-0.5">{{ stats.in_progress }}</span>
-            </div>
-            <div class="p-3.5 bg-emerald-50 rounded-xl border border-emerald-200 flex flex-col justify-center">
-                <span class="text-emerald-800 text-[11px] font-semibold" data-i18n="kpi_resolved">Resolved</span>
-                <span class="text-xl font-extrabold text-emerald-600 mt-0.5">{{ stats.resolved }}</span>
-            </div>
-            <div class="p-3.5 bg-teal-50 rounded-xl border border-teal-200 flex flex-col justify-center">
-                <span class="text-teal-800 text-[11px] font-semibold" data-i18n="kpi_rate">Resolution Rate</span>
-                <span class="text-xl font-extrabold text-teal-600 mt-0.5">{{ stats.rate }}%</span>
-            </div>
+        <!-- Right: Interactive Exploding SVG Pie Chart -->
+        <div class="md:col-span-5 flex flex-col items-center justify-center py-1">
+            <svg id="kpi-pie-chart"
+                 viewBox="-145 -145 290 290"
+                 class="w-52 h-52 sm:w-60 sm:h-60 overflow-visible select-none"
+                 data-resolved="{{ stats.resolved }}"
+                 data-progress="{{ stats.in_progress }}"
+                 data-pending="{{ stats.pending }}"
+                 data-rate="{{ stats.rate }}">
+            </svg>
         </div>
     </div>
 </section>
@@ -203,14 +232,7 @@
     </div>
 </div>
 
-<!-- Floating Action Button (FAB) -->
-<button onclick="openReportModal()" class="fixed bottom-6 right-6 px-4 py-3 rounded-full bg-teal-600 hover:bg-teal-700 text-white shadow-xl flex items-center gap-2 transition transform active:scale-95 z-30 cursor-pointer font-bold text-xs">
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-        <line x1="12" y1="5" x2="12" y2="19"></line>
-        <line x1="5" y1="12" x2="19" y2="12"></line>
-    </svg>
-    <span data-i18n="btn_report">Report Defect (+35 Credit)</span>
-</button>
+
 
 <!-- 1. Report Issue Modal with AI Image & Spam Verification Engine -->
 <div id="report-modal" class="modal-overlay fixed inset-0 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 z-50 hidden">

@@ -1290,8 +1290,9 @@ const I18N_BN = {
     'cat_sub': 'ফরিদপুর জেলার রিপোর্ট দেখতে একটি ক্যাটাগরি বেছে নিন',
     'cat_view_all': 'সব দেখুন',
     'kpi_credit_title': '🏆 ক্রেডিট স্কোর ও পুরস্কার',
-    'kpi_infra_title': '📊 পৌর অবকাঠামো সূচক',
-    'kpi_total': 'মোট রিপোর্ট',
+    'kpi_infra_title': 'ফরিদপুর কাজের অগ্রগতি',
+    'kpi_pending': 'অপেক্ষমাণ',
+    'kpi_total': 'মোট',
     'kpi_progress': 'চলমান',
     'kpi_resolved': 'সমাধানকৃত',
     'kpi_rate': 'সমাধানের হার',
@@ -1354,12 +1355,39 @@ window.setAppLanguage = function(lang) {
 
     window.renderFaridpurWeather = function () {
         const el = document.getElementById('faridpur-weather-text');
+        const dup = document.getElementById('faridpur-weather-text-dup');
+        const authEl = document.getElementById('ticker-authority-text');
+        const emergEl = document.getElementById('ticker-emergency-text');
+        const jourEl = document.getElementById('ticker-journalist-text');
         if (!el) return;
+
         const lang = localStorage.getItem('fmc_lang') || 'en';
         const cond = describeWeather(weatherState.code, lang);
-        el.textContent = lang === 'bn'
-            ? `🌤️ তাপমাত্রা : ${toBanglaDigits(weatherState.temp)}°সে (${cond})      • আর্দ্রতা: ${toBanglaDigits(weatherState.humidity)}%       • বাতাস: ${toBanglaDigits(weatherState.wind)} কিমি/ঘণ্টা`
-            : `🌤️ Temparature : ${weatherState.temp}°C (${cond})      • Humidity: ${weatherState.humidity}%       • Wind: ${weatherState.wind} km/h`;
+        const weatherLine = lang === 'bn'
+            ? `🌤️ তাপমাত্রা : ${toBanglaDigits(weatherState.temp)}°সে (${cond}) • আর্দ্রতা: ${toBanglaDigits(weatherState.humidity)}% • বাতাস: ${toBanglaDigits(weatherState.wind)} কিমি/ঘণ্টা`
+            : `🌤️ Temparature : ${weatherState.temp}°C (${cond}) • Humidity: ${weatherState.humidity}% • Wind: ${weatherState.wind} km/h`;
+
+        el.textContent = weatherLine;
+        if (dup) dup.textContent = weatherLine;
+
+        if (authEl) {
+            authEl.textContent = lang === 'bn'
+                ? '🏛️ ফরিদপুর কর্তৃপক্ষ: প্রকৌশলী মো. শামসুল আলম • 📞 +৮৮০ ১৭১১-০০০০০১'
+                : '🏛️ Faridpur Authority: Engr. Md. Shamsul Alam • 📞 +880 1711-000001';
+        }
+        if (emergEl) {
+            const emergLine = lang === 'bn'
+                ? '🚨 জরুরি সেবা: জাতীয় ৯৯৯ • নাগরিক হেল্পলাইন ৩৩৩ • ফায়ার সার্ভিস ১৬১৬৩'
+                : '🚨 Emergency: National 999 • Civic Helpline 333 • Fire Service 16163';
+            emergEl.textContent = emergLine;
+            const emergDup = document.getElementById('ticker-emergency-text-dup');
+            if (emergDup) emergDup.textContent = emergLine;
+        }
+        if (jourEl) {
+            jourEl.textContent = lang === 'bn'
+                ? '📰 ফরিদপুর সাংবাদিক ডেস্ক: প্রেস ক্লাব হটলাইন • 📞 +৮৮০ ১৭১২-৫৫৪৪৩৩'
+                : '📰 Faridpur Journalist Desk: Press Club Hotline • 📞 +880 1712-554433';
+        }
     };
 
     const prevSetLang = window.setAppLanguage;
@@ -1431,6 +1459,7 @@ window.setAppLanguage = function(lang) {
             if (typeof window.setAppLanguage === 'function') window.setAppLanguage(lang);
             if (typeof window.initHeroCarousel === 'function') window.initHeroCarousel();
             if (typeof window.renderFaridpurWeather === 'function') window.renderFaridpurWeather();
+            if (typeof window.initKpiPieChart === 'function') window.initKpiPieChart();
         };
 
         if (pageCache.has(url)) {
@@ -1470,3 +1499,261 @@ window.setAppLanguage = function(lang) {
         });
     });
 })();
+
+/* ==========================================================================
+   14. Interactive Exploding SVG Pie Chart (100% Local)
+   ========================================================================== */
+window.initKpiPieChart = function () {
+    const svg = document.getElementById('kpi-pie-chart');
+    if (!svg) return;
+
+    const resolved = parseInt(svg.dataset.resolved || '0', 10);
+    const progress = parseInt(svg.dataset.progress || '0', 10);
+    const pending = parseInt(svg.dataset.pending || '0', 10);
+    const total = Math.max(1, resolved + progress + pending);
+
+    const slices = [
+        { label: 'Resolved', value: resolved, color: '#10b981' },
+        { label: 'In Progress', value: progress, color: '#f59e0b' },
+        { label: 'Pending', value: pending, color: '#64748b' }
+    ].filter(s => s.value > 0);
+
+    svg.innerHTML = '';
+    const R = 108;
+    let startAngle = -Math.PI / 2;
+    let activeIdx = -1;
+
+    slices.forEach((slice, idx) => {
+        const angle = (slice.value / total) * Math.PI * 2;
+        const endAngle = startAngle + angle;
+        const midAngle = startAngle + angle / 2;
+
+        const x1 = Math.cos(startAngle) * R;
+        const y1 = Math.sin(startAngle) * R;
+        const x2 = Math.cos(endAngle) * R;
+        const y2 = Math.sin(endAngle) * R;
+        const largeArc = angle > Math.PI ? 1 : 0;
+
+        const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+        g.style.cursor = 'pointer';
+        g.style.transition = 'transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), filter 0.2s ease';
+
+        const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+        path.setAttribute('d', `M 0 0 L ${x1.toFixed(2)} ${y1.toFixed(2)} A ${R} ${R} 0 ${largeArc} 1 ${x2.toFixed(2)} ${y2.toFixed(2)} Z`);
+        path.setAttribute('fill', slice.color);
+        path.setAttribute('stroke', '#ffffff');
+        path.setAttribute('stroke-width', '2.5');
+        g.appendChild(path);
+
+        const pct = Math.round((slice.value / total) * 100);
+        const lx = Math.cos(midAngle) * (R * 0.62);
+        const ly = Math.sin(midAngle) * (R * 0.62);
+        const txt = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+        txt.setAttribute('x', lx.toFixed(1));
+        txt.setAttribute('y', ly.toFixed(1));
+        txt.setAttribute('text-anchor', 'middle');
+        txt.setAttribute('dominant-baseline', 'central');
+        txt.setAttribute('fill', '#ffffff');
+        txt.setAttribute('font-size', '14');
+        txt.setAttribute('font-weight', '800');
+        txt.textContent = `${slice.value}`;
+        g.appendChild(txt);
+
+        const dx = Math.cos(midAngle) * 16;
+        const dy = Math.sin(midAngle) * 16;
+
+        g.addEventListener('mouseenter', () => {
+            if (activeIdx !== idx) {
+                g.style.transform = `translate(${(dx * 0.35).toFixed(1)}px, ${(dy * 0.35).toFixed(1)}px) scale(1.03)`;
+                g.style.filter = 'brightness(1.08) drop-shadow(0 6px 10px rgba(0,0,0,0.2))';
+            }
+        });
+        g.addEventListener('mouseleave', () => {
+            if (activeIdx !== idx) {
+                g.style.transform = '';
+                g.style.filter = '';
+            }
+        });
+        g.addEventListener('click', () => {
+            const allGroups = svg.querySelectorAll('g');
+            if (activeIdx === idx) {
+                activeIdx = -1;
+                g.style.transform = '';
+                g.style.filter = '';
+            } else {
+                allGroups.forEach(other => {
+                    other.style.transform = '';
+                    other.style.filter = '';
+                });
+                activeIdx = idx;
+                g.style.transform = `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px) scale(1.06)`;
+                g.style.filter = 'drop-shadow(0 10px 16px rgba(0,0,0,0.28))';
+            }
+        });
+
+        svg.appendChild(g);
+        startAngle = endAngle;
+    });
+
+    // Center Resolution Rate badge (matching teal #14b8a6)
+    const rate = svg.dataset.rate || '0';
+    const centerCircle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+    centerCircle.setAttribute('cx', '0');
+    centerCircle.setAttribute('cy', '0');
+    centerCircle.setAttribute('r', '34');
+    centerCircle.setAttribute('fill', '#ffffff');
+    centerCircle.setAttribute('stroke', '#14b8a6');
+    centerCircle.setAttribute('stroke-width', '3');
+    svg.appendChild(centerCircle);
+
+    const rateText = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+    rateText.setAttribute('x', '0');
+    rateText.setAttribute('y', '-4');
+    rateText.setAttribute('text-anchor', 'middle');
+    rateText.setAttribute('dominant-baseline', 'central');
+    rateText.setAttribute('fill', '#0d9488');
+    rateText.setAttribute('font-size', '14');
+    rateText.setAttribute('font-weight', '800');
+    rateText.textContent = `${rate}%`;
+    svg.appendChild(rateText);
+
+    const rateSub = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+    rateSub.setAttribute('x', '0');
+    rateSub.setAttribute('y', '12');
+    rateSub.setAttribute('text-anchor', 'middle');
+    rateSub.setAttribute('dominant-baseline', 'central');
+    rateSub.setAttribute('fill', '#64748b');
+    rateSub.setAttribute('font-size', '8');
+    rateSub.setAttribute('font-weight', '700');
+    rateSub.textContent = 'RATE';
+    svg.appendChild(rateSub);
+};
+
+document.addEventListener('DOMContentLoaded', window.initKpiPieChart);
+
+/* ==========================================================================
+   15. Problem Near Me Modal (Faridpur Mini Map + Red Dots + Sorted List)
+   ========================================================================== */
+let nearMeMap = null;
+let nearMeLayer = null;
+let nearMeTileLayer = null;
+
+window.switchNearMeLayer = function (key) {
+    if (!nearMeMap) return;
+    if (nearMeTileLayer) nearMeMap.removeLayer(nearMeTileLayer);
+    nearMeTileLayer = createTileLayer(key);
+    nearMeTileLayer.options.maxNativeZoom = 18;
+    nearMeTileLayer.options.maxZoom = 21;
+    nearMeTileLayer.addTo(nearMeMap);
+
+    const sBtn = document.getElementById('near-me-btn-streets');
+    const satBtn = document.getElementById('near-me-btn-satellite');
+    if (sBtn) sBtn.className = key === 'streets'
+        ? 'px-2.5 py-1 rounded-sm bg-white text-teal-700 shadow-sm cursor-pointer'
+        : 'px-2.5 py-1 rounded-sm text-slate-700 hover:bg-white/80 cursor-pointer';
+    if (satBtn) satBtn.className = key === 'satellite'
+        ? 'px-2.5 py-1 rounded-sm bg-white text-teal-700 shadow-sm cursor-pointer'
+        : 'px-2.5 py-1 rounded-sm text-slate-700 hover:bg-white/80 cursor-pointer';
+};
+
+function haversineKm(lat1, lon1, lat2, lon2) {
+    const R = 6371;
+    const dLat = (lat2 - lat1) * Math.PI / 180;
+    const dLon = (lon2 - lon1) * Math.PI / 180;
+    const a = Math.sin(dLat / 2) ** 2 +
+              Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+              Math.sin(dLon / 2) ** 2;
+    return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
+window.openNearMeModal = function () {
+    const modal = document.getElementById('near-me-modal');
+    const statusEl = document.getElementById('near-me-status');
+    if (!modal) return;
+    modal.classList.remove('hidden');
+
+    if (!nearMeMap) {
+        nearMeMap = L.map('near-me-map', {
+            center: FARIDPUR_DEFAULT_CENTER,
+            zoom: 12,
+            minZoom: 3,
+            maxZoom: 21,
+            attributionControl: false,
+            maxBounds: FARIDPUR_BOUNDS,
+            maxBoundsViscosity: 1.0
+        });
+        nearMeTileLayer = createTileLayer('streets');
+        nearMeTileLayer.options.maxNativeZoom = 18;
+        nearMeTileLayer.options.maxZoom = 21;
+        nearMeTileLayer.addTo(nearMeMap);
+        nearMeLayer = L.layerGroup().addTo(nearMeMap);
+    }
+
+    requestAnimationFrame(() => nearMeMap.invalidateSize());
+
+    const loadAt = (uLat, uLng) => {
+        nearMeLayer.clearLayers();
+
+        L.circleMarker([uLat, uLng], {
+            radius: 9, fillColor: '#2563eb', color: '#ffffff', weight: 3, fillOpacity: 1
+        }).addTo(nearMeLayer).bindPopup('<b>📍 You are here</b>').openPopup();
+
+        nearMeMap.setView([uLat, uLng], 13);
+
+        fetch('/api/issues/')
+            .then(r => r.json())
+            .then(data => {
+                const listEl = document.getElementById('near-me-list');
+                const items = (data.issues || []).map(it => ({
+                    ...it,
+                    dist: haversineKm(uLat, uLng, it.lat, it.lng)
+                })).sort((a, b) => a.dist - b.dist);
+
+                items.forEach(it => {
+                    L.circleMarker([it.lat, it.lng], {
+                        radius: 7, fillColor: '#ef4444', color: '#ffffff', weight: 2, fillOpacity: 0.95
+                    }).addTo(nearMeLayer).bindPopup(`
+                        <div style="min-width:180px;">
+                            <div style="font-weight:800;font-size:12px;margin-bottom:4px;">${it.title}</div>
+                            <div style="font-size:11px;color:#64748b;margin-bottom:6px;">${it.address || it.ward} • ${it.dist.toFixed(1)} km</div>
+                            <a href="/issues/${it.id}/" style="font-size:11px;font-weight:700;color:#0d9488;">Open Post &rarr;</a>
+                        </div>
+                    `);
+                });
+
+                if (listEl) {
+                    listEl.innerHTML = items.map(it => `
+                        <div class="p-3 rounded-xl border border-slate-200 bg-slate-50 hover:border-teal-500 transition space-y-1.5">
+                            <div class="flex items-center justify-between gap-2 text-[10px] font-bold">
+                                <span class="px-2 py-0.5 rounded bg-rose-100 text-rose-700">${it.category}</span>
+                                <span class="font-mono-code text-slate-500">${it.dist.toFixed(1)} km away</span>
+                            </div>
+                            <a href="/issues/${it.id}/" class="block text-xs font-extrabold text-slate-900 hover:text-teal-700 line-clamp-2">${it.title}</a>
+                            <div class="text-[11px] text-slate-500 truncate">📍 ${it.address || it.ward}</div>
+                            <div class="flex items-center justify-between pt-1">
+                                <button type="button" onclick="handleUpvote('${it.id}', this)" class="pro-btn px-2.5 py-1 bg-teal-600 hover:bg-teal-700 text-white text-[11px]">
+                                    ▲ <span class="upvote-text">${it.upvotes} Upvotes</span>
+                                </button>
+                                <a href="/issues/${it.id}/" class="text-[11px] font-bold text-teal-700 hover:underline">View Post &rarr;</a>
+                            </div>
+                        </div>
+                    `).join('') || '<p class="text-xs text-slate-500 text-center py-6">No issues found nearby.</p>';
+                }
+            });
+    };
+
+    if (navigator.geolocation) {
+        navigator.geolocation.getCurrentPosition(
+            pos => loadAt(pos.coords.latitude, pos.coords.longitude, 'Located via GPS'),
+            () => loadAt(FARIDPUR_DEFAULT_CENTER[0], FARIDPUR_DEFAULT_CENTER[1], 'Faridpur Sadar Center'),
+            { enableHighAccuracy: true, timeout: 5000 }
+        );
+    } else {
+        loadAt(FARIDPUR_DEFAULT_CENTER[0], FARIDPUR_DEFAULT_CENTER[1], 'Faridpur Sadar Center');
+    }
+};
+
+window.closeNearMeModal = function () {
+    const modal = document.getElementById('near-me-modal');
+    if (modal) modal.classList.add('hidden');
+};

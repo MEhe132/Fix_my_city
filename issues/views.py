@@ -293,13 +293,18 @@ def index_view(request):
     total_count = Issue.objects.count()
     in_progress_count = Issue.objects.filter(status='In Progress').count()
     resolved_count = Issue.objects.filter(status='Resolved').count()
+    pending_count = max(0, total_count - in_progress_count - resolved_count)
     resolution_rate = round((resolved_count / total_count * 100), 1) if total_count > 0 else 0.0
+    in_progress_pct = round((in_progress_count / total_count * 100), 1) if total_count > 0 else 0.0
 
     stats = {
         'total': total_count,
         'in_progress': in_progress_count,
         'resolved': resolved_count,
-        'rate': resolution_rate
+        'pending': pending_count,
+        'rate': resolution_rate,
+        'in_progress_pct': in_progress_pct,
+        'resolved_plus_progress_pct': round(resolution_rate + in_progress_pct, 1),
     }
 
     wards = Ward.objects.all().order_by('ward_number')
