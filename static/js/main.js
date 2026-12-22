@@ -40,12 +40,22 @@ document.addEventListener('DOMContentLoaded', () => {
     initModalMap();
     fetchMapMarkersFromDjango();
     setupPhotoPreviewAndAIVerifier();
+    initReportFormHandler();
+    initOfflinePwaManager();
 });
+
+function isBanglaUI() {
+    return (document.documentElement.getAttribute('lang') || 'bn').toLowerCase().startsWith('bn');
+}
 
 // Helper for Django CSRF Token
 function getCSRFToken() {
     const input = document.querySelector('[name=csrfmiddlewaretoken]');
-    return input ? input.value : '';
+    if (input && input.value) return input.value;
+    const meta = document.querySelector('meta[name="csrf-token"]');
+    if (meta && meta.content) return meta.content;
+    const match = document.cookie.match(/(?:^|;\s*)csrftoken=([^;]+)/);
+    return match ? decodeURIComponent(match[1]) : '';
 }
 
 /* ==========================================================================
@@ -702,38 +712,183 @@ window.focusMap = function(lat, lng) {
 };
 
 /* ==========================================================================
-   3. AI-Generated Image & Camera Hardware Verification Pipeline
+   3. Browser Photo Compression (< 400 KB), EXIF GPS & AI Verification
    ========================================================================== */
+window._compressedReportFile = null;
+window._modalPinSetFromExif = false;
+
+function formatBytes(bytes) {
+    if (bytes < 1024) return `${bytes} B`;
+    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)} KB`;
+    return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+}
+
+function dmsToDecimal(dms, ref) {
+    if (!dms || dms.length < 3) return null;
+    const deg = Number(dms[0]) + Number(dms[1]) / 60 + Number(dms[2]) / 3600;
+    if (isNaN(deg)) return null;
+    return (ref === 'S' || ref === 'W') ? -deg : deg;
+}
+
+function tryExtractClientExifGps(file) {
+    if (typeof window.EXIF === 'undefined' || !file) return;
+    try {
+        window.EXIF.getData(file, function () {
+            const latArr = window.EXIF.getTag(this, 'GPSLatitude');
+            const latRef = window.EXIF.getTag(this, 'GPSLatitudeRef') || 'N';
+            const lngArr = window.EXIF.getTag(this, 'GPSLongitude');
+            const lngRef = window.EXIF.getTag(this, 'GPSLongitudeRef') || 'E';
+            const lat = dmsToDecimal(latArr, latRef);
+            const lng = dmsToDecimal(lngArr, lngRef);
+            if (lat !== null && lng !== null) {
+                window._modalPinSetFromExif = true;
+                if (!modalMap) initModalMap();
+                if (modalMap) setModalPin(lat, lng);
+            }
+        });
+    } catch (_e) {}
+}
+
+function compressImageFile(file, maxBytes = 390 * 1024) {
+    return new Promise((resolve) => {
+        if (!file || !file.type.startsWith('image/') || file.size <= maxBytes) {
+            resolve(file);
+            return;
+        }
+        const img = new Image();
+        const objectUrl = URL.createObjectURL(file);
+        img.onload = () => {
+            URL.revokeObjectURL(objectUrl);
+            const attempts = [
+                { maxDim: 1600, quality: 0.82 },
+                { maxDim: 1440, quality: 0.70 },
+                { maxDim: 1280, quality: 0.58 },
+                { maxDim: 1120, quality: 0.46 },
+                { maxDim: 960, quality: 0.36 }
+            ];
+
+            const canvas = document.createElement('canvas');
+            const ctx = canvas.getContext('2d');
+            let idx = 0;
+
+            const tryNext = () => {
+                const cfg = attempts[idx];
+                let w = img.naturalWidth || img.width;
+                let h = img.naturalHeight || img.height;
+                if (w > cfg.maxDim || h > cfg.maxDim) {
+                    const ratio = Math.min(cfg.maxDim / w, cfg.maxDim / h);
+                    w = Math.max(1, Math.round(w * ratio));
+                    h = Math.max(1, Math.round(h * ratio));
+                }
+                canvas.width = w;
+                canvas.height = h;
+                ctx.clearRect(0, 0, w, h);
+                ctx.drawImage(img, 0, 0, w, h);
+
+                canvas.toBlob((blob) => {
+                    if (!blob) {
+                        resolve(file);
+                        return;
+                    }
+                    if (blob.size <= maxBytes || idx >= attempts.length - 1) {
+                        const baseName = (file.name || 'report_photo').replace(/\.[^.]+$/, '');
+                        const compressed = new File([blob], `${baseName}.jpg`, {
+                            type: 'image/jpeg',
+                            lastModified: Date.now()
+                        });
+                        resolve(compressed);
+                    } else {
+                        idx += 1;
+                        tryNext();
+                    }
+                }, 'image/jpeg', cfg.quality);
+            };
+
+            tryNext();
+        };
+        img.onerror = () => {
+            URL.revokeObjectURL(objectUrl);
+            resolve(file);
+        };
+        img.src = objectUrl;
+    });
+}
+
 function setupPhotoPreviewAndAIVerifier() {
     const photoInput = document.getElementById('photo-file-input');
     const preview = document.getElementById('photo-preview');
+    const compStatus = document.getElementById('compression-status');
     const badge = document.getElementById('ai-verification-badge');
     const badgeText = document.getElementById('ai-badge-text');
     const badgeScore = document.getElementById('ai-badge-score');
     const submitBtn = document.getElementById('submit-report-btn');
 
-    if (!photoInput) return;
+    if (!photoInput || photoInput.dataset.bound === '1') return;
+    photoInput.dataset.bound = '1';
 
-    photoInput.addEventListener('change', (e) => {
-        const file = e.target.files[0];
-        if (!file) return;
+    photoInput.addEventListener('change', async (e) => {
+        const rawFile = e.target.files && e.target.files[0];
+        if (!rawFile) return;
 
-        // Visual Preview
-        const reader = new FileReader();
-        reader.onload = ev => {
-            preview.src = ev.target.result;
-            preview.classList.remove('hidden');
-        };
-        reader.readAsDataURL(file);
+        window._modalPinSetFromExif = false;
+        tryExtractClientExifGps(rawFile);
 
-        // Send file to live backend AI & EXIF verification API
+        const origSize = rawFile.size;
+        if (compStatus) {
+            compStatus.classList.remove('hidden');
+            compStatus.textContent = isBanglaUI()
+                ? 'ছবি সংকুচিত করা হচ্ছে (< ৪০০ KB)...'
+                : 'Compressing photo (< 400 KB)...';
+        }
+
+        const processedFile = await compressImageFile(rawFile, 390 * 1024);
+        window._compressedReportFile = processedFile;
+
+        try {
+            if (typeof DataTransfer !== 'undefined') {
+                const dt = new DataTransfer();
+                dt.items.add(processedFile);
+                photoInput.files = dt.files;
+            }
+        } catch (_err) {}
+
+        if (preview) {
+            const reader = new FileReader();
+            reader.onload = (ev) => {
+                preview.src = ev.target.result;
+                preview.classList.remove('hidden');
+            };
+            reader.readAsDataURL(processedFile);
+        }
+
+        if (compStatus) {
+            compStatus.textContent = isBanglaUI()
+                ? `✓ ছবি প্রস্তুত: ${formatBytes(origSize)} → ${formatBytes(processedFile.size)}`
+                : `✓ Photo ready: ${formatBytes(origSize)} → ${formatBytes(processedFile.size)}`;
+        }
+
+        if (!navigator.onLine) {
+            if (badge) {
+                badge.classList.remove('hidden');
+                badge.className = 'text-xs p-3 rounded-xl font-bold flex items-center justify-between bg-amber-50 text-amber-800 border border-amber-200';
+                badgeText.textContent = isBanglaUI()
+                    ? 'অফলাইন মোড: ইন্টারনেট ফিরলে ছবি যাচাই ও আপলোড হবে।'
+                    : 'Offline mode: Photo will verify and upload when internet returns.';
+                badgeScore.textContent = 'OFFLINE';
+            }
+            return;
+        }
+
+        // Send original (if small) or compressed file to backend AI & EXIF verification API
         const formData = new FormData();
-        formData.append('photo', file);
+        formData.append('photo', processedFile);
 
-        badge.classList.remove('hidden');
-        badge.className = 'text-xs p-3 rounded-xl font-bold flex items-center justify-between bg-blue-50 text-blue-800 border border-blue-200';
-        badgeText.textContent = 'Analyzing image metadata & synthetic art signatures...';
-        badgeScore.textContent = 'SCANNING';
+        if (badge) {
+            badge.classList.remove('hidden');
+            badge.className = 'text-xs p-3 rounded-xl font-bold flex items-center justify-between bg-blue-50 text-blue-800 border border-blue-200';
+            badgeText.textContent = isBanglaUI() ? 'ছবির সত্যতা যাচাই করা হচ্ছে...' : 'Verifying photo authenticity...';
+            badgeScore.textContent = 'SCAN';
+        }
 
         fetch('/api/verify-image/', {
             method: 'POST',
@@ -742,22 +897,26 @@ function setupPhotoPreviewAndAIVerifier() {
         })
         .then(res => res.json())
         .then(data => {
+            if (!badge) return;
             if (data.success) {
-                // Instantly Approved (Authentic Hardware or Optical Sensor)
-                if (data.verification_status.includes('Auto-Verified')) {
+                if (data.verification_status && data.verification_status.includes('Auto-Verified')) {
                     badge.className = 'text-xs p-3 rounded-xl font-bold flex items-center justify-between bg-emerald-50 text-emerald-800 border border-emerald-300';
-                    badgeText.innerHTML = `✅ Authentic Phone Camera Hardware Verified: <b>${data.camera_make} ${data.camera_model}</b>`;
-                    badgeScore.textContent = '99% AUTHENTIC';
+                    badgeText.innerHTML = isBanglaUI()
+                        ? `✅ আসল ক্যামেরার ছবি যাচাইকৃত: <b>${data.camera_make} ${data.camera_model}</b>`
+                        : `✅ Camera Hardware Verified: <b>${data.camera_make} ${data.camera_model}</b>`;
+                    badgeScore.textContent = '99%';
                 } else {
                     badge.className = 'text-xs p-3 rounded-xl font-bold flex items-center justify-between bg-blue-50 text-blue-800 border border-blue-300';
-                    badgeText.innerHTML = `🔍 Passed AI Synthetic Screening (Authentic Optical Sensor Profile)`;
-                    badgeScore.textContent = 'VERIFIED GENUINE';
+                    badgeText.textContent = isBanglaUI()
+                        ? '✓ এআই যাচাই সম্পন্ন (আসল ছবি)'
+                        : '✓ Passed AI Screening (Genuine Photo)';
+                    badgeScore.textContent = 'OK';
                 }
 
-                // Auto-set GPS pin if coordinates found in photo EXIF
                 if (data.lat && data.lng) {
-                    setModalPin(data.lat, data.lng);
-                    badgeText.innerHTML += ` • 📍 GPS Extracted: ${data.lat}, ${data.lng}`;
+                    window._modalPinSetFromExif = true;
+                    if (!modalMap) initModalMap();
+                    if (modalMap) setModalPin(data.lat, data.lng);
                 }
 
                 if (submitBtn) {
@@ -765,10 +924,11 @@ function setupPhotoPreviewAndAIVerifier() {
                     submitBtn.classList.remove('opacity-50', 'cursor-not-allowed');
                 }
             } else {
-                // Flagged AI-Generated Image or Digital Art -> Alert User & Block
                 badge.className = 'text-xs p-3 rounded-xl font-bold flex items-center justify-between bg-rose-50 text-rose-800 border border-rose-300';
-                badgeText.innerHTML = data.alert_message || '⚠️ Image detected as AI-generated or digital art. Please upload a genuine on-site photograph.';
-                badgeScore.textContent = 'FLAGGED AI / ART';
+                badgeText.textContent = data.alert_message || (isBanglaUI()
+                    ? '⚠️ এআই বা নকল ছবি শনাক্ত হয়েছে। অনুগ্রহ করে আসল ছবি তুলুন।'
+                    : '⚠️ AI-generated image detected. Please take a real photo.');
+                badgeScore.textContent = 'AI';
 
                 if (submitBtn) {
                     submitBtn.disabled = true;
@@ -776,42 +936,424 @@ function setupPhotoPreviewAndAIVerifier() {
                 }
             }
         })
-        .catch(err => {
-            console.error('Image verification failed:', err);
-            badge.className = 'text-xs p-3 rounded-xl font-bold flex items-center justify-between bg-amber-50 text-amber-800 border border-amber-200';
-            badgeText.textContent = 'Ready for upload (Manual verification on submission).';
-            badgeScore.textContent = 'STANDARD';
+        .catch(() => {
+            if (badge) {
+                badge.className = 'text-xs p-3 rounded-xl font-bold flex items-center justify-between bg-amber-50 text-amber-800 border border-amber-200';
+                badgeText.textContent = isBanglaUI()
+                    ? 'আপলোডের জন্য প্রস্তুত'
+                    : 'Ready for upload';
+                badgeScore.textContent = 'OK';
+            }
         });
     });
 }
 
 /* ==========================================================================
-   4. Report Modal Handlers
+   4. 3-Step Report Modal, Phone-OTP Quick Auth, Progress & Offline Outbox
    ========================================================================== */
+window.goToReportStep = function(step) {
+    [1, 2, 3].forEach((n) => {
+        const panel = document.getElementById(`report-step-${n}`);
+        const pill = document.getElementById(`step-pill-${n}`);
+        if (panel) panel.classList.toggle('hidden', n !== step);
+        if (pill) {
+            pill.className = n === step
+                ? 'py-2 px-2 rounded-md bg-teal-700 text-white shadow-xs cursor-pointer'
+                : 'py-2 px-2 rounded-md bg-slate-100 text-slate-700 cursor-pointer';
+        }
+    });
+
+    if (step === 2) {
+        if (!modalMap) initModalMap();
+        if (modalMap) {
+            requestAnimationFrame(() => modalMap.invalidateSize());
+            setTimeout(() => {
+                if (!modalMap) return;
+                modalMap.invalidateSize();
+                if (!modalMarker && !window._modalPinSetFromExif) {
+                    if (navigator.geolocation) {
+                        navigator.geolocation.getCurrentPosition(
+                            (pos) => setModalPin(pos.coords.latitude, pos.coords.longitude),
+                            () => setModalPin(FARIDPUR_DEFAULT_CENTER[0], FARIDPUR_DEFAULT_CENTER[1]),
+                            { enableHighAccuracy: true, timeout: 4500 }
+                        );
+                    } else {
+                        setModalPin(FARIDPUR_DEFAULT_CENTER[0], FARIDPUR_DEFAULT_CENTER[1]);
+                    }
+                }
+            }, 140);
+        }
+    }
+};
+
 window.openReportModal = function() {
     const modal = document.getElementById('report-modal');
     if (!modal) return;
     modal.classList.remove('hidden');
 
-    setTimeout(() => {
-        if (modalMap) {
-            modalMap.invalidateSize();
-            if (navigator.geolocation) {
-                navigator.geolocation.getCurrentPosition(
-                    pos => setModalPin(pos.coords.latitude, pos.coords.longitude),
-                    () => setModalPin(FARIDPUR_DEFAULT_CENTER[0], FARIDPUR_DEFAULT_CENTER[1])
-                );
-            } else {
-                setModalPin(FARIDPUR_DEFAULT_CENTER[0], FARIDPUR_DEFAULT_CENTER[1]);
-            }
+    const form = document.getElementById('report-form');
+    if (form && form.dataset.verifiedPhone) {
+        const phoneInput = document.getElementById('id_reporter_phone');
+        if (phoneInput && !phoneInput.value) {
+            phoneInput.value = form.dataset.verifiedPhone;
         }
-    }, 200);
+    }
+    window.goToReportStep(1);
 };
 
 window.closeReportModal = function() {
     const modal = document.getElementById('report-modal');
     if (modal) modal.classList.add('hidden');
 };
+
+window.sendQuickReportOtp = function() {
+    const phoneInput = document.getElementById('id_reporter_phone');
+    const feedback = document.getElementById('quick-otp-feedback');
+    const codeRow = document.getElementById('quick-otp-code-row');
+    const btn = document.getElementById('btn-send-report-otp');
+    if (!phoneInput) return;
+
+    const phone = (phoneInput.value || '').trim();
+    if (!phone) {
+        if (feedback) {
+            feedback.textContent = isBanglaUI() ? 'মোবাইল নম্বর লিখুন (যেমন 017XXXXXXXX)' : 'Enter your mobile number (e.g. 017XXXXXXXX)';
+            feedback.className = 'text-[11px] font-semibold text-rose-700';
+        }
+        return;
+    }
+
+    if (btn) btn.disabled = true;
+    const body = new URLSearchParams({ phone_number: phone });
+
+    fetch('/api/report-otp/send/', {
+        method: 'POST',
+        headers: {
+            'X-CSRFToken': getCSRFToken(),
+            'Content-Type': 'application/x-www-form-urlencoded'
+        },
+        body: body.toString()
+    })
+    .then(r => r.json().then(d => ({ ok: r.ok, d })))
+    .then(({ ok, d }) => {
+        if (codeRow) codeRow.classList.remove('hidden');
+        if (feedback) {
+            let msg = d.message || '';
+            if (ok && d.dev_code) {
+                msg += ` [OTP: ${d.dev_code}]`;
+                const codeInput = document.getElementById('report-otp-code-input');
+                if (codeInput) codeInput.value = d.dev_code;
+            }
+            feedback.textContent = msg;
+            feedback.className = ok ? 'text-[11px] font-bold text-teal-800' : 'text-[11px] font-bold text-rose-700';
+        }
+    })
+    .catch(() => {
+        if (feedback) {
+            feedback.textContent = isBanglaUI() ? 'অফলাইনে ওটিপি পাঠানো সম্ভব নয়।' : 'Cannot send OTP while offline.';
+            feedback.className = 'text-[11px] font-bold text-amber-800';
+        }
+    })
+    .finally(() => {
+        if (btn) btn.disabled = false;
+    });
+};
+
+window.verifyQuickReportOtp = function() {
+    const phoneInput = document.getElementById('id_reporter_phone');
+    const codeInput = document.getElementById('report-otp-code-input');
+    const feedback = document.getElementById('quick-otp-feedback');
+    const pill = document.getElementById('phone-verified-pill');
+    const codeRow = document.getElementById('quick-otp-code-row');
+    const form = document.getElementById('report-form');
+    if (!phoneInput || !codeInput) return;
+
+    const body = new URLSearchParams({
+        phone_number: (phoneInput.value || '').trim(),
+        otp_code: (codeInput.value || '').trim()
+    });
+
+    fetch('/api/report-otp/verify/', {
+        method: 'POST',
+        headers: {
+            'X-CSRFToken': getCSRFToken(),
+            'Content-Type': 'application/x-www-form-urlencoded'
+        },
+        body: body.toString()
+    })
+    .then(r => r.json().then(d => ({ ok: r.ok, d })))
+    .then(({ ok, d }) => {
+        if (ok && d.status === 'success') {
+            if (pill) pill.classList.remove('hidden');
+            if (codeRow) codeRow.classList.add('hidden');
+            if (form) form.dataset.verifiedPhone = d.phone_number || phoneInput.value.trim();
+        } else if (feedback) {
+            feedback.textContent = d.message || (isBanglaUI() ? 'ভুল ওটিপি কোড' : 'Invalid OTP code');
+            feedback.className = 'text-[11px] font-bold text-rose-700';
+        }
+    })
+    .catch(() => {});
+};
+
+const FMC_IDB_NAME = 'fmc_offline_db';
+const FMC_IDB_STORE = 'outbox';
+
+function openReportOutboxDB() {
+    return new Promise((resolve, reject) => {
+        if (typeof indexedDB === 'undefined') {
+            reject(new Error('IndexedDB unavailable'));
+            return;
+        }
+        const req = indexedDB.open(FMC_IDB_NAME, 1);
+        req.onupgradeneeded = () => {
+            const db = req.result;
+            if (!db.objectStoreNames.contains(FMC_IDB_STORE)) {
+                db.createObjectStore(FMC_IDB_STORE, { keyPath: 'id', autoIncrement: true });
+            }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+    });
+}
+
+async function queueOfflineReport(form, photoFile) {
+    const db = await openReportOutboxDB();
+    const fd = new FormData(form);
+    const fields = {};
+    fd.forEach((val, key) => {
+        if (key !== 'photo' && typeof val === 'string') {
+            fields[key] = val;
+        }
+    });
+    const record = {
+        actionUrl: form.getAttribute('action') || '/create/',
+        fields,
+        photoBlob: photoFile || null,
+        photoName: photoFile ? photoFile.name : 'offline_report.jpg',
+        queuedAt: Date.now()
+    };
+    await new Promise((resolve, reject) => {
+        const tx = db.transaction(FMC_IDB_STORE, 'readwrite');
+        const req = tx.objectStore(FMC_IDB_STORE).add(record);
+        req.onsuccess = () => resolve();
+        req.onerror = () => reject(req.error);
+    });
+
+    if ('serviceWorker' in navigator && 'SyncManager' in window) {
+        navigator.serviceWorker.ready.then((reg) => {
+            reg.sync.register('fmc-sync-reports').catch(() => {});
+        });
+    }
+    await updateOfflineBannerState();
+}
+
+async function getQueuedReportCount() {
+    try {
+        const db = await openReportOutboxDB();
+        return await new Promise((resolve) => {
+            const tx = db.transaction(FMC_IDB_STORE, 'readonly');
+            const req = tx.objectStore(FMC_IDB_STORE).count();
+            req.onsuccess = () => resolve(req.result || 0);
+            req.onerror = () => resolve(0);
+        });
+    } catch (_e) {
+        return 0;
+    }
+}
+
+async function updateOfflineBannerState() {
+    const banner = document.getElementById('offline-sync-banner');
+    const textEl = document.getElementById('offline-sync-text');
+    if (!banner) return;
+
+    const count = await getQueuedReportCount();
+    if (!navigator.onLine || count > 0) {
+        banner.classList.remove('hidden');
+        if (textEl) {
+            if (count > 0) {
+                textEl.textContent = isBanglaUI()
+                    ? `অফলাইন কিউতে ${count}টি রিপোর্ট জমা আছে। ইন্টারনেট সংযোগ পেলে স্বয়ংক্রিয়ভাবে আপলোড হবে।`
+                    : `${count} offline report(s) queued on your phone and ready to sync.`;
+            } else {
+                textEl.textContent = isBanglaUI()
+                    ? 'অফলাইন মোড: আপনার রিপোর্ট ফোনে সংরক্ষিত হবে এবং ইন্টারনেট ফিরলে আপলোড হবে।'
+                    : 'Offline mode: Reports will be saved on your phone and uploaded when internet returns.';
+            }
+        }
+    } else {
+        banner.classList.add('hidden');
+    }
+}
+
+window.syncOfflineReports = async function() {
+    if (!navigator.onLine) return;
+    try {
+        const db = await openReportOutboxDB();
+        const items = await new Promise((resolve) => {
+            const tx = db.transaction(FMC_IDB_STORE, 'readonly');
+            const req = tx.objectStore(FMC_IDB_STORE).getAll();
+            req.onsuccess = () => resolve(req.result || []);
+            req.onerror = () => resolve([]);
+        });
+        for (const item of items) {
+            const fd = new FormData();
+            Object.entries(item.fields || {}).forEach(([k, v]) => fd.append(k, v));
+            if (item.photoBlob) {
+                fd.append('photo', item.photoBlob, item.photoName || 'offline_report.jpg');
+            }
+            const res = await fetch(item.actionUrl || '/create/', {
+                method: 'POST',
+                headers: {
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'X-CSRFToken': getCSRFToken() || (item.fields && item.fields.csrfmiddlewaretoken) || ''
+                },
+                body: fd
+            });
+            if (res.ok) {
+                await new Promise((resolve) => {
+                    const tx = db.transaction(FMC_IDB_STORE, 'readwrite');
+                    const req = tx.objectStore(FMC_IDB_STORE).delete(item.id);
+                    req.onsuccess = () => resolve();
+                    req.onerror = () => resolve();
+                });
+            }
+        }
+        await updateOfflineBannerState();
+    } catch (_err) {}
+};
+
+function initOfflinePwaManager() {
+    if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => {});
+        navigator.serviceWorker.addEventListener('message', (event) => {
+            if (event.data && event.data.type === 'OFFLINE_SYNC_CHECK') {
+                updateOfflineBannerState();
+            }
+        });
+    }
+    window.addEventListener('online', () => {
+        window.syncOfflineReports();
+    });
+    window.addEventListener('offline', () => {
+        updateOfflineBannerState();
+    });
+    updateOfflineBannerState();
+    if (navigator.onLine) {
+        window.syncOfflineReports();
+    }
+}
+
+function showReportFeedback(msg, tone) {
+    const el = document.getElementById('report-submit-feedback');
+    if (!el) return;
+    el.classList.remove('hidden');
+    el.textContent = msg;
+    if (tone === 'error') {
+        el.className = 'text-xs font-bold p-2.5 rounded-lg bg-rose-50 text-rose-800 border border-rose-200';
+    } else if (tone === 'warn') {
+        el.className = 'text-xs font-bold p-2.5 rounded-lg bg-amber-50 text-amber-900 border border-amber-200';
+    } else {
+        el.className = 'text-xs font-bold p-2.5 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200';
+    }
+}
+
+function initReportFormHandler() {
+    const form = document.getElementById('report-form');
+    if (!form || form.dataset.bound === '1') return;
+    form.dataset.bound = '1';
+
+    form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+
+        const descEl = document.getElementById('id_description');
+        if (descEl && !(descEl.value || '').trim()) {
+            showReportFeedback(
+                isBanglaUI() ? 'সংক্ষিপ্ত বিবরণ লিখুন।' : 'Please write a short note describing the issue.',
+                'error'
+            );
+            return;
+        }
+
+        const photoInput = document.getElementById('photo-file-input');
+        const rawPhoto = window._compressedReportFile || (photoInput && photoInput.files && photoInput.files[0]) || null;
+
+        if (!navigator.onLine) {
+            await queueOfflineReport(form, rawPhoto);
+            showReportFeedback(
+                isBanglaUI()
+                    ? '✓ অফলাইনে সংরক্ষিত হয়েছে! ইন্টারনেট ফিরলে স্বয়ংক্রিয়ভাবে জমা হবে।'
+                    : '✓ Saved offline! Your report will sync automatically when back online.',
+                'warn'
+            );
+            setTimeout(() => {
+                form.reset();
+                window._compressedReportFile = null;
+                window.closeReportModal();
+            }, 1300);
+            return;
+        }
+
+        const fd = new FormData(form);
+        if (rawPhoto) {
+            fd.set('photo', rawPhoto, rawPhoto.name || 'report.jpg');
+        }
+
+        const progressWrap = document.getElementById('upload-progress-wrap');
+        const progressBar = document.getElementById('upload-progress-bar');
+        const progressPct = document.getElementById('upload-progress-pct');
+        const submitBtn = document.getElementById('submit-report-btn');
+
+        if (progressWrap) progressWrap.classList.remove('hidden');
+        if (progressBar) progressBar.style.width = '5%';
+        if (progressPct) progressPct.textContent = '5%';
+        if (submitBtn) submitBtn.disabled = true;
+
+        const xhr = new XMLHttpRequest();
+        xhr.open('POST', form.getAttribute('action') || '/create/', true);
+        xhr.setRequestHeader('X-Requested-With', 'XMLHttpRequest');
+        xhr.setRequestHeader('X-CSRFToken', getCSRFToken());
+
+        xhr.upload.onprogress = (ev) => {
+            if (ev.lengthComputable) {
+                const pct = Math.min(100, Math.max(5, Math.round((ev.loaded / ev.total) * 100)));
+                if (progressBar) progressBar.style.width = `${pct}%`;
+                if (progressPct) progressPct.textContent = `${pct}%`;
+            }
+        };
+
+        xhr.onload = () => {
+            if (submitBtn) submitBtn.disabled = false;
+            let resp = {};
+            try { resp = JSON.parse(xhr.responseText || '{}'); } catch (_e) {}
+
+            if (xhr.status >= 200 && xhr.status < 300 && resp.status === 'success') {
+                if (progressBar) progressBar.style.width = '100%';
+                if (progressPct) progressPct.textContent = '100%';
+                showReportFeedback(resp.message || (isBanglaUI() ? 'রিপোর্ট সফলভাবে জমা হয়েছে!' : 'Report submitted!'), 'ok');
+                window.location.href = resp.redirect_url || '/';
+            } else {
+                if (progressWrap) progressWrap.classList.add('hidden');
+                showReportFeedback(
+                    resp.message || (isBanglaUI() ? 'তথ্য যাচাই করুন অথবা ফোন ওটিপি দিন।' : 'Please verify required fields or phone OTP.'),
+                    'error'
+                );
+            }
+        };
+
+        xhr.onerror = async () => {
+            if (submitBtn) submitBtn.disabled = false;
+            if (progressWrap) progressWrap.classList.add('hidden');
+            await queueOfflineReport(form, rawPhoto);
+            showReportFeedback(
+                isBanglaUI()
+                    ? 'নেটওয়ার্ক বিচ্ছিন্ন হয়েছে — রিপোর্টটি অফলাইনে সংরক্ষিত হয়েছে এবং পরে আপলোড হবে।'
+                    : 'Network dropped — saved offline and will upload automatically.',
+                'warn'
+            );
+        };
+
+        xhr.send(fd);
+    });
+}
 
 /* ==========================================================================
    5. 1-Click Civic Dispatch Modal (WhatsApp & Official Notice)
@@ -1251,77 +1793,7 @@ document.addEventListener('click', (e) => {
 })();
 
 /* ==========================================================================
-   11. Language Preference (EN / BN)
-   ========================================================================== */
-window.setAppLanguage = function(lang) {
-    localStorage.setItem('fmc_lang', lang);
-    document.documentElement.setAttribute('lang', lang);
-
-    const enBtn = document.getElementById('lang-btn-en');
-    const bnBtn = document.getElementById('lang-btn-bn');
-    const label = document.getElementById('current-lang-label');
-
-    if (enBtn) enBtn.className = lang === 'en' ? 'nav-btn nav-btn-active' : 'nav-btn';
-    if (bnBtn) bnBtn.className = lang === 'bn' ? 'nav-btn nav-btn-active' : 'nav-btn';
-    if (label) label.textContent = lang.toUpperCase();
-};
-
-document.addEventListener('DOMContentLoaded', () => {
-    const savedLang = localStorage.getItem('fmc_lang') || 'en';
-    window.setAppLanguage(savedLang);
-});
-
-const I18N_BN = {
-    'nav_portal': 'নাগরিক পোর্টাল',
-    'nav_authority': 'কর্তৃপক্ষ বোর্ড',
-    'nav_citizen': 'নাগরিক বোর্ড',
-    'nav_scorecard': 'ওয়ার্ড স্কোরকার্ড',
-    'nav_console': 'অফিসিয়াল কনসোল',
-    'nav_signin': 'সাইন ইন',
-    'gear_title': 'সেটিংস ও ভূমিকা পরিবর্তন',
-    'gear_role_label': 'অ্যাকাউন্ট মোড',
-    'gear_citizen_mode': 'নাগরিক মোড',
-    'gear_official_mode': 'অফিসিয়াল মোড',
-    'gear_theme_label': 'থিম ও রঙ',
-    'gear_lang_label': 'ভাষা',
-    'gear_auth_label': 'অফিসিয়াল অনুমোদন',
-    'gear_save': 'সংরক্ষণ ও বন্ধ',
-    'cat_heading': 'ক্যাটাগরি',
-    'cat_sub': 'ফরিদপুর জেলার রিপোর্ট দেখতে একটি ক্যাটাগরি বেছে নিন',
-    'cat_view_all': 'সব দেখুন',
-    'kpi_credit_title': '🏆 ক্রেডিট স্কোর ও পুরস্কার',
-    'kpi_infra_title': 'ফরিদপুর কাজের অগ্রগতি',
-    'kpi_pending': 'অপেক্ষমাণ',
-    'kpi_total': 'মোট',
-    'kpi_progress': 'চলমান',
-    'kpi_resolved': 'সমাধানকৃত',
-    'kpi_rate': 'সমাধানের হার',
-    'btn_report': 'সমস্যা রিপোর্ট (+৩৫ ক্রেডিট)',
-    'back_cats': '← সব ক্যাটাগরিতে ফিরুন',
-    'lbl_total': 'মোট',
-    'lbl_open': 'চলমান'
-};
-
-const I18N_EN_CACHE = {};
-
-const _origSetAppLanguage = window.setAppLanguage;
-window.setAppLanguage = function(lang) {
-    _origSetAppLanguage(lang);
-    document.querySelectorAll('[data-i18n]').forEach(el => {
-        const key = el.getAttribute('data-i18n');
-        if (!I18N_EN_CACHE[key]) {
-            I18N_EN_CACHE[key] = el.textContent;
-        }
-        if (lang === 'bn' && I18N_BN[key]) {
-            el.textContent = I18N_BN[key];
-        } else if (I18N_EN_CACHE[key]) {
-            el.textContent = I18N_EN_CACHE[key];
-        }
-    });
-};
-
-/* ==========================================================================
-   12. Live Faridpur Weather Ticker (EN / BN)
+   11. Live Faridpur Weather Ticker (Server-Driven Django i18n Lang)
    ========================================================================== */
 (function () {
     let weatherState = {
@@ -1361,11 +1833,11 @@ window.setAppLanguage = function(lang) {
         const jourEl = document.getElementById('ticker-journalist-text');
         if (!el) return;
 
-        const lang = localStorage.getItem('fmc_lang') || 'en';
+        const lang = isBanglaUI() ? 'bn' : 'en';
         const cond = describeWeather(weatherState.code, lang);
         const weatherLine = lang === 'bn'
             ? `🌤️ তাপমাত্রা : ${toBanglaDigits(weatherState.temp)}°সে (${cond}) • আর্দ্রতা: ${toBanglaDigits(weatherState.humidity)}% • বাতাস: ${toBanglaDigits(weatherState.wind)} কিমি/ঘণ্টা`
-            : `🌤️ Temparature : ${weatherState.temp}°C (${cond}) • Humidity: ${weatherState.humidity}% • Wind: ${weatherState.wind} km/h`;
+            : `🌤️ Temperature : ${weatherState.temp}°C (${cond}) • Humidity: ${weatherState.humidity}% • Wind: ${weatherState.wind} km/h`;
 
         el.textContent = weatherLine;
         if (dup) dup.textContent = weatherLine;
@@ -1388,12 +1860,6 @@ window.setAppLanguage = function(lang) {
                 ? '📰 ফরিদপুর সাংবাদিক ডেস্ক: প্রেস ক্লাব হটলাইন • 📞 +৮৮০ ১৭১২-৫৫৪৪৩৩'
                 : '📰 Faridpur Journalist Desk: Press Club Hotline • 📞 +880 1712-554433';
         }
-    };
-
-    const prevSetLang = window.setAppLanguage;
-    window.setAppLanguage = function (lang) {
-        if (typeof prevSetLang === 'function') prevSetLang(lang);
-        window.renderFaridpurWeather();
     };
 
     function fetchFaridpurWeather() {
@@ -1455,11 +1921,14 @@ window.setAppLanguage = function(lang) {
             }
 
             window.scrollTo({ top: 0, behavior: 'smooth' });
-            const lang = localStorage.getItem('fmc_lang') || 'en';
-            if (typeof window.setAppLanguage === 'function') window.setAppLanguage(lang);
+            modalMap = null;
+            modalMarker = null;
+            nearMeMap = null;
             if (typeof window.initHeroCarousel === 'function') window.initHeroCarousel();
             if (typeof window.renderFaridpurWeather === 'function') window.renderFaridpurWeather();
             if (typeof window.initKpiPieChart === 'function') window.initKpiPieChart();
+            setupPhotoPreviewAndAIVerifier();
+            initReportFormHandler();
         };
 
         if (pageCache.has(url)) {

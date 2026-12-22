@@ -1,39 +1,38 @@
 {% extends 'base.html' %}
-{% load static %}
+{% load static i18n %}
 
-{% block title %}Citizen Registration (1-Citizen-1-Account) — Fix My City BD{% endblock %}
+{% block title %}{% trans "Citizen Registration — Fix My City Faridpur" %}{% endblock %}
 
 {% block content %}
 <div class="max-w-2xl mx-auto w-full py-4 sm:py-8">
 
     <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 sm:p-9 shadow-xl relative overflow-hidden transition-colors">
         
-        <!-- Top Green Accent Glow -->
         <div class="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-blue-600 via-emerald-500 to-teal-500"></div>
 
         <!-- Header -->
         <div class="text-center mb-6">
             <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-bold bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 mb-3">
-                <span>🛡️ Verified Civic Enrolment</span>
+                <span>🛡️ {% trans "Verified Civic Enrolment" %}</span>
                 <span class="text-slate-400">•</span>
-                <span>Rule: 1 Person = 1 Account</span>
+                <span>{% trans "Fast Phone / Email OTP" %}</span>
             </div>
-            <h1 class="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white tracking-tight">Register Citizen Profile</h1>
+            <h1 class="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white tracking-tight">{% trans "Register Citizen Profile" %}</h1>
             <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1.5 max-w-lg mx-auto">
-                Join your local ward community to report broken infrastructure, vote on priority repairs, and trigger statutory council responses.
+                {% trans "Join your local ward community to report broken infrastructure, vote on priority repairs, and track municipal progress." %}
             </p>
         </div>
 
-        <!-- 1-Citizen-1-Account Cryptographic Notice Banner -->
+        <!-- Privacy & Optional NID Notice Banner -->
         <div class="p-4 bg-gradient-to-r from-blue-50/80 to-indigo-50/80 dark:from-slate-800/80 dark:to-indigo-950/30 border border-blue-200 dark:border-blue-900/50 rounded-2xl mb-6 text-xs text-slate-700 dark:text-slate-300">
             <div class="flex items-start gap-3">
-                <div class="w-8 h-8 rounded-xl bg-blue-600 text-white flex items-center justify-center flex-shrink-0 text-sm font-bold shadow-sm">
+                <div class="w-8 h-8 rounded-xl bg-blue-600 text-white flex items-center justify-center flex-shrink-0 text-sm font-bold shadow-sm" aria-hidden="true">
                     🔒
                 </div>
                 <div class="space-y-1">
-                    <div class="font-extrabold text-blue-950 dark:text-blue-200">Data Protection & 1-Man-1-Account Safeguard</div>
+                    <div class="font-extrabold text-blue-950 dark:text-blue-200">{% trans "Privacy-First Verification (NID Optional)" %}</div>
                     <p class="text-[11px] leading-relaxed text-slate-600 dark:text-slate-400">
-                        To prevent fake vote-manipulation and multiple spam profiles, your <strong>National ID (NID)</strong> is converted into an <strong>irreversible salted SHA-256 cryptographic hash</strong>. Your raw NID is never visible or leaked, but duplicate registrations under the same identity are mathematically barred.
+                        {% trans "Only a phone number or email is required to verify your account via OTP. Providing your National ID (NID) is completely optional; if provided, it is stored only as an irreversible salted SHA-256 hash." %}
                     </p>
                 </div>
             </div>
@@ -41,10 +40,10 @@
 
         <!-- Error Messages -->
         {% if form.errors %}
-        <div class="p-4 bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900/60 rounded-2xl mb-6 text-xs text-red-700 dark:text-red-300">
+        <div class="p-4 bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900/60 rounded-2xl mb-6 text-xs text-red-700 dark:text-red-300" role="alert">
             <div class="font-bold flex items-center gap-1.5 mb-1.5">
-                <span>⚠️</span>
-                <span>Please correct the following errors:</span>
+                <span aria-hidden="true">⚠️</span>
+                <span>{% trans "Please correct the following errors:" %}</span>
             </div>
             <ul class="list-disc pl-5 space-y-1">
                 {% for field in form %}
@@ -64,75 +63,69 @@
             {% csrf_token %}
 
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <!-- Full Name -->
                 <div>
-                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">Full Name *</label>
-                    <input type="text" name="full_name" required value="{{ form.full_name.value|default:'' }}"
-                           placeholder="e.g. Arif Ahmed"
+                    <label for="reg-full-name" class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">{% trans "Full Name *" %}</label>
+                    <input type="text" id="reg-full-name" name="full_name" required value="{{ form.full_name.value|default:'' }}"
+                           placeholder="{% trans 'e.g. Arif Ahmed' %}"
                            class="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm font-semibold text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:border-blue-500 transition">
                 </div>
 
-                <!-- Username -->
                 <div>
-                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">Choose Username *</label>
-                    <input type="text" name="username" required value="{{ form.username.value|default:'' }}"
+                    <label for="reg-username" class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">{% trans "Choose Username *" %}</label>
+                    <input type="text" id="reg-username" name="username" required value="{{ form.username.value|default:'' }}"
                            placeholder="e.g. arif_citizen"
                            class="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm font-semibold text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:border-blue-500 transition">
                 </div>
             </div>
 
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <!-- Gmail Address -->
                 <div>
-                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">Gmail / Email Address</label>
-                    <input type="email" name="email" value="{{ form.email.value|default:'' }}"
-                           placeholder="e.g. arif.bd@gmail.com"
+                    <label for="reg-phone" class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">{% trans "Mobile Number" %}</label>
+                    <input type="tel" id="reg-phone" name="phone_number" inputmode="tel" value="{{ form.phone_number.value|default:'' }}"
+                           placeholder="01712345678"
                            class="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm font-semibold text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:border-blue-500 transition">
-                    <p class="text-[10px] text-slate-400 mt-1">Used for 6-digit OTP verification & status alerts.</p>
+                    <p class="text-[11px] text-slate-500 mt-1">{% trans "Bangladeshi 11-digit mobile number." %}</p>
                 </div>
 
-                <!-- Mobile Phone -->
                 <div>
-                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">Mobile Number (Biometric SIM)</label>
-                    <input type="tel" name="phone_number" value="{{ form.phone_number.value|default:'' }}"
-                           placeholder="e.g. 01712345678"
+                    <label for="reg-email" class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">{% trans "Gmail / Email Address" %}</label>
+                    <input type="email" id="reg-email" name="email" value="{{ form.email.value|default:'' }}"
+                           placeholder="e.g. arif.bd@gmail.com"
                            class="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm font-semibold text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:border-blue-500 transition">
-                    <p class="text-[10px] text-slate-400 mt-1">Bangladeshi 11-digit mobile number.</p>
+                    <p class="text-[11px] text-slate-500 mt-1">{% trans "Used for 6-digit OTP verification & status alerts." %}</p>
                 </div>
             </div>
 
-            <!-- National ID (NID) -->
+            <!-- National ID (NID) — Optional -->
             <div>
-                <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5 flex items-center justify-between">
-                    <span>National ID (NID) Card Number *</span>
-                    <span class="text-[11px] text-blue-600 dark:text-blue-400 font-semibold">10-Digit Smart NID / 17-Digit Old NID</span>
+                <label for="reg-nid" class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5 flex items-center justify-between">
+                    <span>{% trans "National ID (NID) — Optional" %}</span>
+                    <span class="text-[11px] text-blue-600 dark:text-blue-400 font-semibold">{% trans "10 / 13 / 17 Digit NID" %}</span>
                 </label>
                 <div class="relative">
-                    <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+                    <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400" aria-hidden="true">
                         🪪
                     </span>
-                    <input type="text" name="nid_number" required value="{{ form.nid_number.value|default:'' }}"
-                           placeholder="e.g. 1990269251 or 19902692510000123"
+                    <input type="text" id="reg-nid" name="nid_number" inputmode="numeric" value="{{ form.nid_number.value|default:'' }}"
+                           placeholder="{% trans 'Optional — leave blank if unavailable' %}"
                            class="w-full pl-10 pr-4 py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm font-semibold text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:border-blue-500 transition font-mono-code">
                 </div>
-                <p class="text-[11px] text-slate-400 mt-1">
-                    Your NID is verified and hashed. Under the <strong>1 Man 1 Account</strong> civic mandate, it cannot be registered twice.
+                <p class="text-[11px] text-slate-500 mt-1">
+                    {% trans "Optional: adds a verified badge while keeping your raw NID private via cryptographic hashing." %}
                 </p>
             </div>
 
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <!-- Password -->
                 <div>
-                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">Password *</label>
-                    <input type="password" name="password" required
+                    <label for="reg-password" class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">{% trans "Password *" %}</label>
+                    <input type="password" id="reg-password" name="password" required
                            placeholder="••••••••••••"
                            class="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm font-semibold text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:border-blue-500 transition">
                 </div>
 
-                <!-- Confirm Password -->
                 <div>
-                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">Confirm Password *</label>
-                    <input type="password" name="confirm_password" required
+                    <label for="reg-confirm-password" class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">{% trans "Confirm Password *" %}</label>
+                    <input type="password" id="reg-confirm-password" name="confirm_password" required
                            placeholder="••••••••••••"
                            class="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm font-semibold text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:border-blue-500 transition">
                 </div>
@@ -141,16 +134,16 @@
             <!-- Submit Button -->
             <div class="pt-2">
                 <button type="submit" class="w-full py-3.5 px-4 bg-blue-600 hover:bg-blue-700 text-white font-extrabold text-sm rounded-xl transition shadow-md shadow-blue-500/20 cursor-pointer flex items-center justify-center gap-2">
-                    <span>Submit & Send Verification OTP</span>
-                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+                    <span>{% trans "Submit & Send Verification OTP" %}</span>
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
                 </button>
             </div>
 
             <!-- Back to Login -->
             <div class="text-center pt-2">
                 <p class="text-xs text-slate-500 dark:text-slate-400">
-                    Already have an account? 
-                    <a href="{% url 'login' %}" class="font-bold text-blue-600 dark:text-blue-400 hover:underline">Sign In here</a>
+                    {% trans "Already have an account?" %}
+                    <a href="{% url 'login' %}" class="font-bold text-blue-600 dark:text-blue-400 hover:underline">{% trans "Sign In here" %}</a>
                 </p>
             </div>
         </form>

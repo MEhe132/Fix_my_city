@@ -1,10 +1,12 @@
-{% load static %}
+{% load static i18n %}
+{% get_current_language as CURRENT_LANG %}
 <!DOCTYPE html>
-<html lang="en" class="h-full" data-theme="light">
+<html lang="{{ CURRENT_LANG|default:'bn' }}" class="h-full" data-theme="light">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{% block title %}Fix My City — Faridpur Zilla Civic Infrastructure Portal{% endblock %}</title>
+    <meta name="description" content="{% trans 'Report and track broken roads, bridges, streetlights, drainage, and civic infrastructure across Faridpur Zilla.' %}">
+    <title>{% block title %}{% trans "Fix My City — Faridpur Zilla Civic Infrastructure Portal" %}{% endblock %}</title>
     
     <!-- Local Favicon & Touch Icons -->
     <link rel="icon" type="image/png" sizes="32x32" href="{% static 'img/favicon-32x32.png' %}">
@@ -13,15 +15,20 @@
     <link rel="apple-touch-icon" sizes="180x180" href="{% static 'img/apple-touch-icon.png' %}">
     <link rel="manifest" href="{% static 'site.webmanifest' %}">
     <meta name="theme-color" content="#0f766e">
+    <meta name="csrf-token" content="{{ csrf_token }}">
+
+    <!-- Preload Primary Local Fonts -->
+    <link rel="preload" href="{% static 'fonts/plus-jakarta-sans-var.woff2' %}" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="{% static 'fonts/noto-sans-bengali-var.woff2' %}" as="font" type="font/woff2" crossorigin>
 
     <!-- 100% Local Compiled Tailwind CSS v3 -->
-    <link rel="stylesheet" href="{% static 'vendor/tailwind/tailwind.min.css' %}?v=9">
+    <link rel="stylesheet" href="{% static 'vendor/tailwind/tailwind.min.css' %}?v=10">
     
     <!-- 100% Local Offline Leaflet GIS Mapping CSS -->
     <link rel="stylesheet" href="{% static 'vendor/leaflet/leaflet.css' %}">
 
     <!-- Local Fonts & Professional UI Stylesheet -->
-    <link rel="stylesheet" href="{% static 'css/style.css' %}?v=23">
+    <link rel="stylesheet" href="{% static 'css/style.css' %}?v=25">
     {% block extra_css %}{% endblock %}
 </head>
 <body class="min-h-full bg-slate-50 text-slate-900 transition-colors duration-200 antialiased flex flex-col app-shell-wrapper">
@@ -32,53 +39,69 @@
             <div class="smart-navbar-inner">
                 
                 <!-- Left: Brand Identity -->
-                <a href="{% url 'index' %}" class="flex items-center gap-2.5 group flex-shrink-0">
-                    <div class="w-9 h-9 rounded-md bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-center p-1.5 shadow-sm group-hover:border-teal-600 transition">
+                <a href="{% url 'index' %}" class="flex items-center gap-2.5 group flex-shrink-0" aria-label="Fix My City Faridpur">
+                    <div class="w-9 h-9 rounded-md bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-center p-1.5 shadow-sm group-hover:border-teal-700 transition">
                         <img src="{% static 'img/logo.png' %}" alt="Fix My City Logo" class="w-full h-full object-contain" width="26" height="26">
                     </div>
                     <div class="leading-tight">
                         <div class="brand-slide-wrap">
                             <div class="brand-slide-track">
-                                <span class="brand-slide-item text-lg sm:text-xl font-extrabold tracking-tight text-amber-500 dark:text-amber-400">Fix My City</span>
-                                <span class="brand-slide-item text-lg sm:text-xl font-extrabold tracking-tight text-teal-700 dark:text-teal-400">Faridpur</span>
-                                <span class="brand-slide-item text-lg sm:text-xl font-extrabold tracking-tight text-amber-500 dark:text-amber-400" aria-hidden="true">Fix My City</span>
+                                <span class="brand-slide-item text-lg sm:text-xl font-extrabold tracking-tight text-amber-700 dark:text-amber-400">Fix My City</span>
+                                <span class="brand-slide-item text-lg sm:text-xl font-extrabold tracking-tight text-teal-800 dark:text-teal-400">{% trans "Faridpur" %}</span>
+                                <span class="brand-slide-item text-lg sm:text-xl font-extrabold tracking-tight text-amber-700 dark:text-amber-400" aria-hidden="true">Fix My City</span>
                             </div>
                         </div>
                     </div>
                 </a>
 
-                <!-- Center (Desktop): 5 Identical-Size Professional Navigation Buttons -->
-                <nav aria-label="Primary Navigation" class="nav-links-grid">
+                <!-- Center: 5 Identical-Size Professional Navigation Buttons -->
+                <nav aria-label="{% trans 'Primary Navigation' %}" class="nav-links-grid">
                     <a href="{% url 'index' %}" class="nav-btn {% if request.resolver_match.url_name == 'index' %}nav-btn-active{% endif %}">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg>
-                        <span data-i18n="nav_portal">Civic Portal</span>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg>
+                        <span>{% trans "Civic Portal" %}</span>
                     </a>
 
                     <a href="{% url 'authority_leaderboard' %}" class="nav-btn {% if request.resolver_match.url_name == 'authority_leaderboard' %}nav-btn-active{% endif %}">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"/><path d="M5 21V7l7-4 7 4v14"/><path d="M9 9h1"/><path d="M14 9h1"/><path d="M9 13h1"/><path d="M14 13h1"/><path d="M10 21v-4h4v4"/></svg>
-                        <span data-i18n="nav_authority">Authority Board</span>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21h18"/><path d="M5 21V7l7-4 7 4v14"/><path d="M9 9h1"/><path d="M14 9h1"/><path d="M9 13h1"/><path d="M14 13h1"/><path d="M10 21v-4h4v4"/></svg>
+                        <span>{% trans "Authority Board" %}</span>
                     </a>
 
                     <a href="{% url 'citizen_leaderboard' %}" class="nav-btn {% if request.resolver_match.url_name == 'citizen_leaderboard' %}nav-btn-active{% endif %}">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="5"/><path d="M8.21 13.89 7 22l5-3 5 3-1.21-8.12"/></svg>
-                        <span data-i18n="nav_citizen">Citizen Board</span>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="5"/><path d="M8.21 13.89 7 22l5-3 5 3-1.21-8.12"/></svg>
+                        <span>{% trans "Citizen Board" %}</span>
                     </a>
 
                     <a href="{% url 'accountability_board' %}" class="nav-btn {% if request.resolver_match.url_name == 'accountability_board' %}nav-btn-active{% endif %}">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
-                        <span data-i18n="nav_scorecard">Ward Scorecard</span>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
+                        <span>{% trans "Ward Scorecard" %}</span>
                     </a>
 
                     <a href="{% url 'authority_dashboard' %}" class="nav-btn {% if request.resolver_match.url_name == 'authority_dashboard' %}nav-btn-active{% endif %}">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
-                        <span data-i18n="nav_console">Official Console</span>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
+                        <span>{% trans "Official Console" %}</span>
                     </a>
                 </nav>
 
-                <!-- Right: Account Profile/Sign-In + Gear Settings + Mobile Menu Toggle -->
-                <div class="flex items-center gap-2 flex-shrink-0">
+                <!-- Right: Quick Language Toggle (BN/EN) + Account + Gear Settings -->
+                <div class="flex items-center gap-1.5 sm:gap-2 flex-shrink-0">
+                    <form action="{% url 'set_language' %}" method="post" class="inline">
+                        {% csrf_token %}
+                        <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                        {% if CURRENT_LANG == 'en' %}
+                            <input type="hidden" name="language" value="bn">
+                            <button type="submit" class="nav-btn nav-action-btn" title="বাংলায় দেখুন" aria-label="Switch language to Bangla">
+                                <span>বাংলা</span>
+                            </button>
+                        {% else %}
+                            <input type="hidden" name="language" value="en">
+                            <button type="submit" class="nav-btn nav-action-btn" title="Switch to English" aria-label="Switch language to English">
+                                <span>EN</span>
+                            </button>
+                        {% endif %}
+                    </form>
+
                     {% if user.is_authenticated %}
-                    <a href="{% url 'profile' %}" class="nav-btn nav-action-btn {% if request.resolver_match.url_name == 'profile' %}nav-btn-active{% endif %}" title="View Profile & Credit Score">
+                    <a href="{% url 'profile' %}" class="nav-btn nav-action-btn {% if request.resolver_match.url_name == 'profile' %}nav-btn-active{% endif %}" title="{% trans 'View Profile & Credit Score' %}">
                         <img src="{{ user.avatar_url }}" alt="{{ user.username }}" class="w-5 h-5 rounded-sm object-cover flex-shrink-0" width="20" height="20">
                         <span class="hidden sm:inline max-w-[96px] truncate">
                             {{ user.first_name|default:user.username }}
@@ -87,50 +110,20 @@
                     </a>
                     {% else %}
                     <a href="{% url 'login' %}" class="nav-btn nav-action-btn {% if request.resolver_match.url_name == 'login' %}nav-btn-active{% endif %}">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" x2="3" y1="12" y2="12"/></svg>
-                        <span data-i18n="nav_signin">Sign In</span>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" x2="3" y1="12" y2="12"/></svg>
+                        <span>{% trans "Sign In" %}</span>
                     </a>
                     {% endif %}
 
-                    <!-- Gear Button (Houses Role Switcher, Theme & GIS Preferences) -->
-                    <button type="button" id="gear-settings-btn" onclick="openSettingsModal()" class="nav-btn nav-icon-btn group" title="Settings, Role Switcher & Preferences" aria-label="Settings">
-                        <svg class="group-hover:rotate-90 transition-transform duration-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                    <!-- Gear Button -->
+                    <button type="button" id="gear-settings-btn" onclick="openSettingsModal()" class="nav-btn nav-icon-btn group" title="{% trans 'Settings & Preferences' %}" aria-label="{% trans 'Open settings' %}">
+                        <svg class="group-hover:rotate-90 transition-transform duration-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                             <circle cx="12" cy="12" r="3"/>
                             <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/>
                         </svg>
                     </button>
-
-
                 </div>
 
-            </div>
-        </div>
-
-        <!-- Mobile Responsive Navigation Drawer -->
-        <div id="mobile-nav-drawer" class="mobile-nav-drawer hidden lg:hidden">
-            <div class="layout-shell py-3">
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                    <a href="{% url 'index' %}" class="nav-btn {% if request.resolver_match.url_name == 'index' %}nav-btn-active{% endif %}">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg>
-                        <span>Civic Portal</span>
-                    </a>
-                    <a href="{% url 'authority_leaderboard' %}" class="nav-btn {% if request.resolver_match.url_name == 'authority_leaderboard' %}nav-btn-active{% endif %}">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M3 21h18"/><path d="M5 21V7l7-4 7 4v14"/><path d="M10 21v-4h4v4"/></svg>
-                        <span>Authority Board</span>
-                    </a>
-                    <a href="{% url 'citizen_leaderboard' %}" class="nav-btn {% if request.resolver_match.url_name == 'citizen_leaderboard' %}nav-btn-active{% endif %}">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><circle cx="12" cy="8" r="5"/><path d="M8.21 13.89 7 22l5-3 5 3-1.21-8.12"/></svg>
-                        <span>Citizen Board</span>
-                    </a>
-                    <a href="{% url 'accountability_board' %}" class="nav-btn {% if request.resolver_match.url_name == 'accountability_board' %}nav-btn-active{% endif %}">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
-                        <span>Ward Scorecard</span>
-                    </a>
-                    <a href="{% url 'authority_dashboard' %}" class="nav-btn sm:col-span-2 {% if request.resolver_match.url_name == 'authority_dashboard' %}nav-btn-active{% endif %}">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
-                        <span>Official Authority Console</span>
-                    </a>
-                </div>
             </div>
         </div>
     </header>
@@ -138,16 +131,24 @@
     <!-- Spacer matching fixed navbar height so top content is never covered -->
     <div class="nav-spacer" aria-hidden="true"></div>
 
+    <!-- Offline / Pending Sync Banner (PWA) -->
+    <div id="offline-sync-banner" class="layout-shell pt-2 hidden" role="status" aria-live="polite">
+        <div class="p-3 rounded-md border border-amber-300 bg-amber-50 text-amber-900 text-xs font-bold flex items-center justify-between gap-2 shadow-sm">
+            <span id="offline-sync-text">{% trans "Offline mode: Reports will be saved on your phone and uploaded automatically when internet returns." %}</span>
+            <button type="button" onclick="syncOfflineReports()" class="pro-btn px-2.5 py-1 bg-amber-700 text-white text-[11px]">{% trans "Sync Now" %}</button>
+        </div>
+    </div>
+
     <!-- Main Wide Responsive Page Container -->
     <div id="page-content-shell" class="layout-shell pt-4 pb-10 flex flex-col gap-4 flex-1">
 
         <!-- Flash Messages (Alerts) -->
         {% if messages %}
-        <div class="flex flex-col gap-2">
+        <div class="flex flex-col gap-2" role="alert">
             {% for message in messages %}
             <div class="p-3 rounded-md border text-xs font-semibold flex items-center justify-between shadow-sm {% if message.tags == 'error' %}bg-rose-50 text-rose-800 border-rose-200{% elif message.tags == 'success' %}bg-emerald-50 text-emerald-800 border-emerald-200{% else %}bg-teal-50 text-teal-800 border-teal-200{% endif %}">
                 <span>{{ message }}</span>
-                <button onclick="this.parentElement.remove()" class="text-slate-400 hover:text-slate-700 ml-3 font-bold text-base leading-none cursor-pointer">&times;</button>
+                <button type="button" onclick="this.parentElement.remove()" class="text-slate-600 hover:text-slate-900 ml-3 font-bold text-base leading-none cursor-pointer" aria-label="{% trans 'Dismiss notification' %}">&times;</button>
             </div>
             {% endfor %}
         </div>
@@ -157,219 +158,214 @@
         {% block content %}{% endblock %}
 
         <!-- Footer -->
-        <footer class="mt-auto pt-6 pb-2 text-center text-xs text-slate-500 border-t border-slate-200 flex flex-col sm:flex-row justify-between items-center gap-3">
+        <footer class="mt-auto pt-6 pb-2 text-center text-xs text-slate-700 border-t border-slate-300 flex flex-col sm:flex-row justify-between items-center gap-3">
             <div class="flex items-center gap-2 flex-wrap justify-center">
-                <span class="font-bold text-slate-700">Fix My City — Faridpur Zilla</span>
+                <span class="font-bold text-slate-900">{% trans "Fix My City — Faridpur Zilla" %}</span>
                 <span>•</span>
-                <span>Authorized under Local Government Act 2009 & RTI Framework</span>
+                <span>{% trans "Authorized under Local Government Act 2009 & RTI Framework" %}</span>
             </div>
             <div class="flex items-center gap-3">
-                <a href="{% url 'authority_leaderboard' %}" class="text-teal-700 hover:underline font-semibold">Authority Leaderboard</a>
+                <a href="{% url 'authority_leaderboard' %}" class="text-teal-800 hover:underline font-bold">{% trans "Authority Leaderboard" %}</a>
                 <span>•</span>
-                <a href="{% url 'citizen_leaderboard' %}" class="text-blue-700 hover:underline font-semibold">Citizen Leaderboard</a>
+                <a href="{% url 'citizen_leaderboard' %}" class="text-blue-800 hover:underline font-bold">{% trans "Citizen Leaderboard" %}</a>
                 <span>•</span>
-                <a href="/admin/" class="text-slate-600 hover:underline font-semibold">Admin</a>
+                <a href="/admin/" class="text-slate-800 hover:underline font-bold">{% trans "Admin" %}</a>
             </div>
         </footer>
 
     </div>
 
-    <!-- Gear Modal: Houses Citizen/Official Role Switcher, Theme & GIS Preferences -->
-    <div id="settings-modal" class="modal-overlay fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 z-50 hidden">
+    <!-- Gear Modal: Language (Django i18n), Theme, Role Switcher & Certificates -->
+    <div id="settings-modal" class="modal-overlay fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 z-50 hidden" role="dialog" aria-modal="true" aria-labelledby="settings-modal-heading">
         <div class="bg-white border border-slate-200 rounded-xl w-full max-w-md max-h-[90vh] overflow-y-auto p-5 sm:p-6 shadow-2xl relative space-y-5">
             
             <!-- Modal Header -->
             <div class="flex justify-between items-center pb-3 border-b border-slate-100">
                 <div class="flex items-center gap-2.5">
-                    <div class="w-9 h-9 rounded-md bg-teal-50 border border-teal-200 text-teal-700 flex items-center justify-center shadow-sm">
-                        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+                    <div class="w-9 h-9 rounded-md bg-teal-50 border border-teal-200 text-teal-800 flex items-center justify-center shadow-sm">
+                        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
                     </div>
                     <div>
-                        <h3 class="text-sm sm:text-base font-extrabold text-slate-900" data-i18n="gear_title">Settings & Role Switcher</h3>
-                        <p class="text-[11px] text-slate-500">Switch Citizen/Official mode, theme & map layers</p>
+                        <h3 id="settings-modal-heading" class="text-sm sm:text-base font-extrabold text-slate-900">{% trans "Settings & Preferences" %}</h3>
+                        <p class="text-[11px] text-slate-600">{% trans "Language, theme, account mode & certificates" %}</p>
                     </div>
                 </div>
-                <button onclick="closeSettingsModal()" class="pro-btn w-8 h-8 bg-slate-100 hover:bg-rose-500 text-slate-600 hover:text-white border border-slate-200 hover:border-rose-500 text-lg leading-none">&times;</button>
+                <button type="button" onclick="closeSettingsModal()" class="pro-btn w-8 h-8 bg-slate-100 hover:bg-rose-600 text-slate-700 hover:text-white border border-slate-200 text-lg leading-none" aria-label="{% trans 'Close settings' %}">&times;</button>
             </div>
 
-            <!-- 1. Active Role / Persona Switcher (Moved from Navbar into Gear!) -->
-            <div class="p-3.5 rounded-lg bg-slate-50 border border-slate-200 space-y-2.5">
-                <div class="flex items-center justify-between">
-                    <label class="text-xs font-extrabold text-slate-800" data-i18n="gear_role_label">Account Mode (Role Switcher)</label>
-                    {% if user.is_authenticated and user.role == 'OFFICIAL' %}
-                        <span class="px-2 py-0.5 rounded-sm bg-purple-100 text-purple-800 border border-purple-200 text-[10px] font-extrabold uppercase">Official Active</span>
-                    {% else %}
-                        <span class="px-2 py-0.5 rounded-sm bg-teal-100 text-teal-800 border border-teal-200 text-[10px] font-extrabold uppercase">Citizen Active</span>
-                    {% endif %}
+            <!-- 1. Django i18n Language Selector (Bangla default, English toggle) -->
+            <div class="space-y-2">
+                <div class="text-xs font-bold text-slate-800 flex justify-between items-center">
+                    <span>{% trans "Language" %}</span>
+                    <span class="text-[11px] text-teal-800 font-bold uppercase">{{ CURRENT_LANG|upper }}</span>
                 </div>
-                <p class="text-[11px] text-slate-500 leading-snug">
-                    Switch between Citizen reporter mode and Municipal Official triage mode.
-                </p>
-                <div class="grid grid-cols-2 gap-2.5 pt-0.5">
-                    <a href="{% url 'quick_demo_role' role='citizen' %}" class="nav-btn {% if not user.is_authenticated or user.role != 'OFFICIAL' %}nav-btn-active{% endif %}">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-                        <span data-i18n="gear_citizen_mode">Citizen Mode</span>
-                    </a>
-                    <a href="{% url 'quick_demo_role' role='official' %}" class="nav-btn {% if user.is_authenticated and user.role == 'OFFICIAL' %}nav-btn-active{% endif %}">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-                        <span data-i18n="gear_official_mode">Official Mode</span>
-                    </a>
-                </div>
+                <form action="{% url 'set_language' %}" method="post" class="grid grid-cols-2 gap-2">
+                    {% csrf_token %}
+                    <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                    <button type="submit" name="language" value="bn" class="nav-btn {% if CURRENT_LANG != 'en' %}nav-btn-active{% endif %}">
+                        <span>🇧🇩 বাংলা (BN)</span>
+                    </button>
+                    <button type="submit" name="language" value="en" class="nav-btn {% if CURRENT_LANG == 'en' %}nav-btn-active{% endif %}">
+                        <span>🇬🇧 English (EN)</span>
+                    </button>
+                </form>
             </div>
 
             <!-- 2. Appearance & Color Theme -->
             <div class="space-y-2">
-                <label class="text-xs font-bold text-slate-700 flex justify-between items-center">
-                    <span data-i18n="gear_theme_label">Appearance & Color Theme</span>
-                    <span id="current-theme-label" class="text-[11px] text-teal-600 font-bold uppercase">Light</span>
-                </label>
+                <div class="text-xs font-bold text-slate-800 flex justify-between items-center">
+                    <span>{% trans "Appearance & Color Theme" %}</span>
+                    <span id="current-theme-label" class="text-[11px] text-teal-800 font-bold uppercase">Light</span>
+                </div>
                 <div class="grid grid-cols-3 gap-2">
                     <button type="button" onclick="setAppTheme('light')" id="theme-btn-light" class="nav-btn nav-btn-active">
-                        <span>☀️ Light</span>
+                        <span>☀️ {% trans "Light" %}</span>
                     </button>
                     <button type="button" onclick="setAppTheme('dark')" id="theme-btn-dark" class="nav-btn">
-                        <span>🌙 Dark</span>
+                        <span>🌙 {% trans "Dark" %}</span>
                     </button>
                     <button type="button" onclick="setAppTheme('system')" id="theme-btn-system" class="nav-btn">
-                        <span>💻 System</span>
+                        <span>💻 {% trans "System" %}</span>
                     </button>
                 </div>
             </div>
 
-            <!-- 3. Language Selector (EN / BN) -->
-            <div class="space-y-2">
-                <label class="text-xs font-bold text-slate-700 flex justify-between items-center">
-                    <span data-i18n="gear_lang_label">Language</span>
-                    <span id="current-lang-label" class="text-[11px] text-teal-600 font-bold uppercase">EN</span>
-                </label>
-                <div class="grid grid-cols-2 gap-2">
-                    <button type="button" onclick="setAppLanguage('en')" id="lang-btn-en" class="nav-btn nav-btn-active">
-                        <span>🇬🇧 English (EN)</span>
-                    </button>
-                    <button type="button" onclick="setAppLanguage('bn')" id="lang-btn-bn" class="nav-btn">
-                        <span>🇧🇩 বাংলা (BN)</span>
-                    </button>
+            <!-- 3. Account Mode / Sign-In Portal -->
+            <div class="p-3.5 rounded-lg bg-slate-50 border border-slate-200 space-y-2.5">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-extrabold text-slate-800">{% trans "Account Mode" %}</span>
+                    {% if user.is_authenticated and user.role == 'OFFICIAL' %}
+                        <span class="px-2 py-0.5 rounded-sm bg-purple-100 text-purple-900 border border-purple-200 text-[10px] font-extrabold uppercase">{% trans "Official Active" %}</span>
+                    {% else %}
+                        <span class="px-2 py-0.5 rounded-sm bg-teal-100 text-teal-900 border border-teal-200 text-[10px] font-extrabold uppercase">{% trans "Citizen Active" %}</span>
+                    {% endif %}
+                </div>
+                <div class="grid grid-cols-2 gap-2.5 pt-0.5">
+                    <a href="{% url 'login' %}?role=citizen" class="nav-btn {% if not user.is_authenticated or user.role != 'OFFICIAL' %}nav-btn-active{% endif %}">
+                        <span>{% trans "Citizen Login" %}</span>
+                    </a>
+                    <a href="{% url 'login' %}?role=official" class="nav-btn {% if user.is_authenticated and user.role == 'OFFICIAL' %}nav-btn-active{% endif %}">
+                        <span>{% trans "Official Login" %}</span>
+                    </a>
                 </div>
             </div>
 
             <!-- 4. Official Certificates & Authorization -->
             <div class="space-y-2">
-                <label class="text-xs font-bold text-slate-700" data-i18n="gear_auth_label">Official Authorization</label>
+                <span class="text-xs font-bold text-slate-800 block">{% trans "Official Authorization" %}</span>
                 <div class="grid grid-cols-2 gap-2.5">
                     <button type="button" onclick="closeSettingsModal(); openCertificateModal('permission')" class="nav-btn">
-                        <span>📜 Permission Certificate</span>
+                        <span>{% trans "Permission Certificate" %}</span>
                     </button>
                     <button type="button" onclick="closeSettingsModal(); openCertificateModal('authentication')" class="nav-btn">
-                        <span>🛡️ Authority Authentication</span>
+                        <span>{% trans "Authority Authentication" %}</span>
                     </button>
                 </div>
             </div>
 
             <!-- Done Button -->
             <div class="pt-1">
-                <button type="button" onclick="closeSettingsModal()" class="pro-btn w-full py-2.5 bg-teal-600 hover:bg-teal-700 text-white text-xs font-extrabold border border-teal-700" data-i18n="gear_save">
-                    Save & Close
+                <button type="button" onclick="closeSettingsModal()" class="pro-btn w-full py-2.5 bg-teal-700 hover:bg-teal-800 text-white text-xs font-extrabold border border-teal-800">
+                    {% trans "Save & Close" %}
                 </button>
             </div>
         </div>
     </div>
 
-<!-- Interactive GIS Civic Map Modal -->
-<div id="issue-map-modal" class="modal-overlay fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5 z-50 hidden transition-opacity duration-200">
-    <div class="bg-white border border-slate-200 rounded-3xl w-full max-w-4xl max-h-[92vh] flex flex-col shadow-2xl overflow-hidden relative">
-        
-        <div class="p-4 sm:p-5 border-b border-slate-100 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 bg-slate-50/80">
-            <div>
-                <div class="flex items-center gap-2">
-                    <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
-                    <h3 id="map-modal-title" class="text-sm sm:text-base font-extrabold text-slate-900 leading-snug">Faridpur Zilla Civic Infrastructure Map</h3>
-                </div>
-                <p id="map-modal-subtitle" class="text-xs text-slate-500 mt-0.5 flex items-center gap-2">
-                    <span id="map-modal-category" class="px-2 py-0.5 rounded font-bold bg-teal-100 text-teal-800 text-[10px]">Pothole</span>
-                    <span id="map-modal-address">Mirpur Road, Ward 19</span>
-                </p>
-            </div>
-
-            <div class="flex items-center justify-end gap-2 flex-wrap ml-auto">
-                <div class="flex items-center gap-1 bg-slate-200/80 p-1 rounded text-[11px] font-bold">
-                    <button type="button" id="btn-layer-streets" onclick="switchMapLayer('streets')" class="px-2.5 py-1 rounded-sm bg-white text-teal-700 shadow-sm hover:shadow-md hover:-translate-y-0.5 active:translate-y-0 transition-all duration-150 cursor-pointer">🏙️ Streets</button>
-                    <button type="button" id="btn-layer-satellite" onclick="switchMapLayer('satellite')" class="px-2.5 py-1 rounded-sm text-slate-700 hover:bg-white/80 hover:text-slate-900 hover:shadow-sm hover:-translate-y-0.5 active:translate-y-0 transition-all duration-150 cursor-pointer">🛰️ Satellite</button>
-                </div>
-
-                <a id="map-modal-gmaps-link" href="#" target="_blank" class="px-3 py-1.5 bg-teal-50 hover:bg-teal-100 text-teal-700 border border-teal-200 rounded-sm text-xs font-bold flex items-center gap-1 shadow-sm hover:shadow-md hover:-translate-y-0.5 active:translate-y-0 transition-all duration-150">
-                    <span>🚗 Directions</span>
-                </a>
-
-                <button onclick="closeIssueMapModal()" class="w-8 h-8 rounded-sm bg-slate-200/90 hover:bg-rose-500 text-slate-600 hover:text-white flex items-center justify-center font-bold text-lg shadow-sm hover:shadow-md hover:-translate-y-0.5 active:translate-y-0 transition-all duration-150 cursor-pointer">
-                    &times;
-                </button>
-            </div>
-        </div>
-
-        <div class="relative flex-1 min-h-[420px] sm:min-h-[480px] w-full bg-slate-100">
-            <div id="main-map" class="w-full h-full" style="height: 480px; min-height: 420px; width: 100%;"></div>
-        </div>
-
-        <div class="p-3 sm:p-4 border-t border-slate-100 bg-slate-50 flex flex-col sm:flex-row justify-between items-center gap-2 text-xs text-slate-600">
-            <div class="flex items-center gap-2">
-                <span>GPS Pin Coordinates:</span>
-                <span id="map-modal-coords" class="font-mono-code font-bold text-teal-600">23.6070°N, 89.8429°E</span>
-            </div>
-            <div class="flex items-center gap-2">
-                <button type="button" onclick="locateUserOnMap()" class="pro-btn px-3 py-1.5 bg-white border border-slate-300 text-teal-700 hover:bg-teal-50 text-xs">
-                    🎯 Locate Me
-                </button>
-                <button type="button" onclick="showAllIssuesOnMap()" class="pro-btn px-3 py-1.5 bg-teal-600 border border-teal-700 text-white hover:bg-teal-700 text-xs">
-                    🌍 View All Faridpur Issues
-                </button>
-            </div>
-        </div>
-
-    </div>
-</div>
-
-
-<!-- 2. Public Mobilization & Authority Call Dispatch Modal -->
-<div id="campaign-modal" class="modal-overlay fixed inset-0 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 z-50 hidden">
-    <div class="bg-white border border-slate-200 rounded-3xl w-full max-w-lg p-6 shadow-2xl relative space-y-4">
-        
-        <div class="flex justify-between items-center pb-2 border-b border-slate-100">
-            <div class="flex items-center gap-2">
-                <span class="text-xl">📢</span>
-                <div>
-                    <h2 class="text-base font-extrabold text-slate-900">Authority Alert & Public Support Dispatch</h2>
-                    <p class="text-[11px] text-slate-500">Call Ward Authority & rally citizen endorsements for 7-day banner promotion</p>
-                </div>
-            </div>
-            <button onclick="closeCampaignModal()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-400 hover:text-red-500 flex items-center justify-center transition cursor-pointer text-lg">&times;</button>
-        </div>
-
-        <div class="space-y-1.5">
-            <label class="text-xs font-bold text-slate-700 flex justify-between">
-                <span>Formatted Official Civic Alert Notice</span>
-                <span id="copy-status" class="text-emerald-600 text-[11px] hidden">✓ Copied to clipboard!</span>
-            </label>
-            <textarea id="campaign-text-area" class="w-full h-36 px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-mono-code text-slate-800 focus:outline-none focus:border-teal-500" readonly></textarea>
-        </div>
-
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-            <a id="btn-share-whatsapp" href="#" target="_blank" class="py-2.5 px-4 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold flex items-center justify-center gap-2 shadow transition">
-                <span>💬 Dispatch via WhatsApp</span>
-            </a>
+    <!-- Interactive GIS Civic Map Modal -->
+    <div id="issue-map-modal" class="modal-overlay fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5 z-50 hidden transition-opacity duration-200" role="dialog" aria-modal="true" aria-labelledby="map-modal-title">
+        <div class="bg-white border border-slate-200 rounded-3xl w-full max-w-4xl max-h-[92vh] flex flex-col shadow-2xl overflow-hidden relative">
             
-            <button type="button" onclick="copyCampaignText()" class="py-2.5 px-4 bg-teal-600 hover:bg-teal-700 text-white rounded-xl text-xs font-bold flex items-center justify-center gap-2 shadow transition cursor-pointer">
-                <span>📋 Copy Official Alert Notice</span>
-            </button>
+            <div class="p-4 sm:p-5 border-b border-slate-100 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 bg-slate-50/80">
+                <div>
+                    <div class="flex items-center gap-2">
+                        <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                        <h3 id="map-modal-title" class="text-sm sm:text-base font-extrabold text-slate-900 leading-snug">{% trans "Faridpur Zilla Civic Infrastructure Map" %}</h3>
+                    </div>
+                    <p id="map-modal-subtitle" class="text-xs text-slate-600 mt-0.5 flex items-center gap-2">
+                        <span id="map-modal-category" class="px-2 py-0.5 rounded font-bold bg-teal-100 text-teal-900 text-[10px]">{% trans "Road" %}</span>
+                        <span id="map-modal-address">Faridpur</span>
+                    </p>
+                </div>
+
+                <div class="flex items-center justify-end gap-2 flex-wrap ml-auto">
+                    <div class="flex items-center gap-1 bg-slate-200/80 p-1 rounded text-[11px] font-bold">
+                        <button type="button" id="btn-layer-streets" onclick="switchMapLayer('streets')" class="px-2.5 py-1 rounded-sm bg-white text-teal-800 shadow-sm cursor-pointer">🏙️ {% trans "Streets" %}</button>
+                        <button type="button" id="btn-layer-satellite" onclick="switchMapLayer('satellite')" class="px-2.5 py-1 rounded-sm text-slate-700 hover:bg-white/80 cursor-pointer">🛰️ {% trans "Satellite" %}</button>
+                    </div>
+
+                    <a id="map-modal-gmaps-link" href="#" target="_blank" rel="noopener" class="px-3 py-1.5 bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-200 rounded-sm text-xs font-bold flex items-center gap-1 shadow-sm">
+                        <span>🚗 {% trans "Directions" %}</span>
+                    </a>
+
+                    <button type="button" onclick="closeIssueMapModal()" class="w-8 h-8 rounded-sm bg-slate-200/90 hover:bg-rose-600 text-slate-700 hover:text-white flex items-center justify-center font-bold text-lg shadow-sm cursor-pointer" aria-label="{% trans 'Close map' %}">
+                        &times;
+                    </button>
+                </div>
+            </div>
+
+            <div class="relative flex-1 min-h-[420px] sm:min-h-[480px] w-full bg-slate-100">
+                <div id="main-map" class="w-full h-full" style="height: 480px; min-height: 420px; width: 100%;"></div>
+            </div>
+
+            <div class="p-3 sm:p-4 border-t border-slate-100 bg-slate-50 flex flex-col sm:flex-row justify-between items-center gap-2 text-xs text-slate-700">
+                <div class="flex items-center gap-2">
+                    <span>{% trans "GPS Coordinates:" %}</span>
+                    <span id="map-modal-coords" class="font-mono-code font-bold text-teal-800">23.6070°N, 89.8429°E</span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button type="button" onclick="locateUserOnMap()" class="pro-btn px-3 py-1.5 bg-white border border-slate-300 text-teal-800 hover:bg-teal-50 text-xs">
+                        🎯 {% trans "Locate Me" %}
+                    </button>
+                    <button type="button" onclick="showAllIssuesOnMap()" class="pro-btn px-3 py-1.5 bg-teal-700 border border-teal-800 text-white hover:bg-teal-800 text-xs">
+                        🌍 {% trans "View All Faridpur Issues" %}
+                    </button>
+                </div>
+            </div>
         </div>
     </div>
-</div>
 
-    <!-- 100% Local Offline Libraries -->
-    <script src="{% static 'vendor/leaflet/leaflet.js' %}"></script>
-    <script src="{% static 'vendor/exif/exif.min.js' %}"></script>
+    <!-- Public Mobilization & Authority Call Dispatch Modal -->
+    <div id="campaign-modal" class="modal-overlay fixed inset-0 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 z-50 hidden" role="dialog" aria-modal="true" aria-labelledby="campaign-modal-heading">
+        <div class="bg-white border border-slate-200 rounded-3xl w-full max-w-lg p-6 shadow-2xl relative space-y-4">
+            
+            <div class="flex justify-between items-center pb-2 border-b border-slate-100">
+                <div class="flex items-center gap-2">
+                    <span class="text-xl" aria-hidden="true">📢</span>
+                    <div>
+                        <h2 id="campaign-modal-heading" class="text-base font-extrabold text-slate-900">{% trans "Authority Alert & Public Support Dispatch" %}</h2>
+                        <p class="text-[11px] text-slate-600">{% trans "Share this notice to alert ward authorities & neighbors" %}</p>
+                    </div>
+                </div>
+                <button type="button" onclick="closeCampaignModal()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-600 hover:text-red-600 flex items-center justify-center transition cursor-pointer text-lg" aria-label="{% trans 'Close alert modal' %}">&times;</button>
+            </div>
+
+            <div class="space-y-1.5">
+                <label for="campaign-text-area" class="text-xs font-bold text-slate-700 flex justify-between">
+                    <span>{% trans "Formatted Official Civic Alert Notice" %}</span>
+                    <span id="copy-status" class="text-emerald-700 text-[11px] hidden">✓ {% trans "Copied to clipboard!" %}</span>
+                </label>
+                <textarea id="campaign-text-area" class="w-full h-36 px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-mono-code text-slate-800 focus:outline-none focus:border-teal-600" readonly></textarea>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                <a id="btn-share-whatsapp" href="#" target="_blank" rel="noopener" class="py-2.5 px-4 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl text-xs font-bold flex items-center justify-center gap-2 shadow transition">
+                    <span>💬 {% trans "Share via WhatsApp" %}</span>
+                </a>
+                
+                <button type="button" onclick="copyCampaignText()" class="py-2.5 px-4 bg-teal-700 hover:bg-teal-800 text-white rounded-xl text-xs font-bold flex items-center justify-center gap-2 shadow transition cursor-pointer">
+                    <span>📋 {% trans "Copy Official Notice" %}</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 100% Local Offline Libraries (Deferred for non-blocking mobile FCP) -->
+    <script src="{% static 'vendor/leaflet/leaflet.js' %}" defer></script>
+    <script src="{% static 'vendor/exif/exif.min.js' %}" defer></script>
 
     <!-- Master App Script -->
-    <script src="{% static 'js/main.js' %}?v=25"></script>
+    <script src="{% static 'js/main.js' %}?v=27" defer></script>
     {% block extra_js %}{% endblock %}
 </body>
 </html>

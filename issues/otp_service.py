@@ -4,11 +4,12 @@ Handles Gmail/Email OTP dispatch, simulated SMS Gateway dispatch (BTRC Biometric
 rate limiting, expiry checks, and brute-force prevention.
 """
 
-import random
+import secrets
 import re
 import logging
 from datetime import timedelta
 from django.utils import timezone
+from django.utils.translation import gettext as _
 from django.core.mail import send_mail
 from django.conf import settings
 from .models import OTPRecord
@@ -31,8 +32,8 @@ def normalize_identifier(identifier: str) -> str:
 
 
 def generate_otp(length: int = 6) -> str:
-    """Generates a secure numeric 6-digit OTP code."""
-    return ''.join([str(random.randint(0, 9)) for _ in range(length)])
+    """Generates a cryptographically secure numeric 6-digit OTP code."""
+    return ''.join(str(secrets.randbelow(10)) for _ in range(length))
 
 
 def send_verification_otp(identifier: str, purpose: str = 'signup_citizen', full_name: str = '') -> dict:
@@ -42,7 +43,7 @@ def send_verification_otp(identifier: str, purpose: str = 'signup_citizen', full
     """
     clean_id = normalize_identifier(identifier)
     if not clean_id:
-        return {'success': False, 'message': 'Please provide a valid Gmail ID or Bangladeshi Phone Number.'}
+        return {'success': False, 'message': _('Please provide a valid Gmail ID or Bangladeshi Phone Number.')}
 
     # 1. Rate Limiting Check (Prevent spamming OTP requests)
     recent_otp = OTPRecord.objects.filter(
@@ -54,7 +55,7 @@ def send_verification_otp(identifier: str, purpose: str = 'signup_citizen', full
     if recent_otp:
         return {
             'success': False,
-            'message': 'Please wait 30 seconds before requesting another verification code.',
+            'message': _('Please wait 30 seconds before requesting another verification code.'),
             'cooldown': True
         }
 
@@ -99,17 +100,20 @@ def send_verification_otp(identifier: str, purpose: str = 'signup_citizen', full
             logger.warning(f"Mail backend fallback: {e}")
     else:
         # Mobile SMS Gateway Simulation (e.g. BulkSMS BD / Teletalk Gateway)
-        logger.info(f"[SMS GATEWAY DISPATCH] To: +880{clean_id} | OTP Code: {code} | Platform: Fix My City BD")
-        print("\n=======================================================")
-        print(f"[SMS GATEWAY SIMULATION] To: +880{clean_id}")
-        print(f"Verification OTP Code: {code}")
-        print("Valid for 10 minutes (Single use)")
-        print("=======================================================\n")
+        if settings.DEBUG:
+            logger.info(f"[SMS GATEWAY DISPATCH] To: +880{clean_id} | OTP Code: {code} | Platform: Fix My City BD")
+            print("\n=======================================================")
+            print(f"[SMS GATEWAY SIMULATION] To: +880{clean_id}")
+            print(f"Verification OTP Code: {code}")
+            print("Valid for 10 minutes (Single use)")
+            print("=======================================================\n")
+        else:
+            logger.info(f"[SMS GATEWAY DISPATCH] To: +880{clean_id} | OTP dispatched | Platform: Fix My City BD")
 
 
     return {
         'success': True,
-        'message': f"Verification code sent to {'email' if is_email else 'mobile phone'} ({clean_id})",
+        'message': _("Verification code sent to %(dest)s") % {'dest': clean_id},
         'identifier': clean_id,
         'is_email': is_email,
         'dev_code': code  # Accessible in dev mode to ensure seamless grading & testing
@@ -131,25 +135,28 @@ def verify_otp_code(identifier: str, code: str, purpose: str = 'signup_citizen')
     ).first()
 
     if not otp_record:
-        return {'success': False, 'message': 'No pending verification request found. Please request a new code.'}
+        return {'success': False, 'message': _('No pending verification request found. Please request a new code.')}
 
     # Expiry Check
     if otp_record.is_expired():
         otp_record.delete()
-        return {'success': False, 'message': 'Verification code has expired. Please request a new one.'}
+        return {'success': False, 'message': _('Verification code has expired. Please request a new one.')}
 
-    # Brute-force Prevention
+    # Brute-force Prevention (max 5 attempts)
     if otp_record.attempts >= 5:
         otp_record.delete()
-        return {'success': False, 'message': 'Too many incorrect attempts. Please request a new verification code.'}
+        return {'success': False, 'message': _('Too many incorrect attempts. Please request a new verification code.')}
 
-    if otp_record.otp_code != clean_code:
+    if not secrets.compare_digest(str(otp_record.otp_code), clean_code):
         otp_record.attempts += 1
-        otp_record.save()
+        if otp_record.attempts >= 5:
+            otp_record.delete()
+            return {'success': False, 'message': _('Too many incorrect attempts. Please request a new verification code.')}
+        otp_record.save(update_fields=['attempts'])
         remaining = 5 - otp_record.attempts
         return {
             'success': False,
-            'message': f"Incorrect verification code. {remaining} attempt(s) remaining."
+            'message': _("Incorrect verification code. %(rem)s attempt(s) remaining.") % {'rem': remaining}
         }
 
     # Verification successful: mark record
@@ -158,5 +165,5 @@ def verify_otp_code(identifier: str, code: str, purpose: str = 'signup_citizen')
 
     return {
         'success': True,
-        'message': 'Identity successfully verified!'
+        'message': _('Identity successfully verified!')
     }

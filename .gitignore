@@ -28,5 +28,9 @@ venv.bak/
 Thumbs.db
 desktop.ini
 
-# Logs & SQLite
+# Logs, SQLite, Collected Static & Uploaded Media
 *.log
+db.sqlite3
+db.sqlite3-journal
+media/
+staticfiles/

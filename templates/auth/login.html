@@ -1,136 +1,130 @@
 {% extends 'base.html' %}
-{% load static %}
+{% load static i18n %}
 
-{% block title %}Sign In — Fix My City Bangladesh{% endblock %}
+{% block title %}{% trans "Sign In — Fix My City Faridpur" %}{% endblock %}
 
 {% block content %}
 <div class="max-w-xl mx-auto w-full py-4 sm:py-8">
 
-    <!-- Card Container -->
     <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 sm:p-9 shadow-xl relative overflow-hidden transition-colors">
         
-        <!-- Top Accent Glow -->
         <div class="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-blue-600 via-emerald-500 to-purple-600"></div>
 
         <!-- Header -->
         <div class="text-center mb-7">
             <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-bold bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800 mb-3">
-                <span>🛡️ Verified Civic Portal</span>
+                <span>🛡️ {% trans "Verified Civic Portal" %}</span>
                 <span class="text-slate-400">•</span>
-                <span>Dhaka City Corporation</span>
+                <span>{% trans "Faridpur Pourashava" %}</span>
             </div>
-            <h1 class="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white tracking-tight">Access Your Account</h1>
+            <h1 class="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white tracking-tight">{% trans "Access Your Account" %}</h1>
             <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1.5">
-                Sign in with your verified Gmail, Phone Number, or Official Municipal ID.
+                {% trans "Sign in with your verified Email, Phone Number, or Official Municipal ID." %}
             </p>
         </div>
 
         <!-- Persona Switcher Tabs -->
         <div class="grid grid-cols-2 gap-2 p-1.5 bg-slate-100 dark:bg-slate-800/80 rounded-2xl mb-6 border border-slate-200/80 dark:border-slate-700">
             <button type="button" onclick="switchLoginRole('CITIZEN')" id="tab-citizen" class="py-2.5 px-3 rounded-xl text-xs font-bold transition flex items-center justify-center gap-2 cursor-pointer shadow-sm bg-white dark:bg-slate-900 text-blue-600 dark:text-blue-400">
-                <span class="text-base">👤</span>
-                <span>Citizen Reporter</span>
+                <span class="text-base" aria-hidden="true">👤</span>
+                <span>{% trans "Citizen Reporter" %}</span>
             </button>
-            <button type="button" onclick="switchLoginRole('OFFICIAL')" id="tab-official" class="py-2.5 px-3 rounded-xl text-xs font-bold transition flex items-center justify-center gap-2 cursor-pointer text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white">
-                <span class="text-base">🛡️</span>
-                <span>Municipal Authority</span>
+            <button type="button" onclick="switchLoginRole('OFFICIAL')" id="tab-official" class="py-2.5 px-3 rounded-xl text-xs font-bold transition flex items-center justify-center gap-2 cursor-pointer text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white">
+                <span class="text-base" aria-hidden="true">🛡️</span>
+                <span>{% trans "Municipal Authority" %}</span>
             </button>
         </div>
 
-        <!-- Auth Method Selector (Password vs Instant OTP) -->
+        <!-- Auth Method Selector -->
         <div class="flex items-center justify-between mb-5 px-1">
-            <span class="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Authentication Mode</span>
+            <span class="text-xs font-bold text-slate-600 dark:text-slate-400 uppercase tracking-wider">{% trans "Authentication Mode" %}</span>
             <div class="flex items-center gap-1.5 bg-slate-100 dark:bg-slate-800 p-1 rounded-xl text-xs">
                 <button type="button" onclick="setAuthMethod('password')" id="btn-mode-password" class="px-2.5 py-1 rounded-lg font-bold transition bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-xs cursor-pointer">
-                    🔑 Password
+                    🔑 {% trans "Password" %}
                 </button>
-                <button type="button" onclick="setAuthMethod('otp')" id="btn-mode-otp" class="px-2.5 py-1 rounded-lg font-bold transition text-slate-500 dark:text-slate-400 hover:text-slate-800 cursor-pointer flex items-center gap-1">
-                    <span>⚡ OTP Login</span>
-                    <span class="px-1.5 py-0.2 rounded-full text-[9px] bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300 font-extrabold">Fast</span>
+                <button type="button" onclick="setAuthMethod('otp')" id="btn-mode-otp" class="px-2.5 py-1 rounded-lg font-bold transition text-slate-600 dark:text-slate-400 hover:text-slate-800 cursor-pointer flex items-center gap-1">
+                    <span>⚡ {% trans "OTP Login" %}</span>
                 </button>
             </div>
         </div>
 
         <!-- Login Form -->
-        <form method="POST" action="{% url 'login' %}" class="space-y-4" id="login-form">
+        <form method="POST" action="{% url 'login' %}" class="space-y-4" id="login-form"
+              data-lbl-citizen="{% trans 'Email Address or Bangladeshi Phone Number' %}"
+              data-lbl-official="{% trans 'Official Government Email or Employee ID' %}"
+              data-btn-signin="{% trans 'Sign In' %}"
+              data-btn-otp="{% trans 'Send Verification OTP' %}">
             {% csrf_token %}
             <input type="hidden" name="role" id="input-role" value="{{ active_role|default:'CITIZEN' }}">
             <input type="hidden" name="auth_type" id="input-auth-type" value="{{ auth_type|default:'password' }}">
 
-            <!-- Identifier Field (Email / Phone / Username) -->
             <div>
-                <label id="label-identifier" class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
-                    Gmail Address or Bangladeshi Phone Number
+                <label id="label-identifier" for="login-identifier" class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
+                    {% trans "Email Address or Bangladeshi Phone Number" %}
                 </label>
                 <div class="relative">
-                    <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+                    <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400" aria-hidden="true">
                         <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-4 8"/></svg>
                     </span>
                     <input type="text" name="identifier" id="login-identifier" required
-                           placeholder="e.g. arif@gmail.com or 017XXXXXXXX"
+                           placeholder="e.g. arif@gmail.com / 017XXXXXXXX"
                            class="w-full pl-10 pr-4 py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm font-semibold text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:border-blue-500 transition">
                 </div>
             </div>
 
-            <!-- Password Field (Hidden in OTP mode) -->
             <div id="password-group">
                 <div class="flex items-center justify-between mb-1.5">
-                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300">Password</label>
-                    <a href="javascript:void(0)" onclick="setAuthMethod('otp')" class="text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline">
-                        Forgot password? Use OTP
-                    </a>
+                    <label for="login-password" class="block text-xs font-bold text-slate-700 dark:text-slate-300">{% trans "Password" %}</label>
+                    <button type="button" onclick="setAuthMethod('otp')" class="text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline cursor-pointer">
+                        {% trans "Forgot password? Use OTP" %}
+                    </button>
                 </div>
                 <div class="relative">
-                    <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+                    <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400" aria-hidden="true">
                         <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
                     </span>
                     <input type="password" name="password" id="login-password"
                            placeholder="••••••••••••"
                            class="w-full pl-10 pr-10 py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm font-semibold text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:border-blue-500 transition">
-                    <button type="button" onclick="togglePasswordVisibility('login-password')" class="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-400 hover:text-slate-600 cursor-pointer">
+                    <button type="button" onclick="togglePasswordVisibility('login-password')" aria-label="{% trans 'Toggle password visibility' %}" class="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-500 hover:text-slate-700 cursor-pointer">
                         👁️
                     </button>
                 </div>
             </div>
 
-            <!-- OTP Notice Callout (shown in OTP mode) -->
             <div id="otp-callout" class="hidden p-3 bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-900/60 rounded-xl text-xs text-blue-800 dark:text-blue-300 flex items-start gap-2.5">
-                <span class="text-base">📩</span>
+                <span class="text-base" aria-hidden="true">📩</span>
                 <div>
-                    <span class="font-bold">Instant OTP Login:</span> We will send a secure 6-digit verification code to your registered Gmail address or mobile phone. No password required!
+                    <span class="font-bold">{% trans "Instant OTP Login:" %}</span> {% trans "We will send a secure 6-digit verification code to your registered email or mobile phone. No password required!" %}
                 </div>
             </div>
 
-            <!-- Submit Button -->
             <button type="submit" id="btn-submit-login" class="w-full py-3.5 px-4 bg-blue-600 hover:bg-blue-700 text-white font-extrabold text-sm rounded-xl transition shadow-md shadow-blue-500/20 cursor-pointer flex items-center justify-center gap-2">
-                <span id="btn-submit-text">Sign In</span>
-                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+                <span id="btn-submit-text">{% trans "Sign In" %}</span>
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
             </button>
         </form>
 
-        <!-- Official Access Note -->
         <div id="official-notice" class="hidden mt-4 p-3 bg-purple-50 dark:bg-purple-950/40 border border-purple-200 dark:border-purple-800 rounded-xl text-xs text-purple-800 dark:text-purple-300">
-            <span class="font-bold">Municipal Portal Note:</span> This console is restricted to verified Ward Councillors, DNCC/DSCC Executive Engineers, and WASA Zonal Inspectors.
+            <span class="font-bold">{% trans "Municipal Portal Note:" %}</span> {% trans "This console is restricted to verified Ward Councillors, Municipal Engineers, and Zonal Inspectors." %}
         </div>
 
-        <!-- Divider -->
         <div class="relative my-6">
             <div class="absolute inset-0 flex items-center"><div class="w-full border-t border-slate-200 dark:border-slate-800"></div></div>
-            <div class="relative flex justify-center text-xs"><span class="px-3 bg-white dark:bg-slate-900 text-slate-400 uppercase font-bold tracking-wider">Don't have an account?</span></div>
+            <div class="relative flex justify-center text-xs"><span class="px-3 bg-white dark:bg-slate-900 text-slate-500 uppercase font-bold tracking-wider">{% trans "Don't have an account?" %}</span></div>
         </div>
 
-        <!-- Registration Link -->
         <div class="text-center" id="register-links-container">
             <div id="citizen-reg-link">
                 <a href="{% url 'register_citizen' %}" class="inline-flex items-center gap-2 py-2.5 px-4 rounded-xl border border-blue-600 text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-950/40 text-xs font-extrabold transition">
-                    <span>Create a Verified Citizen Account (1-Man-1-Account)</span>
-                    <span>→</span>
+                    <span>{% trans "Create Citizen Account" %}</span>
+                    <span aria-hidden="true">→</span>
                 </a>
             </div>
             <div id="official-reg-link" class="hidden">
                 <a href="{% url 'register_official' %}" class="inline-flex items-center gap-2 py-2.5 px-4 rounded-xl border border-purple-600 text-purple-600 dark:text-purple-400 hover:bg-purple-50 dark:hover:bg-purple-950/40 text-xs font-extrabold transition">
-                    <span>Apply for Municipal Official Clearance</span>
-                    <span>→</span>
+                    <span>{% trans "Apply for Municipal Official Clearance" %}</span>
+                    <span aria-hidden="true">→</span>
                 </a>
             </div>
         </div>
@@ -140,11 +134,11 @@
 
 <script>
 function switchLoginRole(role) {
+    const form = document.getElementById('login-form');
     const inputRole = document.getElementById('input-role');
     const tabCitizen = document.getElementById('tab-citizen');
     const tabOfficial = document.getElementById('tab-official');
     const labelId = document.getElementById('label-identifier');
-    const inputId = document.getElementById('login-identifier');
     const officialNotice = document.getElementById('official-notice');
     const citizenReg = document.getElementById('citizen-reg-link');
     const officialReg = document.getElementById('official-reg-link');
@@ -154,9 +148,8 @@ function switchLoginRole(role) {
 
     if (role === 'OFFICIAL') {
         tabOfficial.className = "py-2.5 px-3 rounded-xl text-xs font-bold transition flex items-center justify-center gap-2 cursor-pointer shadow-sm bg-white dark:bg-slate-900 text-purple-600 dark:text-purple-400";
-        tabCitizen.className = "py-2.5 px-3 rounded-xl text-xs font-bold transition flex items-center justify-center gap-2 cursor-pointer text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white";
-        labelId.innerText = "Official Government Email or Employee ID";
-        inputId.placeholder = "e.g. officer@dncc.gov.bd or DNCC-ENG-049";
+        tabCitizen.className = "py-2.5 px-3 rounded-xl text-xs font-bold transition flex items-center justify-center gap-2 cursor-pointer text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white";
+        labelId.innerText = form.dataset.lblOfficial;
         officialNotice.classList.remove('hidden');
         citizenReg.classList.add('hidden');
         officialReg.classList.remove('hidden');
@@ -164,9 +157,8 @@ function switchLoginRole(role) {
         btnSubmit.classList.add('bg-purple-600', 'hover:bg-purple-700', 'shadow-purple-500/20');
     } else {
         tabCitizen.className = "py-2.5 px-3 rounded-xl text-xs font-bold transition flex items-center justify-center gap-2 cursor-pointer shadow-sm bg-white dark:bg-slate-900 text-blue-600 dark:text-blue-400";
-        tabOfficial.className = "py-2.5 px-3 rounded-xl text-xs font-bold transition flex items-center justify-center gap-2 cursor-pointer text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white";
-        labelId.innerText = "Gmail Address or Bangladeshi Phone Number";
-        inputId.placeholder = "e.g. arif@gmail.com or 017XXXXXXXX";
+        tabOfficial.className = "py-2.5 px-3 rounded-xl text-xs font-bold transition flex items-center justify-center gap-2 cursor-pointer text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white";
+        labelId.innerText = form.dataset.lblCitizen;
         officialNotice.classList.add('hidden');
         citizenReg.classList.remove('hidden');
         officialReg.classList.add('hidden');
@@ -176,6 +168,7 @@ function switchLoginRole(role) {
 }
 
 function setAuthMethod(method) {
+    const form = document.getElementById('login-form');
     const inputAuth = document.getElementById('input-auth-type');
     const pwdGroup = document.getElementById('password-group');
     const otpCallout = document.getElementById('otp-callout');
@@ -191,15 +184,15 @@ function setAuthMethod(method) {
         pwdInput.removeAttribute('required');
         otpCallout.classList.remove('hidden');
         btnOtp.className = "px-2.5 py-1 rounded-lg font-bold transition bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-xs cursor-pointer flex items-center gap-1";
-        btnPwd.className = "px-2.5 py-1 rounded-lg font-bold transition text-slate-500 dark:text-slate-400 hover:text-slate-800 cursor-pointer";
-        btnSubmitText.innerText = "Send Verification OTP";
+        btnPwd.className = "px-2.5 py-1 rounded-lg font-bold transition text-slate-600 dark:text-slate-400 hover:text-slate-800 cursor-pointer";
+        btnSubmitText.innerText = form.dataset.btnOtp;
     } else {
         pwdGroup.classList.remove('hidden');
         pwdInput.setAttribute('required', 'required');
         otpCallout.classList.add('hidden');
         btnPwd.className = "px-2.5 py-1 rounded-lg font-bold transition bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-xs cursor-pointer";
-        btnOtp.className = "px-2.5 py-1 rounded-lg font-bold transition text-slate-500 dark:text-slate-400 hover:text-slate-800 cursor-pointer flex items-center gap-1";
-        btnSubmitText.innerText = "Sign In";
+        btnOtp.className = "px-2.5 py-1 rounded-lg font-bold transition text-slate-600 dark:text-slate-400 hover:text-slate-800 cursor-pointer flex items-center gap-1";
+        btnSubmitText.innerText = form.dataset.btnSignin;
     }
 }
 
@@ -210,8 +203,7 @@ function togglePasswordVisibility(inputId) {
 
 document.addEventListener('DOMContentLoaded', function() {
     const params = new URLSearchParams(window.location.search);
-    const roleParam = params.get('role');
-    if (roleParam === 'official') {
+    if (params.get('role') === 'official') {
         switchLoginRole('OFFICIAL');
     }
 });

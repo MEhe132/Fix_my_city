@@ -1,19 +1,25 @@
 {
-  "name": "Fix My City",
+  "name": "Fix My City — Faridpur",
   "short_name": "FixMyCity",
+  "description": "Report civic infrastructure issues across Faridpur Zilla, even offline.",
+  "lang": "bn",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "theme_color": "#0f766e",
+  "background_color": "#edf2f7",
   "icons": [
     {
       "src": "/static/img/android-chrome-192x192.png",
       "sizes": "192x192",
-      "type": "image/png"
+      "type": "image/png",
+      "purpose": "any maskable"
     },
     {
       "src": "/static/img/android-chrome-512x512.png",
       "sizes": "512x512",
-      "type": "image/png"
+      "type": "image/png",
+      "purpose": "any maskable"
     }
-  ],
-  "theme_color": "#fe5a13",
-  "background_color": "#ffffff",
-  "display": "standalone"
+  ]
 }

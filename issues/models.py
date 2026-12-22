@@ -178,6 +178,7 @@ class OTPRecord(models.Model):
         ('signup_official', 'Govt Official Registration'),
         ('login', 'Passwordless Sign In'),
         ('reset_password', 'Password Reset'),
+        ('quick_report', 'Phone OTP Quick Report'),
     ]
 
     identifier = models.CharField(max_length=150, help_text="Email or Phone Number")
@@ -268,6 +269,7 @@ class Issue(models.Model):
 
     # Citizen engagement & civic thresholds
     upvotes_count = models.IntegerField(default=1)
+    reporter_credit_awarded = models.PositiveIntegerField(default=0, help_text="Upvote credit points awarded to reporter for this issue")
     status = models.CharField(max_length=50, choices=STATUS_CHOICES, default='Pending Verification')
     threshold_notified = models.BooleanField(default=False)
     
@@ -301,10 +303,18 @@ class Upvote(models.Model):
     issue = models.ForeignKey(Issue, on_delete=models.CASCADE, related_name='upvotes')
     user = models.ForeignKey(CustomUser, on_delete=models.SET_NULL, null=True, blank=True, related_name='user_upvotes')
     session_key = models.CharField(max_length=255)
+    ip_address = models.GenericIPAddressField(null=True, blank=True, db_index=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
         unique_together = ('issue', 'session_key')
+        constraints = [
+            models.UniqueConstraint(
+                fields=['issue', 'user'],
+                condition=models.Q(user__isnull=False),
+                name='unique_issue_user_upvote',
+            ),
+        ]
 
     def __str__(self):
         return f"Upvote for {self.issue.title}"

@@ -12,6 +12,14 @@
 }
 
 @font-face {
+    font-family: 'Noto Sans Bengali';
+    src: url('../fonts/noto-sans-bengali-var.woff2') format('woff2');
+    font-weight: 400 800;
+    font-style: normal;
+    font-display: swap;
+}
+
+@font-face {
     font-family: 'JetBrains Mono';
     src: url('../fonts/jetbrains-mono-var.woff2') format('woff2');
     font-weight: 400 800;
@@ -30,10 +38,9 @@ html {
 }
 
 body {
-    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    font-family: 'Plus Jakarta Sans', 'Noto Sans Bengali', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
     background-color: #e9eff6 !important;
     background-image: linear-gradient(180deg, #edf2f7 0%, #e4ebf3 100%);
-    background-attachment: fixed;
     overflow-x: clip;
 }
 
@@ -819,15 +826,17 @@ body.compact-mode article p {
     gap: 6px;
 }
 .hero-dot {
-    width: 8px;
-    height: 8px;
+    width: 24px;
+    height: 24px;
+    padding: 8px;
+    background-clip: content-box;
     border-radius: 999px;
     border: none;
-    background: rgba(255, 255, 255, 0.4);
+    background-color: rgba(255, 255, 255, 0.55);
     cursor: pointer;
-    transition: width 0.3s ease, background 0.3s ease;
+    transition: width 0.3s ease, background-color 0.3s ease;
 }
-.hero-dot.is-active { width: 26px; background: #f59e0b; }
+.hero-dot.is-active { width: 40px; background-color: #fbbf24; }
 
 @media (max-width: 640px) {
     .hero-carousel { height: 450px; }
@@ -893,11 +902,11 @@ body.compact-mode article p {
     left: 8px;
     padding: 0.18rem 0.5rem;
     border-radius: 4px;
-    font-size: 0.65rem;
+    font-size: 0.68rem;
     font-weight: 800;
     color: #fff;
-    background: linear-gradient(135deg, #f59e0b, #ea580c);
-    box-shadow: 0 3px 8px rgba(234, 88, 12, 0.45);
+    background: #c2410c;
+    box-shadow: 0 3px 8px rgba(154, 52, 18, 0.45);
 }
 
 .category-body { padding: 0.65rem 0.75rem 0.7rem; }

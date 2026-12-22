@@ -13,6 +13,7 @@ import math
 import logging
 from PIL import Image, ImageStat
 from PIL.ExifTags import TAGS, GPSTAGS
+from django.utils.translation import gettext as _
 
 logger = logging.getLogger(__name__)
 
@@ -211,7 +212,7 @@ def verify_civic_image(image_file):
             'exif_timestamp': '',
             'lat': None,
             'lng': None,
-            'alert_message': 'No image file uploaded.'
+            'alert_message': _('No image file uploaded.')
         }
 
     exif, img = extract_exif_metadata(image_file)
@@ -229,7 +230,7 @@ def verify_civic_image(image_file):
             'exif_timestamp': '',
             'lat': None,
             'lng': None,
-            'alert_message': f'⚠️ Image detected as AI-generated or digital art ({marker_found}). Please upload a genuine on-site photograph.'
+            'alert_message': _('⚠️ Image detected as AI-generated or digital art. Please upload a genuine on-site photograph.')
         }
 
     # 2. Check for authentic camera hardware metadata (Combine method Fast-Path)
@@ -251,7 +252,7 @@ def verify_civic_image(image_file):
                     'exif_timestamp': date_time,
                     'lat': lat,
                     'lng': lng,
-                    'alert_message': '⚠️ Image detected as AI-generated or digital art. Please upload a genuine on-site photograph.'
+                    'alert_message': _('⚠️ Image detected as AI-generated or digital art. Please upload a genuine on-site photograph.')
                 }
 
         # Authentic phone camera hardware match

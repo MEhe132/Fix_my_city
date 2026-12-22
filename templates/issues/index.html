@@ -1,113 +1,115 @@
 {% extends 'base.html' %}
-{% load static %}
+{% load static i18n %}
 
 {% block content %}
+<h1 class="sr-only">{% trans "Fix My City — Faridpur Zilla Civic Infrastructure Issue Tracker" %}</h1>
+
 <!-- =========================================================================
-     HERO: Top Contributors Peek Carousel (auto-slides, center focus, side peeks)
+     HERO: Top Contributors Peek Carousel
      ========================================================================= -->
-<section aria-label="Top Contributors" class="hero-carousel" id="hero-carousel">
+<section aria-label="{% trans 'Top Contributors' %}" class="hero-carousel" id="hero-carousel">
     <div class="hero-track" id="hero-track">
         {% for p in top_contributors %}
         <article class="hero-slide {% if p.role == 'OFFICIAL' %}hero-official{% else %}hero-citizen{% endif %}" data-index="{{ forloop.counter0 }}">
-            <img class="hero-bg" src="{% static 'img/hero_bg.jpg' %}" alt="" aria-hidden="true" onerror="this.style.display='none'">
+            <img class="hero-bg" src="{% static 'img/hero_bg.jpg' %}" alt="" width="1280" height="720" {% if forloop.first %}fetchpriority="high"{% else %}loading="lazy"{% endif %} decoding="async" onerror="this.style.display='none'">
             <div class="hero-overlay"></div>
             <div class="hero-content">
                 <div class="hero-text">
                     <span class="hero-badge">
-                        {% if forloop.first %}👑 #1 Top Contributor{% else %}★ Top Contributor #{{ forloop.counter }}{% endif %}
+                        {% if forloop.first %}👑 {% trans "#1 Top Contributor" %}{% else %}★ {% trans "Top Contributor" %} #{{ forloop.counter }}{% endif %}
                     </span>
                     <h2 class="hero-name">{{ p.name }}</h2>
                     <p class="hero-role">{{ p.designation }} • {{ p.ward }}</p>
                     <div class="hero-stats">
-                        <div class="hero-stat"><span class="hero-stat-val">{{ p.credit_score }}</span><span class="hero-stat-lbl">Credit Score</span></div>
+                        <div class="hero-stat"><span class="hero-stat-val">{{ p.credit_score }}</span><span class="hero-stat-lbl">{% trans "Credit Score" %}</span></div>
                         <div class="hero-stat"><span class="hero-stat-val">{{ p.count }}</span><span class="hero-stat-lbl">{{ p.stat_label }}</span></div>
-                        <div class="hero-stat"><span class="hero-stat-val">{{ p.upvotes }}</span><span class="hero-stat-lbl">Upvotes Earned</span></div>
+                        <div class="hero-stat"><span class="hero-stat-val">{{ p.upvotes }}</span><span class="hero-stat-lbl">{% trans "Upvotes Earned" %}</span></div>
                     </div>
                     {% if p.prize %}<p class="hero-prize">🏆 {{ p.prize }}</p>{% endif %}
                 </div>
                 <div class="hero-photo-wrap">
                     <div class="hero-ring"></div>
-                    <img class="hero-photo" src="{{ p.avatar_url }}" alt="{{ p.name }}" width="220" height="220">
-                    <span class="hero-role-tag">{% if p.role == 'OFFICIAL' %}🛡️ OFFICIAL{% else %}👤 CITIZEN{% endif %}</span>
+                    <img class="hero-photo" src="{{ p.avatar_url }}" alt="{{ p.name }}" width="220" height="220" {% if not forloop.first %}loading="lazy"{% endif %} decoding="async">
+                    <span class="hero-role-tag">{% if p.role == 'OFFICIAL' %}🛡️ {% trans "OFFICIAL" %}{% else %}👤 {% trans "CITIZEN" %}{% endif %}</span>
                 </div>
             </div>
         </article>
         {% endfor %}
     </div>
 
-    <button type="button" class="hero-nav hero-prev" onclick="heroPrev()" aria-label="Previous">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m15 18-6-6 6-6"/></svg>
+    <button type="button" class="hero-nav hero-prev" onclick="heroPrev()" aria-label="{% trans 'Previous contributor' %}">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
     </button>
-    <button type="button" class="hero-nav hero-next" onclick="heroNext()" aria-label="Next">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m9 18 6-6-6-6"/></svg>
+    <button type="button" class="hero-nav hero-next" onclick="heroNext()" aria-label="{% trans 'Next contributor' %}">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
     </button>
 
     <div class="hero-dots" id="hero-dots">
-        {% for p in top_contributors %}<button type="button" class="hero-dot" onclick="heroGo({{ forloop.counter0 }})" aria-label="Slide {{ forloop.counter }}"></button>{% endfor %}
+        {% for p in top_contributors %}<button type="button" class="hero-dot" onclick="heroGo({{ forloop.counter0 }})" aria-label="{% trans 'Slide' %} {{ forloop.counter }}"></button>{% endfor %}
     </div>
 </section>
 
 <!-- =========================================================================
      2-COLUMN ACTION BAR: Post Problem (35+ Credit) | Problem Near Me
      ========================================================================= -->
-<section aria-label="Quick Actions" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-    <button type="button" onclick="openReportModal()" class="pro-btn w-full py-3.5 px-5 bg-teal-600 hover:bg-teal-700 border border-teal-700 text-white text-sm font-extrabold">
-        <span data-i18n="btn_post_problem">+ Post Problem (35+ Credit)</span>
+<section aria-label="{% trans 'Quick Actions' %}" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+    <button type="button" onclick="openReportModal()" class="pro-btn w-full py-3.5 px-5 bg-teal-700 hover:bg-teal-800 border border-teal-800 text-white text-sm font-extrabold">
+        <span>+ {% trans "Post Problem (35+ Credit)" %}</span>
     </button>
     <button type="button" onclick="openNearMeModal()" class="pro-btn w-full py-3.5 px-5 bg-white hover:bg-slate-50 border border-slate-300 text-slate-900 text-sm font-extrabold">
-        <span data-i18n="btn_near_me">📍 Problem Near Me</span>
+        <span>📍 {% trans "Problem Near Me" %}</span>
     </button>
 </section>
 
 <!-- Problem Near Me Modal -->
-<div id="near-me-modal" class="modal-overlay fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5 z-50 hidden">
+<div id="near-me-modal" class="modal-overlay fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5 z-50 hidden" role="dialog" aria-modal="true" aria-labelledby="near-me-heading">
     <div class="bg-white border border-slate-200 rounded-md w-full max-w-4xl max-h-[92vh] flex flex-col shadow-2xl overflow-hidden">
         <div class="p-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
-            <h3 class="text-base font-extrabold text-slate-900">Problems Near Me — Faridpur Zilla</h3>
-            <button type="button" onclick="closeNearMeModal()" class="pro-btn w-8 h-8 bg-slate-200 hover:bg-rose-500 text-slate-700 hover:text-white text-lg">&times;</button>
+            <h2 id="near-me-heading" class="text-base font-extrabold text-slate-900">{% trans "Problems Near Me — Faridpur Zilla" %}</h2>
+            <button type="button" onclick="closeNearMeModal()" class="pro-btn w-8 h-8 bg-slate-200 hover:bg-rose-600 text-slate-700 hover:text-white text-lg" aria-label="{% trans 'Close nearby map' %}">&times;</button>
         </div>
         <div class="grid grid-cols-1 md:grid-cols-12 flex-1 min-h-0 overflow-hidden">
             <div class="md:col-span-7 bg-slate-100 min-h-[320px] md:min-h-[440px]">
                 <div id="near-me-map" class="w-full h-full" style="min-height: 360px;"></div>
             </div>
             <div id="near-me-list" class="md:col-span-5 p-3 overflow-y-auto max-h-[440px] space-y-2.5 bg-white border-t md:border-t-0 md:border-l border-slate-200">
-                <p class="text-xs text-slate-500 text-center py-8">Loading nearby issues...</p>
+                <p class="text-xs text-slate-600 text-center py-8">{% trans "Loading nearby issues..." %}</p>
             </div>
         </div>
         <div class="p-3 border-t border-slate-200 bg-slate-50 flex items-center justify-start gap-2">
             <div class="flex items-center gap-1 bg-slate-200/80 p-1 rounded-sm text-[11px] font-bold">
-                <button type="button" id="near-me-btn-streets" onclick="switchNearMeLayer('streets')" class="px-2.5 py-1 rounded-sm bg-white text-teal-700 shadow-sm cursor-pointer">🏙️ Streets</button>
-                <button type="button" id="near-me-btn-satellite" onclick="switchNearMeLayer('satellite')" class="px-2.5 py-1 rounded-sm text-slate-700 hover:bg-white/80 cursor-pointer">🛰️ Satellite</button>
+                <button type="button" id="near-me-btn-streets" onclick="switchNearMeLayer('streets')" class="px-2.5 py-1 rounded-sm bg-white text-teal-800 shadow-sm cursor-pointer">🏙️ {% trans "Streets" %}</button>
+                <button type="button" id="near-me-btn-satellite" onclick="switchNearMeLayer('satellite')" class="px-2.5 py-1 rounded-sm text-slate-700 hover:bg-white/80 cursor-pointer">🛰️ {% trans "Satellite" %}</button>
             </div>
-            <button type="button" onclick="openNearMeModal()" class="pro-btn px-3 py-1.5 bg-white border border-slate-300 text-teal-700 hover:bg-teal-50 text-xs">
-                🎯 Locate Me
+            <button type="button" onclick="openNearMeModal()" class="pro-btn px-3 py-1.5 bg-white border border-slate-300 text-teal-800 hover:bg-teal-50 text-xs">
+                🎯 {% trans "Locate Me" %}
             </button>
         </div>
     </div>
 </div>
 
 <!-- =========================================================================
-     CATEGORY CARDS: Road, Bridge, Streetlight ... (image cards, filter feed)
+     CATEGORY CARDS: Road, Bridge, Streetlight ...
      ========================================================================= -->
-<section aria-label="Issue Categories" class="space-y-3">
+<section aria-label="{% trans 'Issue Categories' %}" class="space-y-3">
     <div class="flex items-end justify-between gap-3">
         <div>
-            <h2 class="text-lg sm:text-xl font-extrabold text-slate-900 tracking-tight" data-i18n="cat_heading">Category :</h2>
+            <h2 class="text-lg sm:text-xl font-extrabold text-slate-900 tracking-tight">{% trans "Category" %} :</h2>
         </div>
     </div>
     <div class="category-grid">
         {% for c in category_cards %}
         <a href="{% url 'category_issues' c.key %}" class="category-card {% if selected_category == c.key %}is-active{% endif %}">
             <div class="category-img-wrap">
-                <img src="{% static c.image %}" alt="{{ c.title }}" loading="lazy" width="400" height="400" onerror="this.style.opacity='0'">
-                {% if c.open %}<span class="category-badge">🔥 {{ c.open }} Open</span>{% endif %}
+                <img src="{% static c.image %}" alt="{{ c.title }}" loading="lazy" decoding="async" width="400" height="400" onerror="this.style.opacity='0'">
+                {% if c.open %}<span class="category-badge">🔥 {{ c.open }} {% trans "Open" %}</span>{% endif %}
             </div>
             <div class="category-body">
                 <h3 class="category-title">{{ c.title }}</h3>
                 <p class="category-sub">{{ c.subtitle }}</p>
                 <div class="category-meta">
-                    <span><b>{{ c.total }}</b> reports</span>
-                    <span class="category-arrow">→</span>
+                    <span><b>{{ c.total }}</b> {% trans "reports" %}</span>
+                    <span class="category-arrow" aria-hidden="true">→</span>
                 </div>
             </div>
         </a>
@@ -116,52 +118,52 @@
 </section>
 
 <!-- =========================================================================
-     Full-Width Municipal Infrastructure KPIs + Pie Chart
+     Full-Width Faridpur Repair Progress + Interactive SVG Pie Chart
      ========================================================================= -->
-<section class="bg-white border border-slate-200 rounded-2xl px-5 py-6 sm:px-7 sm:py-8 shadow-xs min-h-[270px] flex flex-col justify-center">
-    <h3 class="text-base sm:text-lg font-extrabold text-slate-900 uppercase tracking-wider text-center mb-4" data-i18n="kpi_infra_title">
-        Faridpur Repair Progress
-    </h3>
+<section aria-label="{% trans 'Faridpur Repair Progress' %}" class="bg-white border border-slate-200 rounded-2xl px-5 py-6 sm:px-7 sm:py-8 shadow-xs min-h-[270px] flex flex-col justify-center">
+    <h2 class="text-base sm:text-lg font-extrabold text-slate-900 uppercase tracking-wider text-center mb-4">
+        {% trans "Faridpur Repair Progress" %}
+    </h2>
     <div class="grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
         <!-- Left: 2-Row KPI Info -->
         <div class="md:col-span-7 space-y-3">
             <!-- Row 1: Pending, Resolved -->
             <div class="grid grid-cols-2 gap-3 text-xs">
                 <div class="p-4 rounded-xl border-2 flex flex-col justify-center" style="background-color: #f1f5f9; border-color: #64748b;">
-                    <span class="text-[11px] font-bold flex items-center gap-1.5" style="color: #475569;">
+                    <span class="text-[11px] font-bold flex items-center gap-1.5" style="color: #334155;">
                         <span class="w-3 h-3 rounded-sm inline-block" style="background-color: #64748b;"></span>
-                        <span data-i18n="kpi_pending">Pending</span>
+                        <span>{% trans "Pending" %}</span>
                     </span>
-                    <span class="text-2xl font-extrabold mt-1 font-mono-code" style="color: #334155;">{{ stats.pending }}</span>
+                    <span class="text-2xl font-extrabold mt-1 font-mono-code" style="color: #1e293b;">{{ stats.pending }}</span>
                 </div>
                 <div class="p-4 rounded-xl border-2 flex flex-col justify-center" style="background-color: #ecfdf5; border-color: #10b981;">
-                    <span class="text-[11px] font-bold flex items-center gap-1.5" style="color: #047857;">
+                    <span class="text-[11px] font-bold flex items-center gap-1.5" style="color: #065f46;">
                         <span class="w-3 h-3 rounded-sm inline-block" style="background-color: #10b981;"></span>
-                        <span data-i18n="kpi_resolved">Resolved</span>
+                        <span>{% trans "Resolved" %}</span>
                     </span>
-                    <span class="text-2xl font-extrabold mt-1 font-mono-code" style="color: #059669;">{{ stats.resolved }}</span>
+                    <span class="text-2xl font-extrabold mt-1 font-mono-code" style="color: #047857;">{{ stats.resolved }}</span>
                 </div>
             </div>
             <!-- Row 2: In Progress, Resolution Rate, Total -->
             <div class="grid grid-cols-3 gap-3 text-xs">
                 <div class="p-4 rounded-xl border-2 flex flex-col justify-center" style="background-color: #fffbeb; border-color: #f59e0b;">
-                    <span class="text-[11px] font-bold flex items-center gap-1.5" style="color: #b45309;">
+                    <span class="text-[11px] font-bold flex items-center gap-1.5" style="color: #92400e;">
                         <span class="w-3 h-3 rounded-sm inline-block" style="background-color: #f59e0b;"></span>
-                        <span data-i18n="kpi_progress">In Progress</span>
+                        <span>{% trans "In Progress" %}</span>
                     </span>
-                    <span class="text-2xl font-extrabold mt-1 font-mono-code" style="color: #d97706;">{{ stats.in_progress }}</span>
+                    <span class="text-2xl font-extrabold mt-1 font-mono-code" style="color: #b45309;">{{ stats.in_progress }}</span>
                 </div>
                 <div class="p-4 rounded-xl border-2 flex flex-col justify-center" style="background-color: #f0fdfa; border-color: #14b8a6;">
-                    <span class="text-[11px] font-bold flex items-center gap-1.5" style="color: #0f766e;">
+                    <span class="text-[11px] font-bold flex items-center gap-1.5" style="color: #115e59;">
                         <span class="w-3 h-3 rounded-sm inline-block" style="background-color: #14b8a6;"></span>
-                        <span data-i18n="kpi_rate">Resolution Rate</span>
+                        <span>{% trans "Resolution Rate" %}</span>
                     </span>
-                    <span class="text-2xl font-extrabold mt-1 font-mono-code" style="color: #0d9488;">{{ stats.rate }}%</span>
+                    <span class="text-2xl font-extrabold mt-1 font-mono-code" style="color: #0f766e;">{{ stats.rate }}%</span>
                 </div>
                 <div class="p-4 rounded-xl border-2 flex flex-col justify-center" style="background-color: #f8fafc; border-color: #0f172a;">
                     <span class="text-[11px] font-bold flex items-center gap-1.5" style="color: #0f172a;">
                         <span class="w-3 h-3 rounded-sm inline-block" style="background-color: #0f172a;"></span>
-                        <span data-i18n="kpi_total">Total</span>
+                        <span>{% trans "Total" %}</span>
                     </span>
                     <span class="text-2xl font-extrabold mt-1 font-mono-code" style="color: #0f172a;">{{ stats.total }}</span>
                 </div>
@@ -171,6 +173,8 @@
         <!-- Right: Interactive Exploding SVG Pie Chart -->
         <div class="md:col-span-5 flex flex-col items-center justify-center py-1">
             <svg id="kpi-pie-chart"
+                 role="img"
+                 aria-label="{% trans 'Faridpur Repair Progress Pie Chart' %}"
                  viewBox="-145 -145 290 290"
                  class="w-52 h-52 sm:w-60 sm:h-60 overflow-visible select-none"
                  data-resolved="{{ stats.resolved }}"
@@ -185,154 +189,230 @@
 <!-- =========================================================================
      Official Permission Certificate & Authority Authentication Modal
      ========================================================================= -->
-<div id="certificate-modal" class="modal-overlay fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5 z-50 hidden">
-    <div class="bg-white border-2 border-teal-600 rounded-3xl w-full max-w-lg p-6 shadow-2xl relative space-y-4">
+<div id="certificate-modal" class="modal-overlay fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5 z-50 hidden" role="dialog" aria-modal="true" aria-labelledby="cert-modal-title">
+    <div class="bg-white border-2 border-teal-700 rounded-3xl w-full max-w-lg p-6 shadow-2xl relative space-y-4">
         <div class="flex justify-between items-start border-b border-slate-200 pb-3">
             <div class="flex items-center gap-2.5">
-                <div class="w-10 h-10 rounded-xl bg-teal-600 text-white flex items-center justify-center text-lg font-black shadow-xs">
+                <div class="w-10 h-10 rounded-xl bg-teal-700 text-white flex items-center justify-center text-lg font-black shadow-xs" aria-hidden="true">
                     🇧🇩
                 </div>
                 <div>
-                    <div class="text-[10px] font-extrabold uppercase tracking-widest text-teal-700">Pinned Municipal Authorization</div>
-                    <h3 id="cert-modal-title" class="text-base font-black text-slate-900">Official Civic Portal Permission Certificate</h3>
+                    <div class="text-[10px] font-extrabold uppercase tracking-widest text-teal-800">{% trans "Municipal Authorization" %}</div>
+                    <h2 id="cert-modal-title" class="text-base font-black text-slate-900">{% trans "Official Civic Portal Permission Certificate" %}</h2>
                 </div>
             </div>
-            <button onclick="closeCertificateModal()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 hover:text-slate-900 flex items-center justify-center font-bold text-lg cursor-pointer">&times;</button>
+            <button type="button" onclick="closeCertificateModal()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-600 hover:text-slate-900 flex items-center justify-center font-bold text-lg cursor-pointer" aria-label="{% trans 'Close certificate' %}">&times;</button>
         </div>
 
         <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-2.5 text-xs text-slate-700">
             <div class="flex justify-between items-center border-b border-slate-200 pb-2">
-                <span class="font-bold text-slate-500">Certificate Reference:</span>
-                <span class="font-mono-code font-extrabold text-teal-700">CERT-FMC-BD-2026-884</span>
+                <span class="font-bold text-slate-600">{% trans "Certificate Reference:" %}</span>
+                <span class="font-mono-code font-extrabold text-teal-800">CERT-FMC-BD-2026-884</span>
             </div>
             <div class="flex justify-between items-center border-b border-slate-200 pb-2">
-                <span class="font-bold text-slate-500">Statutory Mandate:</span>
-                <span class="font-bold text-slate-900">Local Govt (City Corporation) Act 2009</span>
+                <span class="font-bold text-slate-600">{% trans "Statutory Mandate:" %}</span>
+                <span class="font-bold text-slate-900">{% trans "Local Government Act 2009" %}</span>
             </div>
             <div class="flex justify-between items-center border-b border-slate-200 pb-2">
-                <span class="font-bold text-slate-500">Information Rights:</span>
-                <span class="font-bold text-slate-900">Right to Information (RTI) Act 2009 (Sec. 8)</span>
+                <span class="font-bold text-slate-600">{% trans "Information Rights:" %}</span>
+                <span class="font-bold text-slate-900">{% trans "Right to Information (RTI) Act 2009 (Sec. 8)" %}</span>
             </div>
             <div class="flex justify-between items-center">
-                <span class="font-bold text-slate-500">Jurisdiction Coverage:</span>
-                <span class="font-extrabold text-emerald-700">✓ DNCC & DSCC Municipal Wards</span>
+                <span class="font-bold text-slate-600">{% trans "Jurisdiction Coverage:" %}</span>
+                <span class="font-extrabold text-emerald-800">✓ {% trans "Faridpur Zilla Wards & Upazilas" %}</span>
             </div>
         </div>
 
-        <p id="cert-modal-body" class="text-xs text-slate-600 leading-relaxed">
-            This platform and its automated camera-EXIF verification, 7-day public promotion banner, credit score ledger, and statutory grievance petitions are formally authenticated for civic reporting and municipal work-order triage.
+        <p id="cert-modal-body" class="text-xs text-slate-700 leading-relaxed">
+            {% trans "This platform and its automated camera-EXIF verification, credit score ledger, and statutory grievance petitions are formally authenticated for civic reporting and municipal work-order triage." %}
         </p>
 
-        <div class="flex items-center justify-between pt-2 border-t border-slate-100 text-[11px] text-slate-500">
-            <span class="font-bold text-emerald-700">✓ Digital Seal Authenticated</span>
-            <button type="button" onclick="closeCertificateModal()" class="px-4 py-2 bg-teal-600 hover:bg-teal-700 text-white font-extrabold rounded-xl text-xs cursor-pointer">
-                Close Certificate
+        <div class="flex items-center justify-between pt-2 border-t border-slate-100 text-[11px] text-slate-600">
+            <span class="font-bold text-emerald-800">✓ {% trans "Digital Seal Authenticated" %}</span>
+            <button type="button" onclick="closeCertificateModal()" class="px-4 py-2 bg-teal-700 hover:bg-teal-800 text-white font-extrabold rounded-xl text-xs cursor-pointer">
+                {% trans "Close Certificate" %}
             </button>
         </div>
     </div>
 </div>
 
-
-
-<!-- 1. Report Issue Modal with AI Image & Spam Verification Engine -->
-<div id="report-modal" class="modal-overlay fixed inset-0 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 z-50 hidden">
-    <div class="bg-white border border-slate-200 rounded-3xl w-full max-w-xl max-h-[92vh] overflow-y-auto p-5 sm:p-6 shadow-2xl relative space-y-4">
+<!-- =========================================================================
+     3-STEP MOBILE REPORT FLOW MODAL
+     Step 1: Take Photo (capture="environment" + <400 KB browser compression)
+     Step 2: Pin Location (auto GPS + draggable marker)
+     Step 3: Choose Category + Short Note (+ Phone OTP if guest; everything else optional)
+     ========================================================================= -->
+<div id="report-modal" class="modal-overlay fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 z-50 hidden" role="dialog" aria-modal="true" aria-labelledby="report-modal-heading">
+    <div class="bg-white border border-slate-200 rounded-2xl w-full max-w-lg max-h-[92vh] overflow-y-auto p-5 sm:p-6 shadow-2xl relative space-y-4">
         
         <div class="flex justify-between items-center pb-2 border-b border-slate-100">
             <div>
-                <h2 class="text-base font-extrabold text-slate-900">Submit Civic Infrastructure Defect</h2>
-                <p class="text-[11px] text-slate-500">Earn +35 Citizen Credit Score & Call Local Ward Authority</p>
+                <h2 id="report-modal-heading" class="text-base font-extrabold text-slate-900">{% trans "Report an Issue" %}</h2>
+                <p class="text-[11px] text-slate-600">{% trans "3 quick steps • Works on slow networks & offline" %}</p>
             </div>
-            <button onclick="closeReportModal()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-400 hover:text-red-500 flex items-center justify-center transition cursor-pointer text-lg">&times;</button>
+            <button type="button" onclick="closeReportModal()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-600 hover:text-red-600 flex items-center justify-center transition cursor-pointer text-lg" aria-label="{% trans 'Close report form' %}">&times;</button>
         </div>
 
-        <form id="report-form" action="{% url 'create_issue' %}" method="POST" enctype="multipart/form-data" class="space-y-3.5">
+        <!-- 3-Step Indicator Pills -->
+        <div class="grid grid-cols-3 gap-1.5 text-[11px] font-extrabold text-center" aria-label="{% trans 'Report Steps' %}">
+            <button type="button" id="step-pill-1" onclick="goToReportStep(1)" class="py-2 px-2 rounded-md bg-teal-700 text-white shadow-xs cursor-pointer">
+                1. {% trans "Photo" %}
+            </button>
+            <button type="button" id="step-pill-2" onclick="goToReportStep(2)" class="py-2 px-2 rounded-md bg-slate-100 text-slate-700 cursor-pointer">
+                2. {% trans "Location" %}
+            </button>
+            <button type="button" id="step-pill-3" onclick="goToReportStep(3)" class="py-2 px-2 rounded-md bg-slate-100 text-slate-700 cursor-pointer">
+                3. {% trans "Details" %}
+            </button>
+        </div>
+
+        <form id="report-form" action="{% url 'create_issue' %}" method="POST" enctype="multipart/form-data" class="space-y-4" data-authenticated="{% if user.is_authenticated %}1{% else %}0{% endif %}" data-verified-phone="{{ verified_reporter_phone }}">
             {% csrf_token %}
 
-            <div class="space-y-1">
-                <label class="text-xs font-bold text-slate-700" for="id_title">Issue Title *</label>
-                {{ form.title }}
-            </div>
-
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div class="space-y-1">
-                    <label class="text-xs font-bold text-slate-700" for="id_ward">Jurisdiction Ward *</label>
-                    {{ form.ward }}
-                </div>
-                <div class="space-y-1">
-                    <label class="text-xs font-bold text-slate-700" for="id_category">Category *</label>
-                    {{ form.category }}
-                </div>
-            </div>
-
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div class="space-y-1">
-                    <label class="text-xs font-bold text-slate-700" for="id_severity">Severity Priority</label>
-                    {{ form.severity }}
-                </div>
-                <div class="space-y-1">
-                    <label class="text-xs font-bold text-slate-700" for="id_address">Street Address</label>
-                    {{ form.address }}
-                </div>
-            </div>
-
-            <div class="space-y-1">
-                <label class="text-xs font-bold text-slate-700" for="id_description">Hazard Description *</label>
-                {{ form.description }}
-            </div>
-
-            <div class="space-y-1.5">
-                <label class="text-xs font-bold text-slate-700">Photographic Evidence (AI & Hardware EXIF Verification)</label>
-                
-                <div id="photo-dropzone" class="border-2 border-dashed border-slate-300 rounded-2xl p-4 text-center bg-slate-50 hover:bg-slate-100 transition cursor-pointer flex flex-col items-center gap-2">
-                    {{ form.photo }}
-                    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="text-teal-600">
+            <!-- STEP 1: Take Photo -->
+            <div id="report-step-1" class="space-y-3">
+                <label for="photo-file-input" id="photo-dropzone" class="border-2 border-dashed border-teal-600/60 rounded-2xl p-6 text-center bg-teal-50/40 hover:bg-teal-50 transition cursor-pointer flex flex-col items-center gap-2.5 block">
+                    <input type="file" name="photo" id="photo-file-input" accept="image/*" capture="environment" class="hidden">
+                    <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="text-teal-700" aria-hidden="true">
                         <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
                         <circle cx="12" cy="13" r="4"/>
                     </svg>
                     <div>
-                        <div class="text-xs font-bold text-slate-800">Select or capture on-site smartphone photo</div>
-                        <div class="text-[10px] text-slate-500">Camera hardware tags pass instantly. AI digital art is automatically rejected.</div>
+                        <div class="text-sm font-extrabold text-slate-900">{% trans "Tap to Take On-Site Photo" %}</div>
+                        <div class="text-[11px] text-slate-600 mt-0.5">{% trans "Auto-compressed under 400 KB for fast upload on mobile data" %}</div>
                     </div>
-                    <img id="photo-preview" class="w-full h-36 object-cover rounded-xl hidden border border-slate-200 mt-2" alt="Photo Preview">
-                </div>
+                    <img id="photo-preview" class="w-full h-44 object-cover rounded-xl hidden border border-slate-200 mt-2" alt="{% trans 'Photo Preview' %}">
+                </label>
 
-                <div id="ai-verification-badge" class="hidden text-xs p-3 rounded-xl font-bold flex items-center justify-between">
+                <div id="compression-status" class="hidden text-[11px] font-bold text-teal-800 bg-teal-50 border border-teal-200 px-3 py-2 rounded-lg"></div>
+
+                <div id="ai-verification-badge" class="hidden text-xs p-3 rounded-xl font-bold flex items-center justify-between gap-2">
                     <span id="ai-badge-text"></span>
-                    <span id="ai-badge-score" class="text-[10px] font-mono-code px-2 py-0.5 rounded"></span>
+                    <span id="ai-badge-score" class="text-[10px] font-mono-code px-2 py-0.5 rounded flex-shrink-0"></span>
                 </div>
-            </div>
 
-            <div class="space-y-1">
-                <div class="flex justify-between items-center text-xs">
-                    <label class="font-bold text-slate-700">Geographic Pin Location</label>
-                    <button type="button" onclick="locateUserInModal()" class="text-teal-600 hover:text-teal-800 text-[11px] font-bold flex items-center gap-1 cursor-pointer">
-                        🎯 Use My Current GPS
+                <div class="flex items-center justify-end gap-2 pt-1">
+                    <button type="button" onclick="goToReportStep(2)" class="pro-btn w-full py-3 bg-teal-700 hover:bg-teal-800 text-white text-xs font-extrabold">
+                        {% trans "Next: Pin Location" %} &rarr;
                     </button>
                 </div>
-                <div id="modal-map" class="w-full rounded-xl border border-slate-200 overflow-hidden" style="height: 190px; min-height: 190px; width: 100%;"></div>
+            </div>
+
+            <!-- STEP 2: Pin Location (Auto GPS + Draggable Marker) -->
+            <div id="report-step-2" class="space-y-3 hidden">
+                <div class="flex justify-between items-center text-xs">
+                    <span class="font-extrabold text-slate-800">{% trans "Drag pin to exact spot" %}</span>
+                    <button type="button" onclick="locateUserInModal()" class="pro-btn px-2.5 py-1 bg-teal-50 border border-teal-200 text-teal-800 text-[11px] font-bold">
+                        🎯 {% trans "Use Current GPS" %}
+                    </button>
+                </div>
+                <div id="modal-map" class="w-full rounded-xl border border-slate-300 overflow-hidden" style="height: 220px; min-height: 210px; width: 100%;"></div>
                 {{ form.latitude }}
                 {{ form.longitude }}
+
+                <div class="space-y-1">
+                    <label class="text-xs font-bold text-slate-700" for="id_address">{% trans "Landmark / Road (optional)" %}</label>
+                    {{ form.address }}
+                </div>
+
+                <div class="grid grid-cols-2 gap-2 pt-1">
+                    <button type="button" onclick="goToReportStep(1)" class="pro-btn py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 text-xs">
+                        &larr; {% trans "Back" %}
+                    </button>
+                    <button type="button" onclick="goToReportStep(3)" class="pro-btn py-2.5 bg-teal-700 hover:bg-teal-800 text-white text-xs font-extrabold">
+                        {% trans "Next: Category & Note" %} &rarr;
+                    </button>
+                </div>
             </div>
 
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+            <!-- STEP 3: Category + Short Note (+ Phone OTP if guest; everything else optional) -->
+            <div id="report-step-3" class="space-y-3.5 hidden">
                 <div class="space-y-1">
-                    <label class="text-xs font-bold text-slate-700" for="id_reporter_name">Your Name</label>
-                    {{ form.reporter_name }}
+                    <label class="text-xs font-extrabold text-slate-800" for="id_category">{% trans "Problem Category" %} *</label>
+                    {{ form.category }}
                 </div>
-                <div class="space-y-1">
-                    <label class="text-xs font-bold text-slate-700" for="id_reporter_phone">Phone (for SMS alert)</label>
-                    {{ form.reporter_phone }}
-                </div>
-            </div>
 
-            <div class="pt-2">
-                <button type="submit" id="submit-report-btn" class="w-full py-3 bg-teal-600 hover:bg-teal-700 text-white font-extrabold text-xs rounded-xl shadow-lg transition cursor-pointer flex items-center justify-center gap-2">
-                    <span>Submit Verified Report & Call Ward Authority</span>
-                </button>
+                <div class="space-y-1">
+                    <label class="text-xs font-extrabold text-slate-800" for="id_description">{% trans "Short Note" %} *</label>
+                    {{ form.description }}
+                </div>
+
+                {% if not user.is_authenticated %}
+                <!-- Account-less Phone-Number OTP Verification -->
+                <div id="quick-otp-box" class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
+                    <div class="flex items-center justify-between">
+                        <label for="id_reporter_phone" class="text-xs font-extrabold text-slate-800">{% trans "Mobile Number (OTP Only — No Account Needed)" %}</label>
+                        <span id="phone-verified-pill" class="{% if not verified_reporter_phone %}hidden{% endif %} px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[10px] font-extrabold">✓ {% trans "Verified" %}</span>
+                    </div>
+                    <div class="flex gap-2">
+                        <div class="flex-1">{{ form.reporter_phone }}</div>
+                        <button type="button" id="btn-send-report-otp" onclick="sendQuickReportOtp()" class="pro-btn px-3 py-2 bg-slate-900 hover:bg-slate-800 text-white text-xs whitespace-nowrap">
+                            {% trans "Send OTP" %}
+                        </button>
+                    </div>
+                    <div id="quick-otp-code-row" class="{% if verified_reporter_phone %}hidden{% endif %} space-y-1.5">
+                        <div class="flex gap-2">
+                            <input type="text" name="report_otp_code" id="report-otp-code-input" maxlength="6" inputmode="numeric" autocomplete="one-time-code"
+                                   placeholder="{% trans '6-digit OTP code' %}"
+                                   aria-label="{% trans '6-digit OTP code' %}"
+                                   class="flex-1 px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-mono-code font-bold text-slate-900">
+                            <button type="button" onclick="verifyQuickReportOtp()" class="pro-btn px-3 py-2 bg-emerald-700 hover:bg-emerald-800 text-white text-xs">
+                                {% trans "Verify" %}
+                            </button>
+                        </div>
+                        <p id="quick-otp-feedback" class="text-[11px] font-semibold text-slate-600"></p>
+                    </div>
+                </div>
+                {% endif %}
+
+                <!-- Everything Else Optional -->
+                <details class="rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-xs">
+                    <summary class="font-bold text-slate-700 cursor-pointer select-none">{% trans "Optional details (headline, ward, severity, your name)" %}</summary>
+                    <div class="space-y-2.5 pt-3">
+                        <div>
+                            <label class="text-[11px] font-bold text-slate-700" for="id_title">{% trans "Headline (optional)" %}</label>
+                            {{ form.title }}
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                            <div>
+                                <label class="text-[11px] font-bold text-slate-700" for="id_ward">{% trans "Ward / Upazila (optional)" %}</label>
+                                {{ form.ward }}
+                            </div>
+                            <div>
+                                <label class="text-[11px] font-bold text-slate-700" for="id_severity">{% trans "Severity (optional)" %}</label>
+                                {{ form.severity }}
+                            </div>
+                        </div>
+                        <div>
+                            <label class="text-[11px] font-bold text-slate-700" for="id_reporter_name">{% trans "Your Name (optional)" %}</label>
+                            {{ form.reporter_name }}
+                        </div>
+                    </div>
+                </details>
+
+                <!-- Upload Progress Bar -->
+                <div id="upload-progress-wrap" class="hidden space-y-1">
+                    <div class="flex justify-between text-[11px] font-bold text-teal-800">
+                        <span id="upload-progress-label">{% trans "Uploading compressed report..." %}</span>
+                        <span id="upload-progress-pct" class="font-mono-code">0%</span>
+                    </div>
+                    <div class="w-full h-2.5 bg-slate-200 rounded-full overflow-hidden">
+                        <div id="upload-progress-bar" class="h-full bg-teal-600 transition-all duration-150" style="width: 0%;"></div>
+                    </div>
+                </div>
+
+                <p id="report-submit-feedback" class="hidden text-xs font-bold p-2.5 rounded-lg"></p>
+
+                <div class="grid grid-cols-3 gap-2 pt-1">
+                    <button type="button" onclick="goToReportStep(2)" class="pro-btn py-3 bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 text-xs">
+                        &larr; {% trans "Back" %}
+                    </button>
+                    <button type="submit" id="submit-report-btn" class="col-span-2 pro-btn py-3 bg-teal-700 hover:bg-teal-800 text-white font-extrabold text-xs">
+                        <span>{% trans "Submit Report" %}</span>
+                    </button>
+                </div>
             </div>
         </form>
     </div>
 </div>
-
 {% endblock %}

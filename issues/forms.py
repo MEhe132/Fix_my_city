@@ -1,8 +1,35 @@
 from django import forms
+from django.utils.translation import gettext_lazy as _
 from .models import Issue, Ward, Department
 
 
 class IssueForm(forms.ModelForm):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        for optional_field in (
+            'title', 'severity', 'ward', 'photo',
+            'latitude', 'longitude', 'address',
+            'reporter_name', 'reporter_phone',
+        ):
+            if optional_field in self.fields:
+                self.fields[optional_field].required = False
+
+    def clean(self):
+        cleaned = super().clean()
+        category = cleaned.get('category') or 'Pothole'
+        description = (cleaned.get('description') or '').strip()
+        title = (cleaned.get('title') or '').strip()
+        if not title and description:
+            snippet = description[:65].rstrip()
+            if len(description) > 65:
+                snippet += '...'
+            cleaned['title'] = f"{category}: {snippet}"
+        if not cleaned.get('severity'):
+            cleaned['severity'] = 'Medium'
+        if not (cleaned.get('reporter_name') or '').strip():
+            cleaned['reporter_name'] = 'Anonymous Citizen'
+        return cleaned
+
     class Meta:
         model = Issue
         fields = [
@@ -11,43 +38,44 @@ class IssueForm(forms.ModelForm):
         ]
         widgets = {
             'title': forms.TextInput(attrs={
-                'class': 'w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-medium text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:border-blue-500 transition',
-                'placeholder': 'e.g. Dangerous deep crater on Road 11 Banani',
-                'required': True
+                'class': 'w-full px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-medium text-slate-900 dark:text-slate-100 placeholder-slate-500 focus:outline-none focus:border-teal-600 transition',
+                'placeholder': _('Optional headline (auto-generated from note if blank)'),
             }),
             'category': forms.Select(attrs={
-                'class': 'w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 focus:outline-none focus:border-blue-500 transition cursor-pointer'
+                'class': 'w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-semibold text-slate-800 dark:text-slate-200 focus:outline-none focus:border-teal-600 transition cursor-pointer'
             }),
             'severity': forms.Select(attrs={
-                'class': 'w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 focus:outline-none focus:border-blue-500 transition cursor-pointer'
+                'class': 'w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-semibold text-slate-800 dark:text-slate-200 focus:outline-none focus:border-teal-600 transition cursor-pointer'
             }),
             'ward': forms.Select(attrs={
-                'class': 'w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 focus:outline-none focus:border-blue-500 transition cursor-pointer'
+                'class': 'w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-semibold text-slate-800 dark:text-slate-200 focus:outline-none focus:border-teal-600 transition cursor-pointer'
             }),
             'description': forms.Textarea(attrs={
-                'class': 'w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-medium text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:border-blue-500 transition',
+                'class': 'w-full px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-medium text-slate-900 dark:text-slate-100 placeholder-slate-500 focus:outline-none focus:border-teal-600 transition',
                 'rows': 3,
-                'placeholder': 'Provide exact landmarks, depth/scale of hazard, or urgency details...',
+                'placeholder': _('Write a short note about the problem and landmark...'),
                 'required': True
             }),
             'photo': forms.FileInput(attrs={
                 'class': 'hidden',
                 'id': 'photo-file-input',
-                'accept': 'image/*'
+                'accept': 'image/*',
+                'capture': 'environment',
             }),
             'latitude': forms.HiddenInput(attrs={'id': 'id_latitude'}),
             'longitude': forms.HiddenInput(attrs={'id': 'id_longitude'}),
             'address': forms.TextInput(attrs={
-                'class': 'w-full px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-medium text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:border-blue-500 transition',
-                'placeholder': 'e.g. Road 11, Block D, Banani, Dhaka'
+                'class': 'w-full px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-medium text-slate-900 dark:text-slate-100 placeholder-slate-500 focus:outline-none focus:border-teal-600 transition',
+                'placeholder': _('e.g. Mujib Sarak, Goalchamot, Faridpur')
             }),
             'reporter_name': forms.TextInput(attrs={
-                'class': 'w-full px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-medium text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:border-blue-500 transition',
-                'placeholder': 'Your Name or "Anonymous"'
+                'class': 'w-full px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-medium text-slate-900 dark:text-slate-100 placeholder-slate-500 focus:outline-none focus:border-teal-600 transition',
+                'placeholder': _('Your Name (optional)')
             }),
             'reporter_phone': forms.TextInput(attrs={
-                'class': 'w-full px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-medium text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:border-blue-500 transition',
-                'placeholder': 'e.g. 017XXXXXXXX (optional)'
+                'class': 'w-full px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-medium text-slate-900 dark:text-slate-100 placeholder-slate-500 focus:outline-none focus:border-teal-600 transition',
+                'placeholder': _('017XXXXXXXX'),
+                'inputmode': 'tel',
             }),
         }
 
@@ -135,13 +163,12 @@ class CitizenRegistrationForm(forms.Form):
         })
     )
     nid_number = forms.CharField(
-        required=True,
+        required=False,
         widget=forms.TextInput(attrs={
             'class': 'w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm font-semibold text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:border-blue-500 transition',
-            'placeholder': '10-digit Smart NID or 17-digit National ID',
-            'required': True
+            'placeholder': _('Optional: 10-digit Smart NID or 17-digit National ID'),
         }),
-        help_text="Under Bangladesh civic regulations, each citizen may only register 1 account."
+        help_text=_("Optional. If provided, your NID is hashed to bind 1 citizen to 1 account.")
     )
     password = forms.CharField(
         widget=forms.PasswordInput(attrs={
@@ -161,55 +188,57 @@ class CitizenRegistrationForm(forms.Form):
     def clean_username(self):
         username = self.cleaned_data.get('username', '').strip()
         if CustomUser.objects.filter(username__iexact=username).exists():
-            raise forms.ValidationError("This username is already taken. Please choose another.")
+            raise forms.ValidationError(_("This username is already taken. Please choose another."))
         return username
 
     def clean(self):
         cleaned_data = super().clean()
-        email = cleaned_data.get('email', '').strip()
-        phone = cleaned_data.get('phone_number', '').strip()
-        nid = cleaned_data.get('nid_number', '').strip()
+        email = (cleaned_data.get('email') or '').strip()
+        phone = (cleaned_data.get('phone_number') or '').strip()
+        nid = (cleaned_data.get('nid_number') or '').strip()
         pwd = cleaned_data.get('password')
         confirm_pwd = cleaned_data.get('confirm_password')
 
         # At least one verification channel is mandatory
         if not email and not phone:
-            raise forms.ValidationError("Please provide either your Gmail ID or Bangladeshi Phone Number for OTP verification.")
+            raise forms.ValidationError(_("Please provide either your Gmail ID or Bangladeshi Phone Number for OTP verification."))
 
         # Email uniqueness check
         if email:
             norm_email = normalize_identifier(email)
             if CustomUser.objects.filter(email__iexact=norm_email).exists():
-                raise forms.ValidationError(f"The Gmail ID '{email}' is already registered. Please sign in instead.")
+                raise forms.ValidationError(_("This email address is already registered. Please sign in instead."))
             cleaned_data['email'] = norm_email
 
         # Phone uniqueness check
         if phone:
             norm_phone = normalize_identifier(phone)
             if len(norm_phone) < 10:
-                raise forms.ValidationError("Please enter a valid 11-digit Bangladeshi mobile number (e.g., 017XXXXXXXX).")
+                raise forms.ValidationError(_("Please enter a valid 11-digit Bangladeshi mobile number (e.g., 017XXXXXXXX)."))
             if CustomUser.objects.filter(phone_number__icontains=norm_phone).exists():
-                raise forms.ValidationError(f"The phone number '{phone}' is already registered with another civic account.")
+                raise forms.ValidationError(_("This phone number is already registered with another civic account."))
             cleaned_data['phone_number'] = norm_phone
 
-        # 1-MAN-1-ACCOUNT NID HASH VALIDATION
+        # Optional 1-MAN-1-ACCOUNT NID HASH VALIDATION
         if nid:
             digits_only = re.sub(r'[^\d]', '', nid)
             if len(digits_only) not in [10, 13, 17]:
-                raise forms.ValidationError("Invalid NID format. Please enter a valid 10-digit Smart NID or 17-digit National ID.")
-            
+                raise forms.ValidationError(_("Invalid NID format. Please enter a valid 10-digit Smart NID or 17-digit National ID."))
+
             calculated_hash = hash_nid(digits_only)
             if CustomUser.objects.filter(nid_hash=calculated_hash).exists():
                 raise forms.ValidationError(
-                    "⚠️ An account is already registered with this National ID. "
-                    "Under the '1 Citizen = 1 Account' civic integrity policy, multiple accounts are strictly barred."
+                    _("⚠️ An account is already registered with this National ID. Multiple accounts are not allowed.")
                 )
             cleaned_data['nid_hash'] = calculated_hash
             cleaned_data['nid_clean'] = digits_only
+        else:
+            cleaned_data['nid_hash'] = None
+            cleaned_data['nid_clean'] = ''
 
         # Password matching
         if pwd and confirm_pwd and pwd != confirm_pwd:
-            raise forms.ValidationError("Passwords do not match. Please re-enter carefully.")
+            raise forms.ValidationError(_("Passwords do not match. Please re-enter carefully."))
 
         return cleaned_data
 
@@ -307,7 +336,7 @@ class OfficialRegistrationForm(forms.Form):
     def clean_username(self):
         username = self.cleaned_data.get('username', '').strip()
         if CustomUser.objects.filter(username__iexact=username).exists():
-            raise forms.ValidationError("This official username is already registered.")
+            raise forms.ValidationError(_("This official username is already registered."))
         return username
 
     def clean(self):
@@ -320,13 +349,13 @@ class OfficialRegistrationForm(forms.Form):
         # Official Passcode Check (Prevents random public users from claiming municipal officer roles)
         VALID_KEYS = ['DNCC2026', 'DSCC2026', 'CITYOFFICIAL', 'MUNICIPAL2026']
         if key.upper().replace('-', '') not in [k.replace('-', '') for k in VALID_KEYS]:
-            raise forms.ValidationError("Invalid Official Access Code. Contact DNCC/DSCC Municipal System Administrator.")
+            raise forms.ValidationError(_("Invalid Official Access Code. Contact Municipal System Administrator."))
 
         if email and CustomUser.objects.filter(email__iexact=email).exists():
-            raise forms.ValidationError("An official account with this email already exists.")
+            raise forms.ValidationError(_("An official account with this email already exists."))
 
         if pwd and confirm_pwd and pwd != confirm_pwd:
-            raise forms.ValidationError("Passwords do not match.")
+            raise forms.ValidationError(_("Passwords do not match."))
 
         return cleaned_data
 

@@ -1,0 +1,1875 @@
+# Fix My City — Bangla (bn) Localization Catalog
+msgid ""
+msgstr ""
+"Project-Id-Version: Fix My City 3.0\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-17 23:57+0600\n"
+"PO-Revision-Date: 2026-12-17 23:25+0600\n"
+"Last-Translator: Fix My City Team <civic@faridpur.gov.bd>\n"
+"Language-Team: Bangla <bn@li.org>\n"
+"Language: bn\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "Bangla"
+msgstr "বাংলা"
+
+msgid "English"
+msgstr "ইংরেজি"
+
+msgid "Optional headline (auto-generated from note if blank)"
+msgstr "ঐচ্ছিক শিরোনাম (খালি রাখলে নোট থেকে স্বয়ংক্রিয়ভাবে তৈরি হবে)"
+
+msgid "Write a short note about the problem and landmark..."
+msgstr "সমস্যা ও নিকটবর্তী স্থানের সংক্ষিপ্ত বিবরণ লিখুন..."
+
+msgid "e.g. Mujib Sarak, Goalchamot, Faridpur"
+msgstr "যেমন: মুজিব সড়ক, গোয়ালচামট, ফরিদপুর"
+
+msgid "Your Name (optional)"
+msgstr "আপনার নাম (ঐচ্ছিক)"
+
+msgid "017XXXXXXXX"
+msgstr "০১৭XXXXXXXX"
+
+msgid "Optional: 10-digit Smart NID or 17-digit National ID"
+msgstr "ঐচ্ছিক: ১০ সংখ্যার স্মার্ট এনআইডি বা ১৭ সংখ্যার জাতীয় পরিচয়পত্র"
+
+msgid ""
+"Optional. If provided, your NID is hashed to bind 1 citizen to 1 account."
+msgstr "ঐচ্ছিক। প্রদান করলে আপনার এনআইডি গোপন হ্যাশ হিসেবে সংরক্ষিত হবে।"
+
+msgid "This username is already taken. Please choose another."
+msgstr "এই ইউজারনেমটি ইতিমধ্যে ব্যবহৃত হয়েছে। অন্য একটি বেছে নিন।"
+
+msgid ""
+"Please provide either your Gmail ID or Bangladeshi Phone Number for OTP "
+"verification."
+msgstr "ওটিপি যাচাইয়ের জন্য আপনার ইমেইল অথবা বাংলাদেশি মোবাইল নম্বর দিন।"
+
+msgid "This email address is already registered. Please sign in instead."
+msgstr "এই ইমেইল ঠিকানাটি ইতিমধ্যে নিবন্ধিত। অনুগ্রহ করে সাইন ইন করুন।"
+
+msgid ""
+"Please enter a valid 11-digit Bangladeshi mobile number (e.g., 017XXXXXXXX)."
+msgstr "সঠিক ১১ সংখ্যার বাংলাদেশি মোবাইল নম্বর দিন (যেমন: 017XXXXXXXX)।"
+
+msgid "This phone number is already registered with another civic account."
+msgstr "এই মোবাইল নম্বরটি ইতিমধ্যে অন্য একটি অ্যাকাউন্টে নিবন্ধিত আছে।"
+
+msgid ""
+"Invalid NID format. Please enter a valid 10-digit Smart NID or 17-digit "
+"National ID."
+msgstr "এনআইডি নম্বর সঠিক নয়। ১০, ১৩ বা ১৭ সংখ্যার সঠিক এনআইডি নম্বর দিন।"
+
+msgid ""
+"⚠️ An account is already registered with this National ID. Multiple accounts "
+"are not allowed."
+msgstr "⚠️ এই জাতীয় পরিচয়পত্র দিয়ে ইতিমধ্যে একটি অ্যাকাউন্ট খোলা হয়েছে।"
+
+msgid "Passwords do not match. Please re-enter carefully."
+msgstr "পাসওয়ার্ড দুটি মেলেনি। অনুগ্রহ করে আবার সঠিকভাবে লিখুন।"
+
+msgid "This official username is already registered."
+msgstr "এই অফিসিয়াল ইউজারনেমটি ইতিমধ্যে নিবন্ধিত আছে।"
+
+msgid "Invalid Official Access Code. Contact Municipal System Administrator."
+msgstr "অফিসিয়াল অ্যাক্সেস কোড সঠিক নয়। পৌর প্রশাসকের সাথে যোগাযোগ করুন।"
+
+msgid "An official account with this email already exists."
+msgstr "এই ইমেইল দিয়ে ইতিমধ্যে একটি অফিসিয়াল অ্যাকাউন্ট রয়েছে।"
+
+msgid "Passwords do not match."
+msgstr "পাসওয়ার্ড দুটি মেলেনি।"
+
+msgid "No image file uploaded."
+msgstr "কোনো ছবির ফাইল আপলোড করা হয়নি।"
+
+msgid ""
+"⚠️ Image detected as AI-generated or digital art. Please upload a genuine on-"
+"site photograph."
+msgstr "⚠️ ছবিটি এআই-তৈরি বা ডিজিটাল আর্ট হিসেবে শনাক্ত হয়েছে। অনুগ্রহ করে ঘটনাস্থলের আসল ছবি তুলুন।"
+
+msgid "Please provide a valid Gmail ID or Bangladeshi Phone Number."
+msgstr "অনুগ্রহ করে সঠিক ইমেইল অথবা বাংলাদেশি মোবাইল নম্বর দিন।"
+
+msgid "Please wait 30 seconds before requesting another verification code."
+msgstr "নতুন ওটিপি কোড চাওয়ার আগে অনুগ্রহ করে ৩০ সেকেন্ড অপেক্ষা করুন।"
+
+#, python-format
+msgid "Verification code sent to %(dest)s"
+msgstr "%(dest)s-এ যাচাইকরণ ওটিপি কোড পাঠানো হয়েছে"
+
+msgid "No pending verification request found. Please request a new code."
+msgstr "কোনো অপেক্ষমাণ যাচাইকরণ অনুরোধ পাওয়া যায়নি। নতুন কোড চান।"
+
+msgid "Verification code has expired. Please request a new one."
+msgstr "ওটিপি কোডের মেয়াদ শেষ হয়েছে। অনুগ্রহ করে নতুন কোড নিন।"
+
+msgid "Too many incorrect attempts. Please request a new verification code."
+msgstr "অনেকবার ভুল কোড দেওয়া হয়েছে। অনুগ্রহ করে নতুন ওটিপি কোড নিন।"
+
+#, python-format
+msgid "Incorrect verification code. %(rem)s attempt(s) remaining."
+msgstr "ভুল যাচাইকরণ কোড। আর %(rem)s বার চেষ্টা করা যাবে।"
+
+msgid "Identity successfully verified!"
+msgstr "পরিচয় সফলভাবে যাচাই হয়েছে!"
+
+msgid "PEOPLE'S REPUBLIC OF BANGLADESH"
+msgstr "গণপ্রজাতন্ত্রী বাংলাদেশ"
+
+msgid "CIVIC INFRASTRUCTURE GRIEVANCE PETITION & OFFICIAL MEMORANDUM"
+msgstr "নাগরিক অবকাঠামো অভিযোগ আবেদন ও দাপ্তরিক স্মারকলিপি"
+
+msgid ""
+"Framed under Local Government Act 2009 & Right to Information (RTI) Act 2009 "
+"(Sec. 8)"
+msgstr "স্থানীয় সরকার আইন ২০০৯ ও তথ্য অধিকার আইন ২০০৯ (ধারা ৮) অনুযায়ী প্রণীত"
+
+msgid "Ward-Unassigned"
+msgstr "ওয়ার্ড অনির্ধারিত"
+
+msgid "General Ward"
+msgstr "সাধারণ ওয়ার্ড"
+
+msgid "Faridpur Municipality"
+msgstr "ফরিদপুর পৌরসভা"
+
+msgid "Memorandum Ref"
+msgstr "স্মারক নং"
+
+msgid "Date"
+msgstr "তারিখ"
+
+msgid "TO:"
+msgstr "প্রাপক:"
+
+msgid "The Honorable Ward Councillor"
+msgstr "মাননীয় ওয়ার্ড কাউন্সিলর"
+
+msgid "The Chief Executive Officer / Executive Engineer"
+msgstr "প্রধান নির্বাহী কর্মকর্তা / নির্বাহী প্রকৌশলী"
+
+msgid "Faridpur, Bangladesh"
+msgstr "ফরিদপুর, বাংলাদেশ"
+
+msgid "SUBJECT:"
+msgstr "বিষয়:"
+
+msgid "URGENT CITIZEN PETITION FOR INFRASTRUCTURE REPAIR"
+msgstr "জরুরি অবকাঠামো মেরামতের জন্য নাগরিক আবেদন"
+
+#, python-format
+msgid ""
+"Respectfully submitted on behalf of the residents and commuters of "
+"%(ward_num)s (%(ward_name)s). Under the Local Government Act 2009, the "
+"municipal authority is mandated to maintain public roads, bridges, drainage, "
+"sanitation, and streetlighting. This grievance has been documented and "
+"endorsed by %(upvotes)s citizen votes."
+msgstr "%(ward_num)s (%(ward_name)s)-এর বাসিন্দা ও পথচারীদের পক্ষ থেকে বিনীতভাবে দাখিলকৃত। স্থানীয় সরকার আইন ২০০৯ অনুযায়ী সড়ক, সেতু, ড্রেনেজ, বর্জ্য ব্যবস্থাপনা ও সড়কবাতি রক্ষণাবেক্ষণ পৌর কর্তৃপক্ষের দায়িত্ব। এই অভিযোগটি %(upvotes)s জন নাগরিকের সমর্থন পেয়েছে।"
+
+msgid "Engineering & Public Works"
+msgstr "প্রকৌশল ও গণপূর্ত বিভাগ"
+
+msgid "Complaint ID"
+msgstr "অভিযোগ আইডি"
+
+msgid "Category"
+msgstr "ক্যাটাগরি"
+
+msgid "Severity Level"
+msgstr "গুরুত্বের মাত্রা"
+
+msgid "Status"
+msgstr "অবস্থা"
+
+msgid "Jurisdiction Ward"
+msgstr "এখতিয়ারভুক্ত ওয়ার্ড"
+
+msgid "Responsible Dept"
+msgstr "দায়িত্বপ্রাপ্ত বিভাগ"
+
+msgid "Street Location"
+msgstr "রাস্তা / স্থান"
+
+msgid "Address not specified"
+msgstr "ঠিকানা উল্লেখ করা হয়নি"
+
+msgid "GPS Coordinates"
+msgstr "জিপিএস স্থানাঙ্ক"
+
+msgid "Citizen Upvotes"
+msgstr "নাগরিক সমর্থন (আপভোট)"
+
+msgid "Image Verification"
+msgstr "ছবি যাচাইকরণ"
+
+msgid "Date Reported"
+msgstr "রিপোর্টের তারিখ"
+
+msgid "Escalation Tier"
+msgstr "অগ্রাধিকার স্তর"
+
+msgid "Statutory Petition"
+msgstr "বিধিবদ্ধ আবেদন"
+
+msgid "DETAILED HAZARD DESCRIPTION:"
+msgstr "সমস্যার বিস্তারিত বিবরণ:"
+
+msgid "PHOTOGRAPHIC EVIDENCE SUBMISSION"
+msgstr "আলোকচিত্র প্রমাণ দাখিল"
+
+msgid "Captured On"
+msgstr "ছবি তোলার সময়"
+
+msgid "GPS Tag"
+msgstr "জিপিএস ট্যাগ"
+
+msgid "Tamper-evident municipal grievance record."
+msgstr "যাচাইকৃত পৌর নাগরিক অভিযোগ নথি।"
+
+msgid "STATUTORY DEMAND & REQUIRED ACTIONS:"
+msgstr "বিধিবদ্ধ দাবি ও প্রয়োজনীয় পদক্ষেপ:"
+
+msgid ""
+"On-Site Inspection: Conduct municipal engineering inspection within 7 "
+"business days."
+msgstr "সরেজমিন পরিদর্শন: ৭ কার্যদিবসের মধ্যে পৌর প্রকৌশল পরিদর্শন সম্পন্ন করুন।"
+
+msgid ""
+"Official Work Order: Dispatch repair crew and update public status to In "
+"Progress."
+msgstr "দাপ্তরিক কার্যাদেশ: মেরামত দল পাঠান এবং স্ট্যাটাস 'চলমান' হিসেবে হালনাগাদ করুন।"
+
+msgid ""
+"Right to Information (RTI): Citizens reserve the right to file an inquiry "
+"under Section 8 of the RTI Act 2009 if delayed beyond 14 business days."
+msgstr "তথ্য অধিকার (আরটিআই): ১৪ কার্যদিবসের বেশি বিলম্ব হলে তথ্য অধিকার আইন ২০০৯-এর ধারা ৮ অনুযায়ী তথ্য চাওয়ার অধিকার সংরক্ষিত।"
+
+msgid ""
+"Resolution Proof: Upload photographic proof of completed repair to the "
+"public portal."
+msgstr "সমাধানের প্রমাণ: মেরামত সম্পন্ন হলে পোর্টালে ছবিসহ প্রমাণ আপলোড করুন।"
+
+msgid "Citizen Representative Delegation"
+msgstr "নাগরিক প্রতিনিধি দল"
+
+msgid "Received by Ward Office"
+msgstr "ওয়ার্ড কার্যালয় কর্তৃক গৃহীত"
+
+msgid "Seal & Date of Acceptance"
+msgstr "সিল ও গ্রহণের তারিখ"
+
+msgid "Road"
+msgstr "সড়ক"
+
+msgid "Potholes & broken roads"
+msgstr "গর্ত ও ভাঙা রাস্তা"
+
+msgid "Bridge"
+msgstr "সেতু ও কালভার্ট"
+
+msgid "Bridges & culverts"
+msgstr "ভাঙা সেতু ও কালভার্ট"
+
+msgid "Streetlight"
+msgstr "সড়কবাতি"
+
+msgid "Lights & electrical"
+msgstr "নষ্ট বাতি ও বৈদ্যুতিক তার"
+
+msgid "Water Supply"
+msgstr "পানি সরবরাহ"
+
+msgid "Pipe leaks & supply"
+msgstr "পাইপ লিক ও পানির সংকট"
+
+msgid "Waste"
+msgstr "বর্জ্য ও আবর্জনা"
+
+msgid "Garbage & sanitation"
+msgstr "ময়লার স্তূপ ও পরিচ্ছন্নতা"
+
+msgid "Drainage"
+msgstr "ড্রেনেজ ও জলাবদ্ধতা"
+
+msgid "Waterlogging & drains"
+msgstr "জলাবদ্ধতা ও বন্ধ নালা"
+
+msgid "Footpath"
+msgstr "ফুটপাত"
+
+msgid "Sidewalks & manholes"
+msgstr "ফুটপাত ও খোলা ম্যানহোল"
+
+msgid "Other"
+msgstr "অন্যান্য"
+
+msgid "Other civic issues"
+msgstr "অন্যান্য নাগরিক সমস্যা"
+
+msgid "Issues Resolved"
+msgstr "সমাধানকৃত সমস্যা"
+
+msgid "Issues Reported"
+msgstr "রিপোর্টকৃত সমস্যা"
+
+msgid "Municipal Official"
+msgstr "পৌর কর্মকর্তা"
+
+msgid "Community Reporter"
+msgstr "নাগরিক রিপোর্টার"
+
+msgid "Reported"
+msgstr "রিপোর্টকৃত"
+
+msgid "Citizen Reporter"
+msgstr "নাগরিক রিপোর্টার"
+
+msgid "Verified"
+msgstr "যাচাইকৃত"
+
+msgid "Awaiting verification"
+msgstr "যাচাইয়ের অপেক্ষায়"
+
+msgid "In progress"
+msgstr "চলমান"
+
+msgid "Work crew dispatched"
+msgstr "মেরামত দল পাঠানো হয়েছে"
+
+msgid "Pending dispatch"
+msgstr "দল পাঠানোর অপেক্ষায়"
+
+msgid "Resolved"
+msgstr "সমাধানকৃত"
+
+msgid "Repair verified"
+msgstr "মেরামত যাচাইকৃত"
+
+msgid "Awaiting completion"
+msgstr "সমাধানের অপেক্ষায়"
+
+msgid "Mobile number and 6-digit OTP code are required."
+msgstr "মোবাইল নম্বর এবং ৬ সংখ্যার ওটিপি কোড প্রয়োজন।"
+
+msgid ""
+"Please verify your mobile number with a 6-digit OTP (or sign in) to submit a "
+"report."
+msgstr "রিপোর্ট জমা দিতে আপনার মোবাইল নম্বরে ৬ সংখ্যার ওটিপি যাচাই করুন (অথবা সাইন ইন করুন)।"
+
+msgid ""
+"Similar issue already reported within 50 m. Upvote existing report instead!"
+msgstr "৫০ মিটারের মধ্যে একই সমস্যা ইতিমধ্যে রিপোর্ট করা হয়েছে। বিদ্যমান রিপোর্টে আপভোট দিন!"
+
+#, python-format
+msgid ""
+"Similar report #%(id)s already exists within 50 m — please upvote existing "
+"report instead."
+msgstr "৫০ মিটারের মধ্যে একই ধরনের রিপোর্ট #%(id)s রয়েছে — অনুগ্রহ করে বিদ্যমান রিপোর্টে আপভোট দিন।"
+
+#, python-format
+msgid "Issue #%(id)s registered successfully!"
+msgstr "সমস্যা #%(id)s সফলভাবে নিবন্ধিত হয়েছে!"
+
+msgid "Please enter a category and short note."
+msgstr "অনুগ্রহ করে ক্যাটাগরি এবং সংক্ষিপ্ত বিবরণ দিন।"
+
+msgid "Please check the form inputs."
+msgstr "অনুগ্রহ করে ফর্মের তথ্যগুলো যাচাই করুন।"
+
+msgid "You have already upvoted this civic issue."
+msgstr "আপনি ইতিমধ্যে এই সমস্যায় সমর্থন (আপভোট) দিয়েছেন।"
+
+msgid "Too many upvotes from this IP address. Please wait before voting again."
+msgstr "এই নেটওয়ার্ক থেকে অনেক বেশি ভোট দেওয়া হয়েছে। কিছুক্ষণ পর আবার চেষ্টা করুন।"
+
+msgid "Sign in or provide your mobile number to follow status updates."
+msgstr "স্ট্যাটাস আপডেট অনুসরণ করতে সাইন ইন করুন অথবা মোবাইল নম্বর দিন।"
+
+msgid ""
+"Please sign in with your Municipal Official credentials to access the "
+"Official Console."
+msgstr "অফিসিয়াল কনসোলে প্রবেশ করতে আপনার পৌর কর্মকর্তা অ্যাকাউন্ট দিয়ে সাইন ইন করুন।"
+
+msgid ""
+"Access restricted. You are logged in as a Citizen. Please sign in as a "
+"Municipal Authority."
+msgstr "প্রবেশ সংরক্ষিত। আপনি নাগরিক হিসেবে লগইন আছেন; পৌর কর্মকর্তা হিসেবে সাইন ইন করুন।"
+
+msgid "Pending Verification"
+msgstr "যাচাইয়ের অপেক্ষায়"
+
+msgid "Under Review"
+msgstr "পর্যালোচনাধীন"
+
+msgid "In Progress"
+msgstr "চলমান"
+
+msgid "Select at least one issue and a valid target status."
+msgstr "অন্তত একটি সমস্যা এবং সঠিক লক্ষ্য অবস্থা নির্বাচন করুন।"
+
+#, python-format
+msgid "Updated %(count)s issue(s) to '%(status)s'."
+msgstr "%(count)sটি সমস্যার অবস্থা '%(status)s'-এ হালনাগাদ করা হয়েছে।"
+
+#, python-format
+msgid "Issue #%(id)s updated to '%(status)s' successfully."
+msgstr "সমস্যা #%(id)s-এর অবস্থা '%(status)s'-এ হালনাগাদ হয়েছে।"
+
+msgid ""
+"This account does not have municipal authority clearance. Please sign in as "
+"Citizen."
+msgstr "এই অ্যাকাউন্টের পৌর কর্তৃপক্ষের অনুমোদন নেই। নাগরিক হিসেবে সাইন ইন করুন।"
+
+#, python-format
+msgid "Welcome back, %(name)s!"
+msgstr "স্বাগতম, %(name)s!"
+
+msgid ""
+"Invalid credentials. Please verify your Gmail/phone/username and password."
+msgstr "ভুল তথ্য। আপনার ইমেইল/ফোন/ইউজারনেম এবং পাসওয়ার্ড যাচাই করুন।"
+
+#, python-format
+msgid ""
+"No registered account found matching '%(id)s'. Please create an account "
+"first."
+msgstr "'%(id)s'-এর সাথে মিলে এমন কোনো অ্যাকাউন্ট পাওয়া যায়নি। প্রথমে নিবন্ধন করুন।"
+
+#, python-format
+msgid "Account registered! %(msg)s"
+msgstr "অ্যাকাউন্ট নিবন্ধিত হয়েছে! %(msg)s"
+
+#, python-format
+msgid "Municipal Official profile registered! %(msg)s"
+msgstr "পৌর কর্মকর্তা প্রোফাইল নিবন্ধিত হয়েছে! %(msg)s"
+
+msgid "No pending verification found. Please sign in or register."
+msgstr "কোনো অপেক্ষমাণ যাচাইকরণ পাওয়া যায়নি। সাইন ইন বা নিবন্ধন করুন।"
+
+#, python-format
+msgid "🎉 Verification successful! Welcome %(name)s."
+msgstr "🎉 যাচাইকরণ সফল! স্বাগতম %(name)s।"
+
+msgid "You have been logged out."
+msgstr "আপনি সফলভাবে সাইন আউট করেছেন।"
+
+msgid "Sign In — Fix My City Faridpur"
+msgstr "সাইন ইন — ফিক্স মাই সিটি ফরিদপুর"
+
+msgid "Verified Civic Portal"
+msgstr "যাচাইকৃত নাগরিক পোর্টাল"
+
+msgid "Faridpur Pourashava"
+msgstr "ফরিদপুর পৌরসভা"
+
+msgid "Access Your Account"
+msgstr "আপনার অ্যাকাউন্টে প্রবেশ করুন"
+
+msgid ""
+"Sign in with your verified Email, Phone Number, or Official Municipal ID."
+msgstr "আপনার যাচাইকৃত ইমেইল, মোবাইল নম্বর অথবা অফিসিয়াল আইডি দিয়ে সাইন ইন করুন।"
+
+msgid "Municipal Authority"
+msgstr "পৌর কর্তৃপক্ষ"
+
+msgid "Authentication Mode"
+msgstr "লগইন পদ্ধতি"
+
+msgid "Password"
+msgstr "পাসওয়ার্ড"
+
+msgid "OTP Login"
+msgstr "ওটিপি লগইন"
+
+msgid "Email Address or Bangladeshi Phone Number"
+msgstr "ইমেইল ঠিকানা অথবা বাংলাদেশি মোবাইল নম্বর"
+
+msgid "Official Government Email or Employee ID"
+msgstr "অফিসিয়াল সরকারি ইমেইল অথবা কর্মচারী আইডি"
+
+msgid "Sign In"
+msgstr "সাইন ইন"
+
+msgid "Send Verification OTP"
+msgstr "যাচাইকরণ ওটিপি পাঠান"
+
+msgid "Forgot password? Use OTP"
+msgstr "পাসওয়ার্ড ভুলে গেছেন? ওটিপি ব্যবহার করুন"
+
+msgid "Toggle password visibility"
+msgstr "পাসওয়ার্ড দেখুন বা লুকান"
+
+msgid "Instant OTP Login:"
+msgstr "তাৎক্ষণিক ওটিপি লগইন:"
+
+msgid ""
+"We will send a secure 6-digit verification code to your registered email or "
+"mobile phone. No password required!"
+msgstr "আপনার নিবন্ধিত ইমেইল বা মোবাইল নম্বরে ৬ সংখ্যার কোড পাঠানো হবে। পাসওয়ার্ড লাগবে না!"
+
+msgid "Municipal Portal Note:"
+msgstr "পৌর পোর্টাল নোট:"
+
+msgid ""
+"This console is restricted to verified Ward Councillors, Municipal "
+"Engineers, and Zonal Inspectors."
+msgstr "এই কনসোল শুধুমাত্র যাচাইকৃত ওয়ার্ড কাউন্সিলর ও পৌর প্রকৌশলীদের জন্য সংরক্ষিত।"
+
+msgid "Don't have an account?"
+msgstr "অ্যাকাউন্ট নেই?"
+
+msgid "Create Citizen Account"
+msgstr "নাগরিক অ্যাকাউন্ট তৈরি করুন"
+
+msgid "Apply for Municipal Official Clearance"
+msgstr "পৌর কর্মকর্তা অনুমোদনের আবেদন"
+
+msgid "Citizen Registration — Fix My City Faridpur"
+msgstr "নাগরিক নিবন্ধন — ফিক্স মাই সিটি ফরিদপুর"
+
+msgid "Verified Civic Enrolment"
+msgstr "যাচাইকৃত নাগরিক নিবন্ধন"
+
+msgid "Fast Phone / Email OTP"
+msgstr "দ্রুত ফোন / ইমেইল ওটিপি"
+
+msgid "Register Citizen Profile"
+msgstr "নাগরিক প্রোফাইল নিবন্ধন"
+
+msgid ""
+"Join your local ward community to report broken infrastructure, vote on "
+"priority repairs, and track municipal progress."
+msgstr "ভাঙা রাস্তাঘাট ও নাগরিক সমস্যা রিপোর্ট করতে এবং মেরামতের অগ্রগতি দেখতে যুক্ত হোন।"
+
+msgid "Privacy-First Verification (NID Optional)"
+msgstr "গোপনীয়তা-সুরক্ষিত যাচাইকরণ (এনআইডি ঐচ্ছিক)"
+
+msgid ""
+"Only a phone number or email is required to verify your account via OTP. "
+"Providing your National ID (NID) is completely optional; if provided, it is "
+"stored only as an irreversible salted SHA-256 hash."
+msgstr "ওটিপি যাচাইয়ের জন্য শুধুমাত্র মোবাইল নম্বর বা ইমেইল প্রয়োজন। জাতীয় পরিচয়পত্র (এনআইডি) সম্পূর্ণ ঐচ্ছিক; প্রদান করলে তা গোপন হ্যাশ হিসেবে সুরক্ষিত থাকে।"
+
+msgid "Please correct the following errors:"
+msgstr "অনুগ্রহ করে নিচের ত্রুটিগুলো সংশোধন করুন:"
+
+msgid "Full Name *"
+msgstr "পূর্ণ নাম *"
+
+msgid "e.g. Arif Ahmed"
+msgstr "যেমন: আরিফ আহমেদ"
+
+msgid "Choose Username *"
+msgstr "ইউজারনেম বেছে নিন *"
+
+msgid "Mobile Number"
+msgstr "মোবাইল নম্বর"
+
+msgid "Bangladeshi 11-digit mobile number."
+msgstr "বাংলাদেশি ১১ সংখ্যার মোবাইল নম্বর।"
+
+msgid "Gmail / Email Address"
+msgstr "ইমেইল ঠিকানা"
+
+msgid "Used for 6-digit OTP verification & status alerts."
+msgstr "৬ সংখ্যার ওটিপি ও আপডেট পেতে ব্যবহৃত হবে।"
+
+msgid "National ID (NID) — Optional"
+msgstr "জাতীয় পরিচয়পত্র (এনআইডি) — ঐচ্ছিক"
+
+msgid "10 / 13 / 17 Digit NID"
+msgstr "১০ / ১৩ / ১৭ সংখ্যার এনআইডি"
+
+msgid "Optional — leave blank if unavailable"
+msgstr "ঐচ্ছিক — না থাকলে খালি রাখুন"
+
+msgid ""
+"Optional: adds a verified badge while keeping your raw NID private via "
+"cryptographic hashing."
+msgstr "ঐচ্ছিক: আপনার আসল এনআইডি গোপন রেখে যাচাইকৃত ব্যাজ যুক্ত করে।"
+
+msgid "Password *"
+msgstr "পাসওয়ার্ড *"
+
+msgid "Confirm Password *"
+msgstr "পাসওয়ার্ড নিশ্চিত করুন *"
+
+msgid "Submit & Send Verification OTP"
+msgstr "জমা দিন ও যাচাইকরণ ওটিপি পাঠান"
+
+msgid "Already have an account?"
+msgstr "ইতিমধ্যে অ্যাকাউন্ট আছে?"
+
+msgid "Sign In here"
+msgstr "এখানে সাইন ইন করুন"
+
+msgid "Municipal Authority Registration — Fix My City Faridpur"
+msgstr "পৌর কর্তৃপক্ষ নিবন্ধন — ফিক্স মাই সিটি ফরিদপুর"
+
+msgid "Official Municipal Console"
+msgstr "অফিসিয়াল পৌর কনসোল"
+
+msgid "Municipal Authority Enrolment"
+msgstr "পৌর কর্মকর্তা নিবন্ধন"
+
+msgid ""
+"Authorized registration desk for Ward Councillors, Executive Engineers, and "
+"Zonal Inspectors."
+msgstr "ওয়ার্ড কাউন্সিলর, নির্বাহী প্রকৌশলী ও পরিদর্শকদের অনুমোদিত নিবন্ধন ডেস্ক।"
+
+msgid "Official Access Clearance Required"
+msgstr "অফিসিয়াল অনুমোদন আবশ্যক"
+
+msgid ""
+"Municipal accounts have statutory authority to dispatch work crews, update "
+"issue statuses, and upload resolution proof. Provide a valid Government "
+"Employee ID, Ward Jurisdiction, and Department Access Key."
+msgstr "পৌর অ্যাকাউন্ট থেকে মেরামত দল পাঠানো ও স্ট্যাটাস আপডেট করা যায়। সঠিক কর্মচারী আইডি, ওয়ার্ড ও অ্যাক্সেস কী প্রদান করুন।"
+
+msgid "Full Name & Title *"
+msgstr "পূর্ণ নাম ও পদবি *"
+
+msgid "Official Username *"
+msgstr "অফিসিয়াল ইউজারনেম *"
+
+msgid "Official Email Address *"
+msgstr "অফিসিয়াল ইমেইল ঠিকানা *"
+
+msgid "Official Contact Phone *"
+msgstr "অফিসিয়াল মোবাইল নম্বর *"
+
+msgid "Govt Employee ID *"
+msgstr "সরকারি কর্মচারী আইডি *"
+
+msgid "Official Designation *"
+msgstr "অফিসিয়াল পদবি *"
+
+msgid "Assigned Ward Jurisdiction *"
+msgstr "নির্ধারিত ওয়ার্ড এখতিয়ার *"
+
+msgid "Assigned Department *"
+msgstr "নির্ধারিত বিভাগ *"
+
+msgid "Department Security Access Key *"
+msgstr "বিভাগীয় নিরাপত্তা অ্যাক্সেস কী *"
+
+msgid "Enter municipal authorization key"
+msgstr "পৌর অনুমোদন কী লিখুন"
+
+msgid "Register Municipal Official Account"
+msgstr "পৌর কর্মকর্তা অ্যাকাউন্ট নিবন্ধন করুন"
+
+msgid "Already registered as an official?"
+msgstr "ইতিমধ্যে কর্মকর্তা হিসেবে নিবন্ধিত?"
+
+msgid "Official Sign In here"
+msgstr "অফিসিয়াল সাইন ইন"
+
+msgid "Verify Identity (6-Digit OTP) — Fix My City Faridpur"
+msgstr "ওটিপি যাচাই — ফিক্স মাই সিটি ফরিদপুর"
+
+msgid "Enter Verification Code"
+msgstr "যাচাইকরণ কোড লিখুন"
+
+msgid "We have dispatched a 6-digit one-time verification passcode (OTP) to:"
+msgstr "আমরা ৬ সংখ্যার এককালীন যাচাইকরণ কোড (ওটিপি) পাঠিয়েছি:"
+
+msgid "Active OTP Code:"
+msgstr "সক্রিয় ওটিপি কোড:"
+
+msgid "6-Digit Security Code"
+msgstr "৬ সংখ্যার নিরাপত্তা কোড"
+
+msgid "Code valid for:"
+msgstr "কোডের মেয়াদ:"
+
+msgid "Verify & Sign In"
+msgstr "যাচাই ও সাইন ইন করুন"
+
+msgid "Didn't receive the code?"
+msgstr "কোড পাননি?"
+
+msgid "Resend Code"
+msgstr "পুনরায় কোড পাঠান"
+
+msgid "Expired"
+msgstr "মেয়াদোত্তীর্ণ"
+
+msgid "Sending..."
+msgstr "পাঠানো হচ্ছে..."
+
+msgid "New verification code dispatched!"
+msgstr "নতুন যাচাইকরণ কোড পাঠানো হয়েছে!"
+
+msgid "Failed to resend code."
+msgstr "কোড পুনরায় পাঠানো যায়নি।"
+
+msgid "Network error while requesting code."
+msgstr "কোড পাঠানোর সময় নেটওয়ার্ক ত্রুটি ঘটেছে।"
+
+msgid ""
+"Report and track broken roads, bridges, streetlights, drainage, and civic "
+"infrastructure across Faridpur Zilla."
+msgstr "ফরিদপুর জেলার ভাঙা সড়ক, সেতু, সড়কবাতি, ড্রেনেজ ও নাগরিক অবকাঠামো সমস্যা রিপোর্ট ও ট্র্যাক করুন।"
+
+msgid "Fix My City — Faridpur Zilla Civic Infrastructure Portal"
+msgstr "ফিক্স মাই সিটি — ফরিদপুর জেলা নাগরিক অবকাঠামো পোর্টাল"
+
+msgid "Skip to main content"
+msgstr "মূল বিষয়বস্তুতে যান"
+
+msgid "Faridpur Zilla"
+msgstr "ফরিদপুর জেলা"
+
+msgid "Primary Navigation"
+msgstr "প্রধান নেভিগেশন"
+
+msgid "Civic Portal"
+msgstr "নাগরিক পোর্টাল"
+
+msgid "Ward Scorecard"
+msgstr "ওয়ার্ড স্কোরকার্ড"
+
+msgid "Authority Board"
+msgstr "কর্তৃপক্ষ বোর্ড"
+
+msgid "Citizen Board"
+msgstr "নাগরিক বোর্ড"
+
+msgid "Official Console"
+msgstr "অফিসিয়াল কনসোল"
+
+msgid "Switch language to Bangla"
+msgstr "বাংলা ভাষায় পরিবর্তন করুন"
+
+msgid "Switch language to English"
+msgstr "ইংরেজি ভাষায় পরিবর্তন করুন"
+
+msgid "Toggle light or dark mode"
+msgstr "লাইট বা ডার্ক মোড পরিবর্তন করুন"
+
+msgid "View Profile & Credit Score"
+msgstr "প্রোফাইল ও ক্রেডিট স্কোর দেখুন"
+
+msgid "Settings & Preferences"
+msgstr "সেটিংস ও পছন্দসমূহ"
+
+msgid "Open settings"
+msgstr "সেটিংস খুলুন"
+
+msgid ""
+"Offline mode: Reports will be saved on your phone and uploaded automatically "
+"when internet returns."
+msgstr "অফলাইন মোড: আপনার রিপোর্ট ফোনে সংরক্ষিত হবে এবং ইন্টারনেট ফিরলে স্বয়ংক্রিয়ভাবে আপলোড হবে।"
+
+msgid "Sync Now"
+msgstr "এখনই সিঙ্ক করুন"
+
+msgid "Dismiss notification"
+msgstr "বিজ্ঞপ্তি বন্ধ করুন"
+
+msgid "Fix My City — Faridpur Zilla"
+msgstr "ফিক্স মাই সিটি — ফরিদপুর জেলা"
+
+msgid "Authorized under Local Government Act 2009 & RTI Framework"
+msgstr "স্থানীয় সরকার আইন ২০০৯ ও তথ্য অধিকার কাঠামোর আওতায় অনুমোদিত"
+
+msgid "Footer Links"
+msgstr "ফুটার লিংক"
+
+msgid "Analytics"
+msgstr "পরিসংখ্যান"
+
+msgid "Authority Leaderboard"
+msgstr "কর্তৃপক্ষ লিডারবোর্ড"
+
+msgid "Citizen Leaderboard"
+msgstr "নাগরিক লিডারবোর্ড"
+
+msgid "Admin"
+msgstr "অ্যাডমিন"
+
+msgid "Language, theme, account mode & certificates"
+msgstr "ভাষা, থিম, অ্যাকাউন্ট মোড ও সনদপত্র"
+
+msgid "Close settings"
+msgstr "সেটিংস বন্ধ করুন"
+
+msgid "Language"
+msgstr "ভাষা"
+
+msgid "Appearance & Color Theme"
+msgstr "থিম ও রঙ"
+
+msgid "Light"
+msgstr "লাইট"
+
+msgid "Dark"
+msgstr "ডার্ক"
+
+msgid "System"
+msgstr "সিস্টেম"
+
+msgid "Account Mode"
+msgstr "অ্যাকাউন্ট মোড"
+
+msgid "Official Active"
+msgstr "অফিসিয়াল সক্রিয়"
+
+msgid "Citizen Active"
+msgstr "নাগরিক সক্রিয়"
+
+msgid "Citizen Login"
+msgstr "নাগরিক লগইন"
+
+msgid "Official Login"
+msgstr "অফিসিয়াল লগইন"
+
+msgid "Official Authorization"
+msgstr "দাপ্তরিক অনুমোদন"
+
+msgid "Permission Certificate"
+msgstr "অনুমতি সনদপত্র"
+
+msgid "Authority Authentication"
+msgstr "কর্তৃপক্ষ যাচাইকরণ"
+
+msgid "Save & Close"
+msgstr "সংরক্ষণ ও বন্ধ"
+
+msgid "Municipal Authorization"
+msgstr "পৌর অনুমোদন"
+
+msgid "Official Civic Portal Permission Certificate"
+msgstr "দাপ্তরিক নাগরিক পোর্টাল অনুমতি সনদপত্র"
+
+msgid "Close certificate"
+msgstr "সনদপত্র বন্ধ করুন"
+
+msgid "Certificate Reference:"
+msgstr "সনদপত্র সূত্র:"
+
+msgid "Statutory Mandate:"
+msgstr "আইনি ভিত্তি:"
+
+msgid "Local Government Act 2009"
+msgstr "স্থানীয় সরকার আইন ২০০৯"
+
+msgid "Information Rights:"
+msgstr "তথ্য অধিকার:"
+
+msgid "Right to Information (RTI) Act 2009 (Sec. 8)"
+msgstr "তথ্য অধিকার আইন ২০০৯ (ধারা ৮)"
+
+msgid "Jurisdiction Coverage:"
+msgstr "এখতিয়ার এলাকা:"
+
+msgid "Faridpur Zilla Wards & Upazilas"
+msgstr "ফরিদপুর জেলার সকল ওয়ার্ড ও উপজেলা"
+
+msgid ""
+"This platform and its automated camera-EXIF verification, credit score "
+"ledger, and statutory grievance petitions are formally authenticated for "
+"civic reporting and municipal work-order triage."
+msgstr "এই প্ল্যাটফর্ম এবং এর স্বয়ংক্রিয় ছবি যাচাইকরণ, ক্রেডিট স্কোর ও বিধিবদ্ধ অভিযোগ আবেদন নাগরিক রিপোর্টিং এবং পৌর কার্যাদেশ ব্যবস্থাপনার জন্য অনুমোদিত।"
+
+msgid "Digital Seal Authenticated"
+msgstr "ডিজিটাল সিল যাচাইকৃত"
+
+msgid "Close Certificate"
+msgstr "বন্ধ করুন"
+
+msgid "Faridpur Zilla Civic Infrastructure Map"
+msgstr "ফরিদপুর জেলা নাগরিক অবকাঠামো মানচিত্র"
+
+msgid "Streets"
+msgstr "রাস্তা"
+
+msgid "Satellite"
+msgstr "স্যাটেলাইট"
+
+msgid "Directions"
+msgstr "দিকনির্দেশনা"
+
+msgid "Close map"
+msgstr "মানচিত্র বন্ধ করুন"
+
+msgid "GPS Coordinates:"
+msgstr "জিপিএস স্থানাঙ্ক:"
+
+msgid "Locate Me"
+msgstr "আমার অবস্থান"
+
+msgid "View All Faridpur Issues"
+msgstr "ফরিদপুরের সব সমস্যা দেখুন"
+
+msgid "Share & Mobilize Neighbors"
+msgstr "শেয়ার ও প্রতিবেশীদের অবহিত করুন"
+
+msgid "Share this notice to alert ward authorities & neighbors"
+msgstr "ওয়ার্ড কর্তৃপক্ষ ও প্রতিবেশীদের জানাতে এই বার্তাটি শেয়ার করুন"
+
+msgid "Close alert modal"
+msgstr "সতর্কবার্তা বক্স বন্ধ করুন"
+
+msgid "Formatted Official Civic Alert Notice"
+msgstr "দাপ্তরিক নাগরিক সতর্কবার্তা"
+
+msgid "Copied to clipboard!"
+msgstr "কপি করা হয়েছে!"
+
+msgid "Share via WhatsApp"
+msgstr "হোয়াটসঅ্যাপে শেয়ার করুন"
+
+msgid "Copy Official Notice"
+msgstr "নোটিশ কপি করুন"
+
+msgid "Public Ward Accountability Board — Fix My City Faridpur"
+msgstr "ওয়ার্ড জবাবদিহিতা বোর্ড — ফিক্স মাই সিটি ফরিদপুর"
+
+msgid "Public Scorecard"
+msgstr "জনসাধারণের স্কোরকার্ড"
+
+msgid "Updated in Real Time"
+msgstr "তাৎক্ষণিকভাবে হালনাগাদকৃত"
+
+msgid "Ward Accountability Board"
+msgstr "ওয়ার্ড জবাবদিহিতা বোর্ড"
+
+msgid ""
+"Measuring civic responsiveness across Faridpur Pourashava wards under the "
+"Local Government Act 2009."
+msgstr "স্থানীয় সরকার আইন ২০০৯ অনুযায়ী ফরিদপুর পৌরসভার ওয়ার্ডসমূহের সেবার মান ও মেরামতের হার।"
+
+msgid "Citywide Rate"
+msgstr "জেলার গড় হার"
+
+msgid "Total Fixed"
+msgstr "মোট সমাধান"
+
+msgid "Municipal Ward Performance Ranking"
+msgstr "পৌর ওয়ার্ড কর্মদক্ষতা র‍্যাঙ্কিং"
+
+msgid "Back to Portal"
+msgstr "পোর্টালে ফিরুন"
+
+msgid "Rank"
+msgstr "ক্রম"
+
+msgid "Ward & Jurisdiction"
+msgstr "ওয়ার্ড ও এলাকা"
+
+msgid "Ward Councillor"
+msgstr "ওয়ার্ড কাউন্সিলর"
+
+msgid "Total Reported"
+msgstr "মোট রিপোর্ট"
+
+msgid "Resolution Rate"
+msgstr "সমাধানের হার"
+
+msgid "Avg. Delay"
+msgstr "গড় সময়"
+
+msgid "days"
+msgstr "দিন"
+
+msgid "Statutory Escalation Framework"
+msgstr "বিধিবদ্ধ অগ্রাধিকার কাঠামো"
+
+msgid ""
+"Issues open longer than 14 days or endorsed by 50+ community upvotes "
+"automatically generate RTI Act 2009 statutory petitions."
+msgstr "১৪ দিনের বেশি অমীমাংসিত বা ৫০+ আপভোট পাওয়া সমস্যার জন্য স্বয়ংক্রিয়ভাবে তথ্য অধিকার আইন ২০০৯ অনুযায়ী আবেদন তৈরি হয়।"
+
+msgid "Report New Hazard"
+msgstr "নতুন সমস্যা জানান"
+
+#| msgid "Citizen Registration — Fix My City Faridpur"
+msgid "Civic Infrastructure Analytics — Fix My City Faridpur"
+msgstr "নাগরিক অবকাঠামো পরিসংখ্যান — ফিক্স মাই সিটি ফরিদপুর"
+
+#| msgid "Faridpur Zilla Civic Infrastructure Map"
+msgid "Faridpur Zilla Open Civic Data"
+msgstr "ফরিদপুর জেলা উন্মুক্ত নাগরিক তথ্য"
+
+msgid "Infrastructure Analytics & Repair Insights"
+msgstr "অবকাঠামো পরিসংখ্যান ও মেরামত বিশ্লেষণ"
+
+msgid ""
+"Explore report density hotspots, category distribution, and average repair "
+"turnaround days per municipal ward."
+msgstr "রিপোর্টের ঘনত্ব হিটম্যাপ, ক্যাটাগরিভিত্তিক হার এবং প্রতিটি ওয়ার্ডের গড় মেরামত সময় দেখুন।"
+
+msgid "Reports"
+msgstr "রিপোর্টসমূহ"
+
+msgid "Avg. Days"
+msgstr "গড় দিন"
+
+msgid "Spatial Heatmap of Reported Hazards"
+msgstr "রিপোর্টকৃত সমস্যার ভৌগোলিক হিটম্যাপ"
+
+msgid "Weighted by upvote intensity and severity across Faridpur Zilla."
+msgstr "ফরিদপুর জেলায় আপভোট ও সমস্যার গুরুত্ব অনুযায়ী হিটম্যাপ।"
+
+msgid "Low"
+msgstr "কম"
+
+msgid "Medium"
+msgstr "মাঝারি"
+
+msgid "Hotspot"
+msgstr "হটস্পট"
+
+#| msgid "Clustered map of civic issues across Faridpur Zilla"
+msgid "Heatmap of reported issues in Faridpur Zilla"
+msgstr "ফরিদপুর জেলার রিপোর্টকৃত সমস্যার হিটম্যাপ"
+
+#| msgid "Category"
+msgid "Category Breakdown"
+msgstr "ক্যাটাগরিভিত্তিক বিশ্লেষণ"
+
+msgid "Share of reported infrastructure problems by category."
+msgstr "ক্যাটাগরি অনুযায়ী রিপোর্টকৃত অবকাঠামো সমস্যার অনুপাত।"
+
+#| msgid "Category / Priority"
+msgid "Category breakdown chart"
+msgstr "ক্যাটাগরি বিশ্লেষণ চার্ট"
+
+msgid "Average Resolution Time per Ward (Days)"
+msgstr "ওয়ার্ডভিত্তিক গড় সমাধান সময় (দিন)"
+
+msgid "Mean turnaround days from citizen submission to verified repair."
+msgstr "রিপোর্ট জমা দেওয়া থেকে যাচাইকৃত মেরামত পর্যন্ত গড় দিন।"
+
+msgid "Average resolution time per ward bar chart"
+msgstr "ওয়ার্ডভিত্তিক গড় সমাধান সময়ের বার চার্ট"
+
+msgid "Average Resolution Time per Ward"
+msgstr "ওয়ার্ডভিত্তিক গড় সমাধান সময়"
+
+msgid "Ward"
+msgstr "ওয়ার্ড"
+
+msgid "Total"
+msgstr "মোট"
+
+msgid "Municipal Authority Triage Dashboard — Fix My City Faridpur"
+msgstr "পৌর কর্তৃপক্ষ ড্যাশবোর্ড — ফিক্স মাই সিটি ফরিদপুর"
+
+msgid "Official Municipal Portal"
+msgstr "অফিসিয়াল পৌর পোর্টাল"
+
+msgid "Municipal Authority & Ward Console"
+msgstr "পৌর কর্তৃপক্ষ ও ওয়ার্ড কনসোল"
+
+msgid ""
+"Triage ward issues across Kanban stages, prioritize overdue repairs (> 14 "
+"days), run bulk updates, and export official CSV reports."
+msgstr "কানবান বোর্ডে ওয়ার্ডের সমস্যাগুলো পরিচালনা করুন, ১৪ দিনের বেশি বকেয়া কাজ অগ্রাধিকার দিন, একসাথে স্ট্যাটাস আপডেট করুন এবং সিএসভি রিপোর্ট ডাউনলোড করুন।"
+
+msgid "Overdue (> 14d)"
+msgstr "বকেয়া (> ১৪ দিন)"
+
+msgid "Export CSV"
+msgstr "সিএসভি এক্সপোর্ট"
+
+msgid "Filter Triage Queue"
+msgstr "তালিকা ফিল্টার করুন"
+
+msgid "All Wards"
+msgstr "সব ওয়ার্ড"
+
+msgid "All Categories"
+msgstr "সব ক্যাটাগরি"
+
+msgid "Issue Age"
+msgstr "সমস্যার সময়কাল"
+
+msgid "Any Age"
+msgstr "যেকোনো সময়"
+
+msgid "Last 24 Hours"
+msgstr "গত ২৪ ঘণ্টা"
+
+msgid "Last 7 Days"
+msgstr "গত ৭ দিন"
+
+msgid "Overdue (> 14 Days)"
+msgstr "বকেয়া (> ১৪ দিন)"
+
+msgid "Older than 30 Days"
+msgstr "৩০ দিনের বেশি পুরনো"
+
+msgid "All Statuses"
+msgstr "সব অবস্থা"
+
+msgid "Apply"
+msgstr "প্রয়োগ করুন"
+
+msgid "Reset"
+msgstr "রিসেট"
+
+msgid "Select All"
+msgstr "সব নির্বাচন করুন"
+
+msgid "selected"
+msgstr "টি নির্বাচিত"
+
+msgid "Bulk target status"
+msgstr "একসাথে পরিবর্তনের অবস্থা"
+
+msgid "Move to: Under Review"
+msgstr "পরিবর্তন: পর্যালোচনাধীন"
+
+msgid "Move to: In Progress"
+msgstr "পরিবর্তন: চলমান"
+
+msgid "Move to: Resolved"
+msgstr "পরিবর্তন: সমাধানকৃত"
+
+msgid "Move to: Rejected"
+msgstr "পরিবর্তন: বাতিল"
+
+msgid "Optional bulk remarks"
+msgstr "ঐচ্ছিক মন্তব্য"
+
+msgid "Optional bulk action note..."
+msgstr "ঐচ্ছিক মন্তব্য লিখুন..."
+
+msgid "Bulk Update"
+msgstr "একসাথে আপডেট"
+
+msgid "Kanban Status Columns"
+msgstr "কানবান স্ট্যাটাস বোর্ড"
+
+msgid "Select issue"
+msgstr "সমস্যা নির্বাচন করুন"
+
+msgid "Overdue"
+msgstr "বকেয়া"
+
+msgid "Triage / Resolve"
+msgstr "পদক্ষেপ / সমাধান"
+
+msgid "No issues in this stage"
+msgstr "এই ধাপে কোনো সমস্যা নেই"
+
+msgid "Municipal Triage & Resolution Action"
+msgstr "পৌর পদক্ষেপ ও সমাধান হালনাগাদ"
+
+msgid "Updating Issue Status"
+msgstr "সমস্যার অবস্থা হালনাগাদ"
+
+msgid "Close triage modal"
+msgstr "ট্রায়াজ বক্স বন্ধ করুন"
+
+msgid "Update Lifecycle Status *"
+msgstr "নতুন অবস্থা নির্বাচন করুন *"
+
+msgid "Under Review (Inspection Scheduled)"
+msgstr "পর্যালোচনাধীন (পরিদর্শন নির্ধারিত)"
+
+msgid "In Progress (Contractor Work Order Dispatched)"
+msgstr "চলমান (মেরামত কাজ শুরু হয়েছে)"
+
+msgid "Resolved (Repairs Finished + Verified)"
+msgstr "সমাধানকৃত (মেরামত সম্পন্ন ও যাচাইকৃত)"
+
+msgid "Rejected (Out of Jurisdiction / Invalid)"
+msgstr "বাতিল (এখতিয়ার বহির্ভূত / অকার্যকর)"
+
+msgid "Assign Operational Department"
+msgstr "দায়িত্বপ্রাপ্ত বিভাগ নির্ধারণ"
+
+msgid "Upload Resolution Proof Photograph"
+msgstr "সমাধানের প্রমাণ ছবি আপলোড করুন"
+
+msgid "Photographic proof of completed road, light, or drain repair."
+msgstr "মেরামত সম্পন্ন রাস্তা, বাতি বা ড্রেনের বাস্তব ছবি।"
+
+msgid "Official Action Notes & Resolution Remarks"
+msgstr "দাপ্তরিক মন্তব্য ও মেরামতের বিবরণ"
+
+msgid "Describe repair work completed..."
+msgstr "সম্পন্ন মেরামত কাজের সংক্ষিপ্ত বিবরণ লিখুন..."
+
+msgid "Commit Status Update to Official Audit Log"
+msgstr "অবস্থা হালনাগাদ সংরক্ষণ করুন"
+
+msgid "Fix My City Faridpur"
+msgstr "ফিক্স মাই সিটি ফরিদপুর"
+
+msgid "Back to All Categories"
+msgstr "সব ক্যাটাগরিতে ফিরুন"
+
+msgid "Open"
+msgstr "চলমান"
+
+msgid "By:"
+msgstr "রিপোর্টার:"
+
+msgid "Upvote issue"
+msgstr "সমর্থন দিন"
+
+msgid "Call Authority & Mobilize"
+msgstr "কর্তৃপক্ষকে জানান"
+
+msgid "Alert"
+msgstr "সতর্কতা"
+
+msgid "Download Statutory RTI PDF"
+msgstr "অফিসিয়াল পিডিএফ আবেদন ডাউনলোড"
+
+msgid "PDF"
+msgstr "পিডিএফ"
+
+msgid "Inspect on GIS Map"
+msgstr "মানচিত্রে দেখুন"
+
+msgid "Map"
+msgstr "ম্যাপ"
+
+msgid "No issues reported in this category yet"
+msgstr "এই ক্যাটাগরিতে এখনো কোনো সমস্যা রিপোর্ট করা হয়নি"
+
+msgid "Be the first citizen in Faridpur Zilla to report an issue here."
+msgstr "ফরিদপুর জেলায় প্রথম নাগরিক হিসেবে এখানে সমস্যা রিপোর্ট করুন।"
+
+msgid "Back to Civic Portal"
+msgstr "নাগরিক পোর্টালে ফিরুন"
+
+msgid "Faridpur Zilla Civic Infrastructure Portal"
+msgstr "ফরিদপুর জেলা নাগরিক অবকাঠামো পোর্টাল"
+
+msgid "Report broken roads, drains, and lights across Faridpur."
+msgstr "ফরিদপুরের ভাঙা রাস্তা, ড্রেন ও সড়কবাতির সমস্যা জানান।"
+
+msgid ""
+"Snap a photo, pin the spot, and track ward repairs transparently from "
+"verification to resolution."
+msgstr "ছবি তুলুন, স্থান পিন করুন এবং যাচাই থেকে সমাধান পর্যন্ত ওয়ার্ডের মেরামত কাজ স্বচ্ছভাবে ট্র্যাক করুন।"
+
+msgid "Report a problem"
+msgstr "সমস্যা রিপোর্ট করুন"
+
+msgid "Live Civic Repair Counter"
+msgstr "লাইভ নাগরিক মেরামত পরিসংখ্যান"
+
+msgid "Filter Issues"
+msgstr "সমস্যা ফিল্টার করুন"
+
+msgid "Search road, ward, or issue"
+msgstr "রাস্তা, ওয়ার্ড বা সমস্যা খুঁজুন"
+
+msgid "e.g. Mujib Sarak, Goalchamot..."
+msgstr "যেমন: মুজিব সড়ক, গোয়ালচামট..."
+
+msgid "Apply filters"
+msgstr "ফিল্টার প্রয়োগ করুন"
+
+msgid "Filter"
+msgstr "ফিল্টার"
+
+msgid "Civic Map and Issue Feed"
+msgstr "নাগরিক মানচিত্র ও সমস্যার তালিকা"
+
+msgid "Switch between issue list and map"
+msgstr "তালিকা ও মানচিত্র পরিবর্তন করুন"
+
+msgid "Issue List"
+msgstr "সমস্যার তালিকা"
+
+msgid "Interactive Map"
+msgstr "মানচিত্র"
+
+msgid "Map Pin Status Legend"
+msgstr "মানচিত্র পিনের রঙের নির্দেশিকা"
+
+msgid "Near Me"
+msgstr "আমার কাছে"
+
+msgid "Clustered map of civic issues across Faridpur Zilla"
+msgstr "ফরিদপুর জেলার নাগরিক সমস্যার ক্লাস্টার মানচিত্র"
+
+msgid "Reported Issues"
+msgstr "রিপোর্টকৃত সমস্যাসমূহ"
+
+msgid "Clear filters"
+msgstr "ফিল্টার মুছুন"
+
+#, python-format
+msgid "Fixed in %(days)sd"
+msgstr "%(days)s দিনে সমাধান"
+
+#, python-format
+msgid "%(days)s days open"
+msgstr "%(days)s দিন খোলা"
+
+msgid "Show issue on map"
+msgstr "মানচিত্রে সমস্যাটি দেখুন"
+
+msgid "No issues match the current filters."
+msgstr "বর্তমান ফিল্টারে কোনো সমস্যা পাওয়া যায়নি।"
+
+msgid "Try clearing filters or report a new problem in your ward."
+msgstr "ফিল্টার মুছে আবার চেষ্টা করুন অথবা নতুন সমস্যা রিপোর্ট করুন।"
+
+msgid "3 quick steps • Works on slow networks & offline"
+msgstr "মাত্র ৩টি সহজ ধাপ • ধীর নেটওয়ার্ক ও অফলাইনেও কাজ করে"
+
+msgid "Close report form"
+msgstr "ফর্ম বন্ধ করুন"
+
+msgid "Report Steps"
+msgstr "রিপোর্টের ধাপসমূহ"
+
+msgid "Photo"
+msgstr "ছবি"
+
+msgid "Location"
+msgstr "অবস্থান"
+
+msgid "Details"
+msgstr "বিবরণ"
+
+msgid "Tap to Take On-Site Photo"
+msgstr "ছবি তুলতে এখানে ট্যাপ করুন"
+
+msgid "Auto-compressed under 400 KB for fast upload on mobile data"
+msgstr "মোবাইল ডেটায় দ্রুত আপলোডের জন্য স্বয়ংক্রিয়ভাবে ৪০০ KB-এর নিচে সংকুচিত হবে"
+
+msgid "Photo Preview"
+msgstr "ছবির প্রিভিউ"
+
+msgid "Next: Pin Location"
+msgstr "পরবর্তী: অবস্থান পিন করুন"
+
+msgid "Drag pin to exact spot"
+msgstr "পিনটি টেনে সঠিক স্থানে বসান"
+
+msgid "Use Current GPS"
+msgstr "বর্তমান জিপিএস ব্যবহার করুন"
+
+msgid "Landmark / Road (optional)"
+msgstr "রাস্তা / পরিচিত স্থান (ঐচ্ছিক)"
+
+msgid "Back"
+msgstr "পেছনে"
+
+msgid "Next: Category & Note"
+msgstr "পরবর্তী: ক্যাটাগরি ও বিবরণ"
+
+msgid "Problem Category"
+msgstr "সমস্যার ধরন (ক্যাটাগরি)"
+
+msgid "Short Note"
+msgstr "সংক্ষিপ্ত বিবরণ"
+
+msgid "Mobile Number (OTP Only — No Account Needed)"
+msgstr "মোবাইল নম্বর (শুধু ওটিপি — অ্যাকাউন্ট লাগবে না)"
+
+msgid "Send OTP"
+msgstr "ওটিপি পাঠান"
+
+msgid "6-digit OTP code"
+msgstr "৬ সংখ্যার ওটিপি কোড"
+
+msgid "Verify"
+msgstr "যাচাই করুন"
+
+msgid "Optional details (headline, ward, severity, your name)"
+msgstr "ঐচ্ছিক তথ্য (শিরোনাম, ওয়ার্ড, গুরুত্ব, আপনার নাম)"
+
+msgid "Headline (optional)"
+msgstr "শিরোনাম (ঐচ্ছিক)"
+
+msgid "Ward / Upazila (optional)"
+msgstr "ওয়ার্ড / উপজেলা (ঐচ্ছিক)"
+
+msgid "Severity (optional)"
+msgstr "গুরুত্ব (ঐচ্ছিক)"
+
+msgid "Uploading compressed report..."
+msgstr "সংকুচিত রিপোর্ট আপলোড হচ্ছে..."
+
+msgid "Similar issue already reported within 50 m"
+msgstr "৫০ মিটারের মধ্যে একই ধরনের সমস্যা ইতিমধ্যে রিপোর্ট করা হয়েছে"
+
+msgid "Submit separate report anyway"
+msgstr "তবুও আলাদা রিপোর্ট জমা দিন"
+
+msgid "Submit Report"
+msgstr "রিপোর্ট জমা দিন"
+
+msgid "Issue"
+msgstr "সমস্যা"
+
+msgid "Repair Progress Timeline"
+msgstr "মেরামত অগ্রগতির সময়রেখা"
+
+#, python-format
+msgid "Resolved in %(days)s days"
+msgstr "%(days)s দিনে সমাধানকৃত"
+
+msgid "Issue status milestones"
+msgstr "সমস্যা সমাধানের ধাপসমূহ"
+
+msgid "Priority"
+msgstr "অগ্রাধিকার"
+
+msgid "Reported by:"
+msgstr "রিপোর্ট করেছেন:"
+
+msgid "Before & After Repair Comparison"
+msgstr "মেরামতের আগে ও পরের তুলনা"
+
+msgid "Drag slider to compare"
+msgstr "তুলনা করতে স্লাইডার টানুন"
+
+msgid "Municipal Resolution Proof"
+msgstr "পৌর সমাধানের প্রমাণ ছবি"
+
+msgid "Citizen Evidence Photo"
+msgstr "নাগরিকের তোলা প্রমাণ ছবি"
+
+msgid "Before"
+msgstr "আগে"
+
+msgid "After"
+msgstr "পরে"
+
+msgid "Compare before and after repair photos"
+msgstr "মেরামতের আগে ও পরের ছবি তুলনা করুন"
+
+msgid "Photographic Evidence:"
+msgstr "আলোকচিত্র প্রমাণ:"
+
+msgid "Detailed Complaint Narrative:"
+msgstr "অভিযোগের বিস্তারিত বিবরণ:"
+
+msgid "Municipal Resolution Summary:"
+msgstr "পৌর সমাধানের সারসংক্ষেপ:"
+
+msgid "Tamper-Evident Image Verification"
+msgstr "ছবির সত্যতা ও হার্ডওয়্যার যাচাইকরণ"
+
+msgid "Hardware Make:"
+msgstr "ক্যামেরা নির্মাতা:"
+
+msgid "Camera Model:"
+msgstr "ক্যামেরা মডেল:"
+
+msgid "Authenticity Score:"
+msgstr "সত্যতা স্কোর:"
+
+msgid "Lifecycle Triage Timeline & Audit Trail"
+msgstr "কার্যক্রম সময়রেখা ও অডিট লগ"
+
+msgid "Issue registered. Awaiting initial municipal review."
+msgstr "সমস্যাটি নিবন্ধিত হয়েছে। প্রাথমিক পৌর পর্যালোচনার অপেক্ষায়।"
+
+msgid "Citizen Action Center"
+msgstr "নাগরিক পদক্ষেপ কেন্দ্র"
+
+msgid "Community Endorsement"
+msgstr "জনসমর্থন (আপভোট)"
+
+msgid "10+ upvotes triggers municipal escalation"
+msgstr "১০+ আপভোট পেলে জরুরি পৌর সতর্কতা চালু হয়"
+
+msgid "Upvotes"
+msgstr "আপভোট"
+
+msgid "Following Updates"
+msgstr "আপডেট অনুসরণ করছেন"
+
+msgid "Follow Issue Updates"
+msgstr "সমস্যার আপডেট অনুসরণ করুন"
+
+msgid "Share & Alert Ward Councillor"
+msgstr "শেয়ার ও ওয়ার্ড কাউন্সিলরকে জানান"
+
+msgid "Download Official PDF Petition"
+msgstr "অফিসিয়াল পিডিএফ আবেদন ডাউনলোড"
+
+msgid ""
+"Formal legal petition framed under Bangladesh Local Government Act 2009 & "
+"RTI Act 2009."
+msgstr "বাংলাদেশ স্থানীয় সরকার আইন ২০০৯ ও তথ্য অধিকার আইন ২০০৯ অনুযায়ী প্রস্তুতকৃত আবেদন।"
+
+msgid "Layer 3: Formal RTI Act 2009 Escalation"
+msgstr "স্তর ৩: তথ্য অধিকার আইন ২০০৯ আনুষ্ঠানিক পদক্ষেপ"
+
+msgid ""
+"RTI PDF petition auto-generated. Call National Helpline 333 with this issue "
+"ID for statutory follow-up."
+msgstr "আরটিআই পিডিএফ আবেদন স্বয়ংক্রিয়ভাবে তৈরি হয়েছে। এই আইডি উল্লেখ করে জাতীয় হেল্পলাইন ৩৩৩-এ কল করুন।"
+
+msgid "Layer 2: Social & Ward Councillor Alert (10–49 Upvotes)"
+msgstr "স্তর ২: সামাজিক ও ওয়ার্ড কাউন্সিলর সতর্কতা (১০–৪৯ আপভোট)"
+
+msgid "Share this report tagging your Ward Councillor to mobilize repairs."
+msgstr "দ্রুত মেরামতের জন্য আপনার ওয়ার্ড কাউন্সিলরকে ট্যাগ করে এই রিপোর্টটি শেয়ার করুন।"
+
+msgid "Layer 1: Public Visibility (0–9 Upvotes)"
+msgstr "স্তর ১: জনসম্মুখে দৃশ্যমানতা (০–৯ আপভোট)"
+
+msgid "Endorse and share to reach 10+ upvotes for official Councillor alert."
+msgstr "কাউন্সিলর সতর্কতা চালু করতে সমর্থন দিন ও শেয়ার করে ১০+ আপভোটে পৌঁছান।"
+
+msgid "Jurisdiction Authority"
+msgstr "এখতিয়ারভুক্ত কর্তৃপক্ষ"
+
+msgid "Ward:"
+msgstr "ওয়ার্ড:"
+
+msgid "Municipality:"
+msgstr "পৌরসভা:"
+
+msgid "Ward Councillor:"
+msgstr "ওয়ার্ড কাউন্সিলর:"
+
+msgid "Contact Phone:"
+msgstr "যোগাযোগের ফোন:"
+
+msgid "Responsible Dept:"
+msgstr "দায়িত্বপ্রাপ্ত বিভাগ:"
+
+msgid "Geographic Pinpoint (GPS)"
+msgstr "ভৌগোলিক অবস্থান (জিপিএস)"
+
+msgid "Issue Quick Actions"
+msgstr "দ্রুত পদক্ষেপ"
+
+msgid "Share"
+msgstr "শেয়ার"
+
+msgid "Petition"
+msgstr "আবেদন পিডিএফ"
+
+msgid "Authority Leaderboard — Fix My City Faridpur"
+msgstr "কর্তৃপক্ষ লিডারবোর্ড — ফিক্স মাই সিটি ফরিদপুর"
+
+msgid "Authority Public Support Rankings"
+msgstr "কর্তৃপক্ষের জনসমর্থন র‍্যাঙ্কিং"
+
+msgid "Municipal Authority Leaderboard"
+msgstr "পৌর কর্তৃপক্ষ লিডারবোর্ড"
+
+msgid ""
+"Authority members and Ward Councillors earn Credit Score points every time "
+"they resolve an upvoted citizen issue."
+msgstr "নাগরিকদের রিপোর্টকৃত সমস্যা সমাধান করলে কর্মকর্তা ও কাউন্সিলররা ক্রেডিট স্কোর অর্জন করেন।"
+
+msgid "Switch to Citizen Leaderboard"
+msgstr "নাগরিক লিডারবোর্ড দেখুন"
+
+msgid "Authority"
+msgstr "কর্তৃপক্ষ"
+
+msgid "Jurisdiction"
+msgstr "এখতিয়ার"
+
+msgid "Solved / Upvotes"
+msgstr "সমাধান / আপভোট"
+
+msgid "Complete Municipal Authority Credit Score Standings"
+msgstr "সম্পূর্ণ পৌর কর্তৃপক্ষ ক্রেডিট স্কোর তালিকা"
+
+msgid "Ranked by Official Credit Score and Resolved Upvoted Problems"
+msgstr "ক্রেডিট স্কোর ও সমাধানকৃত সমস্যার ভিত্তিতে ক্রমবিন্যাসকৃত"
+
+msgid "Open Official Triage Desk"
+msgstr "অফিসিয়াল কনসোল খুলুন"
+
+msgid "Authority Member"
+msgstr "কর্মকর্তা / কাউন্সিলর"
+
+msgid "Ward & Department"
+msgstr "ওয়ার্ড ও বিভাগ"
+
+msgid "Solved Issues"
+msgstr "সমাধানকৃত সমস্যা"
+
+msgid "Citizen Upvotes Honored"
+msgstr "সম্মানিত নাগরিক আপভোট"
+
+msgid "Credit Score"
+msgstr "ক্রেডিট স্কোর"
+
+msgid "Public Support Status"
+msgstr "জনসমর্থন পদক"
+
+msgid "Citizen Leaderboard — Fix My City Faridpur"
+msgstr "নাগরিক লিডারবোর্ড — ফিক্স মাই সিটি ফরিদপুর"
+
+msgid "Local Citizen Champions & Authority Prizes"
+msgstr "সেরা সচেতন নাগরিক ও সম্মাননা"
+
+msgid "Local Citizen Leaderboard"
+msgstr "স্থানীয় নাগরিক লিডারবোর্ড"
+
+msgid ""
+"Citizens who report broken infrastructure and mobilize community upvotes "
+"earn Citizen Credit Scores and official recognition."
+msgstr "যেসব নাগরিক অবকাঠামো সমস্যা রিপোর্ট করেন ও জনসমর্থন গড়ে তোলেন তাঁরা ক্রেডিট স্কোর ও সম্মাননা পান।"
+
+msgid "Switch to Authority Leaderboard"
+msgstr "কর্তৃপক্ষ লিডারবোর্ড দেখুন"
+
+msgid "Prized Citizen"
+msgstr "সম্মানিত নাগরিক"
+
+msgid "Problems Posted"
+msgstr "রিপোর্টকৃত সমস্যা"
+
+msgid "Public Upvotes"
+msgstr "জনসমর্থন আপভোট"
+
+msgid "Prized"
+msgstr "পুরস্কৃত"
+
+msgid "Local Citizen Credit Score & Prize Registry"
+msgstr "স্থানীয় নাগরিক ক্রেডিট স্কোর ও সম্মাননা তালিকা"
+
+msgid ""
+"Citizens are recognized by local ward authorities based on verified reports "
+"and community support"
+msgstr "যাচাইকৃত রিপোর্ট ও জনসমর্থনের ভিত্তিতে স্থানীয় ওয়ার্ড কর্তৃপক্ষ নাগরিকদের সম্মানিত করে"
+
+msgid "Report Problem & Earn Credit"
+msgstr "সমস্যা জানান ও ক্রেডিট অর্জন করুন"
+
+msgid "Local Citizen"
+msgstr "স্থানীয় নাগরিক"
+
+msgid "Ward Community"
+msgstr "ওয়ার্ড এলাকা"
+
+msgid "Reports Posted"
+msgstr "জমাকৃত রিপোর্ট"
+
+msgid "Upvotes Mobilized"
+msgstr "অর্জিত আপভোট"
+
+msgid "Local Authority Prize / Recognition"
+msgstr "কর্তৃপক্ষের সম্মাননা / পদক"
+
+msgid "Verified Community Reporter"
+msgstr "যাচাইকৃত নাগরিক রিপোর্টার"
+
+msgid "User Profile"
+msgstr "ব্যবহারকারী প্রোফাইল"
+
+msgid "Civic Home"
+msgstr "নাগরিক পোর্টাল"
+
+msgid "Edit Profile"
+msgstr "প্রোফাইল সম্পাদনা"
+
+msgid "Sign Out"
+msgstr "সাইন আউট"
+
+msgid "Change Profile Image"
+msgstr "প্রোফাইল ছবি পরিবর্তন"
+
+msgid "System Administrator"
+msgstr "সিস্টেম অ্যাডমিনিস্ট্রেটর"
+
+msgid "Verified Citizen Reporter"
+msgstr "যাচাইকৃত নাগরিক রিপোর্টার"
+
+msgid "Awarded by Local Authority"
+msgstr "স্থানীয় কর্তৃপক্ষ প্রদত্ত সম্মাননা"
+
+msgid "Identity & Verification"
+msgstr "পরিচয় ও যাচাইকরণ"
+
+msgid "OTP Verified"
+msgstr "ওটিপি যাচাইকৃত"
+
+msgid "Pending OTP"
+msgstr "ওটিপি অপেক্ষমাণ"
+
+msgid "National ID Status (Optional)"
+msgstr "জাতীয় পরিচয়পত্র অবস্থা (ঐচ্ছিক)"
+
+msgid "Salt-Hashed"
+msgstr "গোপন হ্যাশকৃত"
+
+msgid "Email"
+msgstr "ইমেইল"
+
+msgid "Mobile Phone"
+msgstr "মোবাইল ফোন"
+
+msgid "Member Since:"
+msgstr "সদস্য হয়েছেন:"
+
+msgid "Official Ward Jurisdiction"
+msgstr "অফিসিয়াল ওয়ার্ড এখতিয়ার"
+
+msgid "Enter Console"
+msgstr "কনসোলে প্রবেশ"
+
+msgid "Assigned Ward"
+msgstr "নির্ধারিত ওয়ার্ড"
+
+msgid "Department & Employee ID"
+msgstr "বিভাগ ও কর্মচারী আইডি"
+
+msgid "Civic Engagement Summary"
+msgstr "নাগরিক অংশগ্রহণের সারসংক্ষেপ"
+
+msgid "Total Reports"
+msgstr "মোট রিপোর্ট"
+
+msgid "Endorsements"
+msgstr "প্রদত্ত সমর্থন"
+
+msgid "Recent Civic Reports"
+msgstr "সাম্প্রতিক নাগরিক রিপোর্ট"
+
+msgid "Report New Issue"
+msgstr "নতুন সমস্যা জানান"
+
+msgid "View"
+msgstr "দেখুন"
+
+msgid "No civic issues logged yet."
+msgstr "এখনো কোনো সমস্যা রিপোর্ট করা হয়নি।"
+
+msgid "Update Profile Details"
+msgstr "প্রোফাইল তথ্য হালনাগাদ"
+
+msgid "Close profile modal"
+msgstr "প্রোফাইল বক্স বন্ধ করুন"
+
+msgid "Profile Image"
+msgstr "প্রোফাইল ছবি"
+
+msgid "First Name"
+msgstr "নামের প্রথম অংশ"
+
+msgid "Last Name"
+msgstr "নামের শেষ অংশ"
+
+msgid "Phone Number"
+msgstr "মোবাইল নম্বর"
+
+msgid "Official Designation"
+msgstr "অফিসিয়াল পদবি"
+
+msgid "Save Changes"
+msgstr "পরিবর্তন সংরক্ষণ করুন"
+
+msgid "Cancel"
+msgstr "বাতিল"
+
+#~ msgid "Faridpur"
+#~ msgstr "ফরিদপুর"
+
+#~ msgid "Authority Alert & Public Support Dispatch"
+#~ msgstr "কর্তৃপক্ষ সতর্কবার্তা ও জনসমর্থন বার্তা"
+
+#~ msgid "Faridpur Triage Desk"
+#~ msgstr "ফরিদপুর ট্রায়াজ ডেস্ক"
+
+#~ msgid ""
+#~ "Manage infrastructure work orders, inspect AI-verified community "
+#~ "complaints, dispatch engineering crews, and upload verifiable "
+#~ "photographic proof of resolution."
+#~ msgstr ""
+#~ "অবকাঠামো কার্যাদেশ পরিচালনা করুন, যাচাইকৃত অভিযোগ পরিদর্শন করুন, মেরামত দল "
+#~ "পাঠান এবং সমাধানের ছবি আপলোড করুন।"
+
+#~ msgid "Filter by Ward"
+#~ msgstr "ওয়ার্ড অনুযায়ী ফিল্টার"
+
+#~ msgid "Active Civic Complaints & Triage Queue"
+#~ msgstr "সক্রিয় নাগরিক অভিযোগ তালিকা"
+
+#~ msgid "Real-Time Municipal Action Log"
+#~ msgstr "তাৎক্ষণিক পৌর কার্যক্রম লগ"
+
+#~ msgid "ID"
+#~ msgstr "আইডি"
+
+#~ msgid "Issue Title & Hazard"
+#~ msgstr "সমস্যার শিরোনাম ও বিবরণ"
+
+#~ msgid "AI / Hardware Check"
+#~ msgstr "এআই / ক্যামেরা যাচাই"
+
+#~ msgid "Triage Actions"
+#~ msgstr "পদক্ষেপ"
+
+#~ msgid "Camera EXIF"
+#~ msgstr "ক্যামেরা যাচাইকৃত"
+
+#~ msgid "AI Optical"
+#~ msgstr "এআই যাচাইকৃত"
+
+#~ msgid "Fix My City — Faridpur Zilla Civic Infrastructure Issue Tracker"
+#~ msgstr "ফিক্স মাই সিটি — ফরিদপুর জেলা নাগরিক সমস্যা ট্র্যাকার"
+
+#~ msgid "Top Contributors"
+#~ msgstr "সেরা অবদানকারী"
+
+#~ msgid "#1 Top Contributor"
+#~ msgstr "#১ সেরা অবদানকারী"
+
+#~ msgid "Top Contributor"
+#~ msgstr "সেরা অবদানকারী"
+
+#~ msgid "Upvotes Earned"
+#~ msgstr "প্রাপ্ত আপভোট"
+
+#~ msgid "OFFICIAL"
+#~ msgstr "কর্মকর্তা"
+
+#~ msgid "CITIZEN"
+#~ msgstr "নাগরিক"
+
+#~ msgid "Previous contributor"
+#~ msgstr "পূর্ববর্তী অবদানকারী"
+
+#~ msgid "Next contributor"
+#~ msgstr "পরবর্তী অবদানকারী"
+
+#~ msgid "Slide"
+#~ msgstr "স্লাইড"
+
+#~ msgid "Post Problem (35+ Credit)"
+#~ msgstr "সমস্যা জানান (+৩৫ ক্রেডিট)"
+
+#~ msgid "Problems Near Me — Faridpur Zilla"
+#~ msgstr "আমার আশেপাশের সমস্যা — ফরিদপুর জেলা"
+
+#~ msgid "Close nearby map"
+#~ msgstr "ম্যাপ বন্ধ করুন"
+
+#~ msgid "Loading nearby issues..."
+#~ msgstr "আশেপাশের সমস্যা খোঁজা হচ্ছে..."
+
+#~ msgid "reports"
+#~ msgstr "টি রিপোর্ট"
+
+#~ msgid "Pending"
+#~ msgstr "অপেক্ষমাণ"
+
+#~ msgid "Faridpur Repair Progress Pie Chart"
+#~ msgstr "ফরিদপুর মেরামত অগ্রগতির পাই চার্ট"
+
+#~ msgid "Hardware Timestamp:"
+#~ msgstr "ছবি তোলার সময়:"
+
+#~ msgid "1-Click Civic Dispatch & Councillor Call Notice"
+#~ msgstr "১-ক্লিকে কাউন্সিলর নোটিশ ও শেয়ার"
+

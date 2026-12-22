@@ -1,14 +1,47 @@
 import os
-import shutil
 from pathlib import Path
+from django.core.exceptions import ImproperlyConfigured
+import dj_database_url
+from django.utils.translation import gettext_lazy as _
+
+try:
+    from dotenv import load_dotenv
+except ImportError:
+    load_dotenv = None
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-SECRET_KEY = os.environ.get('SECRET_KEY', 'django-insecure-fix-my-city-civic-issue-tracker-key-dev-only')
+if load_dotenv is not None:
+    load_dotenv(BASE_DIR / '.env')
 
-DEBUG = True
+IS_VERCEL = os.environ.get('VERCEL') == '1' or os.environ.get('VERCEL_ENV') is not None
 
-ALLOWED_HOSTS = ['*']
+_default_debug = 'False' if IS_VERCEL else 'True'
+DEBUG = os.environ.get('DEBUG', _default_debug).strip().lower() in ('1', 'true', 'yes', 'on')
+
+_env_secret_key = os.environ.get('SECRET_KEY', '').strip()
+if not _env_secret_key:
+    if not DEBUG:
+        raise ImproperlyConfigured("SECRET_KEY environment variable must be set when DEBUG is False.")
+    SECRET_KEY = 'django-insecure-fix-my-city-civic-issue-tracker-key-dev-only'
+else:
+    SECRET_KEY = _env_secret_key
+
+_raw_allowed_hosts = os.environ.get('ALLOWED_HOSTS', '').strip()
+if _raw_allowed_hosts:
+    ALLOWED_HOSTS = [h.strip() for h in _raw_allowed_hosts.split(',') if h.strip()]
+elif DEBUG:
+    ALLOWED_HOSTS = ['127.0.0.1', 'localhost', 'testserver']
+elif IS_VERCEL:
+    ALLOWED_HOSTS = ['.vercel.app', '.now.sh']
+else:
+    ALLOWED_HOSTS = ['127.0.0.1', 'localhost']
+
+ENABLE_DEMO_LOGIN = os.environ.get('ENABLE_DEMO_LOGIN', 'False').strip().lower() in ('1', 'true', 'yes', 'on')
+
+UPVOTE_IP_RATE_LIMIT = int(os.environ.get('UPVOTE_IP_RATE_LIMIT', '10'))
+UPVOTE_IP_RATE_WINDOW_SECONDS = int(os.environ.get('UPVOTE_IP_RATE_WINDOW_SECONDS', '60'))
+MAX_UPVOTE_CREDIT_PER_ISSUE = int(os.environ.get('MAX_UPVOTE_CREDIT_PER_ISSUE', '50'))
 
 CSRF_TRUSTED_ORIGINS = [
     'https://*.vercel.app',
@@ -24,12 +57,15 @@ INSTALLED_APPS = [
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
+    'storages',
     'issues',
 ]
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
+    'whitenoise.middleware.WhiteNoiseMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
+    'django.middleware.locale.LocaleMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
@@ -48,6 +84,7 @@ TEMPLATES = [
             'context_processors': [
                 'django.template.context_processors.debug',
                 'django.template.context_processors.request',
+                'django.template.context_processors.i18n',
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
             ],
@@ -57,53 +94,93 @@ TEMPLATES = [
 
 WSGI_APPLICATION = 'fix_my_city.wsgi.application'
 
-# On Vercel Serverless (read-only filesystem), copy bundled SQLite DB to writable /tmp/db.sqlite3
-IS_VERCEL = os.environ.get('VERCEL') == '1' or os.environ.get('VERCEL_ENV') is not None
-DB_PATH = BASE_DIR / 'db.sqlite3'
-
-if IS_VERCEL:
-    TMP_DB_PATH = Path('/tmp/db.sqlite3')
-    if not TMP_DB_PATH.exists() and DB_PATH.exists():
-        try:
-            shutil.copyfile(DB_PATH, TMP_DB_PATH)
-        except Exception:
-            pass
-    DB_PATH = TMP_DB_PATH
-
-DATABASES = {
-    'default': {
-        'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': DB_PATH,
+# Database: PostgreSQL via DATABASE_URL in production; SQLite for local dev
+_database_url = os.environ.get('DATABASE_URL', '').strip()
+if _database_url:
+    DATABASES = {
+        'default': dj_database_url.parse(
+            _database_url,
+            conn_max_age=int(os.environ.get('DB_CONN_MAX_AGE', '60')),
+            conn_health_checks=True,
+            ssl_require=(not DEBUG and not _database_url.startswith('sqlite')),
+        )
     }
-}
+elif IS_VERCEL and not DEBUG:
+    raise ImproperlyConfigured(
+        "DATABASE_URL environment variable (PostgreSQL) is required on Vercel production."
+    )
+else:
+    DATABASES = {
+        'default': {
+            'ENGINE': 'django.db.backends.sqlite3',
+            'NAME': BASE_DIR / 'db.sqlite3',
+        }
+    }
 
 AUTH_USER_MODEL = 'issues.CustomUser'
 
 AUTH_PASSWORD_VALIDATORS = [
-    { 'NAME': 'django.contrib.auth.password_validation.UserAttributeSimilarityValidator' },
-    { 'NAME': 'django.contrib.auth.password_validation.MinimumLengthValidator' },
+    {'NAME': 'django.contrib.auth.password_validation.UserAttributeSimilarityValidator'},
+    {'NAME': 'django.contrib.auth.password_validation.MinimumLengthValidator'},
+    {'NAME': 'django.contrib.auth.password_validation.CommonPasswordValidator'},
+    {'NAME': 'django.contrib.auth.password_validation.NumericPasswordValidator'},
 ]
 
-LANGUAGE_CODE = 'en-us'
+LANGUAGE_CODE = 'bn'
+LANGUAGES = [
+    ('bn', _('Bangla')),
+    ('en', _('English')),
+]
+LOCALE_PATHS = [BASE_DIR / 'locale']
 TIME_ZONE = 'Asia/Dhaka'
 USE_I18N = True
 USE_TZ = True
 
-# Static & Media Assets
+# Static Files (WhiteNoise) & Media Object Storage (Cloudinary or S3-compatible; local in DEBUG)
 STATIC_URL = '/static/'
 STATICFILES_DIRS = [BASE_DIR / 'static']
+STATIC_ROOT = BASE_DIR / 'staticfiles'
 
 MEDIA_URL = '/media/'
-if IS_VERCEL:
-    TMP_MEDIA_ROOT = Path('/tmp/media')
-    if not TMP_MEDIA_ROOT.exists() and (BASE_DIR / 'media').exists():
-        try:
-            shutil.copytree(BASE_DIR / 'media', TMP_MEDIA_ROOT, dirs_exist_ok=True)
-        except Exception:
-            pass
-    MEDIA_ROOT = TMP_MEDIA_ROOT
+MEDIA_ROOT = BASE_DIR / 'media'
+
+_s3_bucket = os.environ.get('AWS_STORAGE_BUCKET_NAME', '').strip()
+_cloudinary_url = os.environ.get('CLOUDINARY_URL', '').strip()
+_cloudinary_cloud = os.environ.get('CLOUDINARY_CLOUD_NAME', '').strip()
+
+if not DEBUG and _s3_bucket:
+    AWS_ACCESS_KEY_ID = os.environ.get('AWS_ACCESS_KEY_ID', '').strip()
+    AWS_SECRET_ACCESS_KEY = os.environ.get('AWS_SECRET_ACCESS_KEY', '').strip()
+    AWS_STORAGE_BUCKET_NAME = _s3_bucket
+    AWS_S3_REGION_NAME = os.environ.get('AWS_S3_REGION_NAME', 'auto').strip()
+    AWS_S3_ENDPOINT_URL = os.environ.get('AWS_S3_ENDPOINT_URL', '').strip() or None
+    AWS_S3_CUSTOM_DOMAIN = os.environ.get('AWS_S3_CUSTOM_DOMAIN', '').strip() or None
+    AWS_S3_FILE_OVERWRITE = False
+    AWS_QUERYSTRING_AUTH = os.environ.get('AWS_QUERYSTRING_AUTH', 'False').strip().lower() in ('1', 'true', 'yes')
+    _default_media_storage = {'BACKEND': 'storages.backends.s3.S3Storage'}
+elif not DEBUG and (_cloudinary_url or _cloudinary_cloud):
+    INSTALLED_APPS += ['cloudinary_storage', 'cloudinary']
+    if _cloudinary_cloud:
+        CLOUDINARY_STORAGE = {
+            'CLOUD_NAME': _cloudinary_cloud,
+            'API_KEY': os.environ.get('CLOUDINARY_API_KEY', '').strip(),
+            'API_SECRET': os.environ.get('CLOUDINARY_API_SECRET', '').strip(),
+        }
+    _default_media_storage = {'BACKEND': 'cloudinary_storage.storage.MediaCloudinaryStorage'}
+elif IS_VERCEL and not DEBUG:
+    raise ImproperlyConfigured(
+        "Object storage must be configured on Vercel when DEBUG is False "
+        "(set CLOUDINARY_URL or AWS_STORAGE_BUCKET_NAME + S3 credentials)."
+    )
 else:
-    MEDIA_ROOT = BASE_DIR / 'media'
+    _default_media_storage = {'BACKEND': 'django.core.files.storage.FileSystemStorage'}
+
+STORAGES = {
+    'default': _default_media_storage,
+    'staticfiles': {
+        'BACKEND': 'whitenoise.storage.CompressedStaticFilesStorage',
+    },
+}
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
@@ -119,4 +196,19 @@ EMAIL_PORT = 587
 EMAIL_USE_TLS = True
 DEFAULT_FROM_EMAIL = 'notifications@fixmycity.bd'
 COUNCIL_CONTACT_EMAIL = 'authority@dncc.gov.bd'
+
+# Cookie & Production Transport Security
+SESSION_COOKIE_HTTPONLY = True
+SESSION_COOKIE_SAMESITE = 'Lax'
+CSRF_COOKIE_SAMESITE = 'Lax'
+SESSION_COOKIE_SECURE = not DEBUG
+CSRF_COOKIE_SECURE = not DEBUG
+SECURE_CONTENT_TYPE_NOSNIFF = True
+
+if not DEBUG:
+    SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+    SECURE_SSL_REDIRECT = os.environ.get('SECURE_SSL_REDIRECT', 'True').strip().lower() in ('1', 'true', 'yes', 'on')
+    SECURE_HSTS_SECONDS = int(os.environ.get('SECURE_HSTS_SECONDS', '31536000'))
+    SECURE_HSTS_INCLUDE_SUBDOMAINS = True
+    SECURE_HSTS_PRELOAD = True
 

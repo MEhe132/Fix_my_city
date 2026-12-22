@@ -34,10 +34,15 @@ urlpatterns = [
     # Quick Demo Persona Switcher (Citizen vs Municipal Official)
     path('demo-role/<str:role>/', views.quick_demo_role_switch, name='quick_demo_role'),
 
+    # PWA Service Worker (root scope)
+    path('sw.js', views.service_worker_view, name='service_worker'),
+
     # JSON APIs
     path('api/issues/', views.api_issues_json, name='api_issues'),
     path('api/upvote/<int:issue_id>/', views.upvote_issue_api, name='api_upvote'),
     path('api/verify-image/', views.verify_image_api, name='api_verify_image'),
+    path('api/report-otp/send/', views.send_report_otp_api, name='api_send_report_otp'),
+    path('api/report-otp/verify/', views.verify_report_otp_api, name='api_verify_report_otp'),
     path('api/reverse-geocode/', views.reverse_geocode_api, name='api_reverse_geocode'),
     path('api/ip-locate/', views.ip_locate_api, name='api_ip_locate'),
 ]

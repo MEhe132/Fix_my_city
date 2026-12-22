@@ -5,13 +5,19 @@ formal PDF petitions, municipal authority dashboard, and public ward accountabil
 """
 
 from datetime import timedelta
+from django.conf import settings
+from django.db import IntegrityError, transaction
 from django.shortcuts import render, redirect, get_object_or_404
-from django.http import JsonResponse, HttpResponse
+from django.http import JsonResponse, HttpResponse, HttpResponseForbidden, Http404
 from django.db.models import Q, Count, Avg, Sum, F
 from django.contrib import messages
 from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.decorators import login_required
 from django.utils import timezone
+from django.utils.http import url_has_allowed_host_and_scheme
+from django.utils.translation import gettext as _, gettext_lazy
+from django.views.decorators.csrf import csrf_protect
+from django.views.decorators.http import require_POST
 from .models import Issue, Ward, Department, Upvote, StatusHistory, CustomUser, OTPRecord, hash_nid
 from .forms import (
     IssueForm, MunicipalTriageForm, CitizenRegistrationForm,
@@ -178,14 +184,14 @@ def _build_seven_day_promo_slides():
 
 
 CATEGORY_CARDS = [
-    ('Pothole', 'Road', 'Potholes & broken roads', 'road.jpg'),
-    ('Bridge', 'Bridge', 'Bridges & culverts', 'bridge.jpg'),
-    ('Streetlight', 'Streetlight', 'Lights & electrical', 'streetlight.jpg'),
-    ('Water Leak', 'Water Supply', 'Pipe leaks & supply', 'water.jpg'),
-    ('Sanitation', 'Waste', 'Garbage & sanitation', 'waste.jpg'),
-    ('Waterlogging', 'Drainage', 'Waterlogging & drains', 'drainage.jpg'),
-    ('Footpath', 'Footpath', 'Sidewalks & manholes', 'footpath.jpg'),
-    ('Other', 'Other', 'Other civic issues', 'other.jpg'),
+    ('Pothole', gettext_lazy('Road'), gettext_lazy('Potholes & broken roads'), 'road.jpg'),
+    ('Bridge', gettext_lazy('Bridge'), gettext_lazy('Bridges & culverts'), 'bridge.jpg'),
+    ('Streetlight', gettext_lazy('Streetlight'), gettext_lazy('Lights & electrical'), 'streetlight.jpg'),
+    ('Water Leak', gettext_lazy('Water Supply'), gettext_lazy('Pipe leaks & supply'), 'water.jpg'),
+    ('Sanitation', gettext_lazy('Waste'), gettext_lazy('Garbage & sanitation'), 'waste.jpg'),
+    ('Waterlogging', gettext_lazy('Drainage'), gettext_lazy('Waterlogging & drains'), 'drainage.jpg'),
+    ('Footpath', gettext_lazy('Footpath'), gettext_lazy('Sidewalks & manholes'), 'footpath.jpg'),
+    ('Other', gettext_lazy('Other'), gettext_lazy('Other civic issues'), 'other.jpg'),
 ]
 
 
@@ -209,16 +215,16 @@ def _build_top_contributors(limit=6):
     for u in users:
         if u.role == 'OFFICIAL':
             count = Issue.objects.filter(resolved_by=u).count()
-            stat_label = 'Issues Resolved'
+            stat_label = _('Issues Resolved')
         else:
             count = u.reported_issues.count()
-            stat_label = 'Issues Reported'
+            stat_label = _('Issues Reported')
         upvotes = u.reported_issues.aggregate(s=Sum('upvotes_count'))['s'] or 0
         result.append({
             'name': u.get_full_name() or u.username,
             'username': u.username,
             'role': u.role,
-            'designation': u.designation or ('Municipal Official' if u.role == 'OFFICIAL' else 'Community Reporter'),
+            'designation': u.designation or (_('Municipal Official') if u.role == 'OFFICIAL' else _('Community Reporter')),
             'ward': u.assigned_ward.ward_number if u.assigned_ward else 'Faridpur Zilla',
             'avatar_url': u.avatar_url,
             'credit_score': u.credit_score,
@@ -326,6 +332,7 @@ def index_view(request):
         'search_query': search_query,
         'sort_by': sort_by,
         'form': form,
+        'verified_reporter_phone': request.session.get('verified_reporter_phone', ''),
     }
     return render(request, 'issues/index.html', context)
 
@@ -353,85 +360,179 @@ def issue_detail_view(request, issue_id):
     return render(request, 'issues/issue_detail.html', context)
 
 
+def _get_client_ip(request):
+    xff = request.META.get('HTTP_X_FORWARDED_FOR')
+    if xff:
+        return xff.split(',')[0].strip()
+    return request.META.get('REMOTE_ADDR') or '127.0.0.1'
+
+
+def _find_nearest_ward(lat, lng):
+    best_ward = None
+    best_dist = None
+    for w in Ward.objects.all():
+        d = (w.center_latitude - lat) ** 2 + (w.center_longitude - lng) ** 2
+        if best_dist is None or d < best_dist:
+            best_dist = d
+            best_ward = w
+    return best_ward
+
+
+def service_worker_view(request):
+    """Serves the PWA Service Worker at root scope (/sw.js) for offline reporting & sync."""
+    sw_path = settings.BASE_DIR / 'static' / 'js' / 'sw.js'
+    content = sw_path.read_text(encoding='utf-8') if sw_path.exists() else ''
+    response = HttpResponse(content, content_type='application/javascript; charset=utf-8')
+    response['Service-Worker-Allowed'] = '/'
+    response['Cache-Control'] = 'no-cache'
+    return response
+
+
+@require_POST
+@csrf_protect
+def send_report_otp_api(request):
+    """Dispatches a 6-digit phone OTP so citizens can report issues without creating a full account."""
+    raw_phone = (request.POST.get('phone_number') or '').strip()
+    norm_phone = normalize_identifier(raw_phone)
+    if not norm_phone or '@' in norm_phone or len(norm_phone) < 10:
+        return JsonResponse({
+            'status': 'error',
+            'message': _('Please enter a valid 11-digit Bangladeshi mobile number (e.g., 017XXXXXXXX).'),
+        }, status=400)
+
+    res = send_verification_otp(norm_phone, purpose='quick_report', full_name=_('Citizen Reporter'))
+    if res['success']:
+        payload = {'status': 'success', 'phone': norm_phone, 'message': res['message']}
+        if settings.DEBUG:
+            payload['dev_code'] = res.get('dev_code')
+        return JsonResponse(payload)
+    return JsonResponse({'status': 'error', 'message': res['message']}, status=429 if res.get('cooldown') else 400)
+
+
+@require_POST
+@csrf_protect
+def verify_report_otp_api(request):
+    """Verifies phone OTP for account-less reporting and stores verified phone in session."""
+    raw_phone = (request.POST.get('phone_number') or '').strip()
+    otp_code = (request.POST.get('otp_code') or '').strip()
+    norm_phone = normalize_identifier(raw_phone)
+    if not norm_phone or not otp_code:
+        return JsonResponse({
+            'status': 'error',
+            'message': _('Mobile number and 6-digit OTP code are required.'),
+        }, status=400)
+
+    res = verify_otp_code(norm_phone, otp_code, purpose='quick_report')
+    if res['success']:
+        request.session['verified_reporter_phone'] = norm_phone
+        return JsonResponse({'status': 'success', 'phone': norm_phone, 'message': res['message']})
+    return JsonResponse({'status': 'error', 'message': res['message']}, status=400)
+
+
+@require_POST
+@csrf_protect
 def create_issue_view(request):
     """
-    Processes Photo Upload, AI/EXIF Combine Verification, and Issue Submission.
+    Processes 3-Step Mobile Issue Submission:
+    Allows either an authenticated user OR phone-number OTP verification (no full account needed).
     """
-    if request.method == 'POST':
-        form = IssueForm(request.POST, request.FILES)
-        photo_file = request.FILES.get('photo')
-
-        if form.is_valid():
-            issue = form.save(commit=False)
-
-            # Link logged-in reporter if authenticated
-            if request.user.is_authenticated:
-                issue.reporter = request.user
-                if not issue.reporter_name or issue.reporter_name == 'Anonymous Citizen':
-                    issue.reporter_name = request.user.get_full_name() or request.user.username
-
-            # 1. Combine AI Verification & Hardware EXIF Pipeline
-            if photo_file:
-                verification = verify_civic_image(photo_file)
-
-                # Rejection if flagged as AI or digital art
-                if not verification['is_genuine']:
-                    error_msg = verification.get(
-                        'alert_message',
-                        "⚠️ Image detected as AI-generated or digital art. Please upload a genuine on-site photograph."
-                    )
-                    if request.headers.get('x-requested-with') == 'XMLHttpRequest':
-                        return JsonResponse({'status': 'error', 'ai_flagged': True, 'message': error_msg}, status=400)
-                    messages.error(request, error_msg)
-                    return redirect('index')
-
-                # Store verification results
-                issue.verification_status = verification['verification_status']
-                issue.ai_confidence_score = verification['confidence_score']
-                issue.camera_make = verification['camera_make']
-                issue.camera_model = verification['camera_model']
-                issue.exif_timestamp = verification['exif_timestamp']
-
-                # Automatically adopt EXIF GPS if not manually dragged on map
-                if verification['lat'] and verification['lng'] and (not issue.latitude or issue.latitude == 23.8103):
-                    issue.latitude = verification['lat']
-                    issue.longitude = verification['lng']
-
-            # Dhaka center default fallback
-            if not issue.latitude or not issue.longitude:
-                issue.latitude = 23.8103
-                issue.longitude = 90.4125
-
-            issue.save()
-
-            # Award Citizen Credit Score for reporting and calling the authority
-            if request.user.is_authenticated:
-                request.user.credit_score = (request.user.credit_score or 100) + 35
-                if not request.user.authority_prize_title:
-                    ward_tag = issue.ward.ward_number if issue.ward else "Municipal"
-                    request.user.authority_prize_title = f"Prized by {ward_tag} Authority • Active Civic Reporter"
-                request.user.save(update_fields=['credit_score', 'authority_prize_title'])
-
-            # Record initial status log
-            StatusHistory.objects.create(
-                issue=issue,
-                changed_by=request.user if request.user.is_authenticated else None,
-                old_status='Created',
-                new_status=issue.status,
-                comment=f"Report logged by {issue.reporter_name}. Verification: {issue.verification_status}."
-            )
-
-            if request.headers.get('x-requested-with') == 'XMLHttpRequest':
-                return JsonResponse({'status': 'success', 'issue_id': issue.id, 'redirect_url': f'/issues/{issue.id}/'})
-
-            messages.success(request, f"Issue #{issue.id} registered successfully with {issue.verification_status}!")
-            return redirect('issue_detail', issue_id=issue.id)
+    verified_phone = request.session.get('verified_reporter_phone', '')
+    if not request.user.is_authenticated and not verified_phone:
+        posted_phone = normalize_identifier(request.POST.get('reporter_phone', ''))
+        posted_otp = (request.POST.get('report_otp_code') or '').strip()
+        if posted_phone and posted_otp:
+            otp_res = verify_otp_code(posted_phone, posted_otp, purpose='quick_report')
+            if otp_res['success']:
+                verified_phone = posted_phone
+                request.session['verified_reporter_phone'] = verified_phone
+            else:
+                if request.headers.get('x-requested-with') == 'XMLHttpRequest':
+                    return JsonResponse({'status': 'error', 'otp_required': True, 'message': otp_res['message']}, status=400)
+                messages.error(request, otp_res['message'])
+                return redirect('index')
         else:
+            msg = _('Please verify your mobile number with a 6-digit OTP (or sign in) to submit a report.')
             if request.headers.get('x-requested-with') == 'XMLHttpRequest':
-                errors = form.errors.as_json()
-                return JsonResponse({'status': 'error', 'errors': errors}, status=400)
-            messages.error(request, "Please check the form inputs.")
+                return JsonResponse({'status': 'error', 'otp_required': True, 'message': msg}, status=403)
+            messages.error(request, msg)
+            return redirect('index')
 
+    form = IssueForm(request.POST, request.FILES)
+    photo_file = request.FILES.get('photo')
+
+    if form.is_valid():
+        issue = form.save(commit=False)
+
+        # Link logged-in reporter or phone-OTP verified reporter
+        if request.user.is_authenticated:
+            issue.reporter = request.user
+            if not issue.reporter_name or issue.reporter_name == 'Anonymous Citizen':
+                issue.reporter_name = request.user.get_full_name() or request.user.username
+            if not issue.reporter_phone and request.user.phone_number:
+                issue.reporter_phone = request.user.phone_number
+        elif verified_phone:
+            issue.reporter_phone = verified_phone
+
+        # 1. Combine AI Verification & Hardware EXIF Pipeline
+        if photo_file:
+            verification = verify_civic_image(photo_file)
+
+            if not verification['is_genuine']:
+                error_msg = verification.get(
+                    'alert_message',
+                    _("⚠️ Image detected as AI-generated or digital art. Please upload a genuine on-site photograph.")
+                )
+                if request.headers.get('x-requested-with') == 'XMLHttpRequest':
+                    return JsonResponse({'status': 'error', 'ai_flagged': True, 'message': error_msg}, status=400)
+                messages.error(request, error_msg)
+                return redirect('index')
+
+            issue.verification_status = verification['verification_status']
+            issue.ai_confidence_score = verification['confidence_score']
+            issue.camera_make = verification['camera_make']
+            issue.camera_model = verification['camera_model']
+            issue.exif_timestamp = verification['exif_timestamp']
+
+            if verification['lat'] and verification['lng'] and (not issue.latitude or issue.latitude in (23.8103, 23.6070)):
+                issue.latitude = verification['lat']
+                issue.longitude = verification['lng']
+
+        # Faridpur Sadar center default fallback
+        if not issue.latitude or not issue.longitude:
+            issue.latitude = 23.6070
+            issue.longitude = 89.8429
+
+        # Auto-assign nearest ward if omitted in quick 3-step flow
+        if not issue.ward_id:
+            issue.ward = _find_nearest_ward(issue.latitude, issue.longitude)
+
+        issue.save()
+
+        if request.user.is_authenticated:
+            request.user.credit_score = (request.user.credit_score or 100) + 35
+            if not request.user.authority_prize_title:
+                ward_tag = issue.ward.ward_number if issue.ward else "Municipal"
+                request.user.authority_prize_title = f"Prized by {ward_tag} Authority • Active Civic Reporter"
+            request.user.save(update_fields=['credit_score', 'authority_prize_title'])
+
+        StatusHistory.objects.create(
+            issue=issue,
+            changed_by=request.user if request.user.is_authenticated else None,
+            old_status='Created',
+            new_status=issue.status,
+            comment=f"Report logged by {issue.reporter_name}. Verification: {issue.verification_status}."
+        )
+
+        if request.headers.get('x-requested-with') == 'XMLHttpRequest':
+            return JsonResponse({'status': 'success', 'issue_id': issue.id, 'redirect_url': f'/issues/{issue.id}/'})
+
+        messages.success(request, _("Issue #%(id)s registered successfully!") % {'id': issue.id})
+        return redirect('issue_detail', issue_id=issue.id)
+
+    if request.headers.get('x-requested-with') == 'XMLHttpRequest':
+        errors = form.errors.as_json()
+        return JsonResponse({'status': 'error', 'errors': errors, 'message': _('Please enter a category and short note.')}, status=400)
+    messages.error(request, _("Please check the form inputs."))
     return redirect('index')
 
 
@@ -492,71 +593,103 @@ def api_issues_json(request):
     return JsonResponse({'issues': data})
 
 
+@require_POST
+@csrf_protect
 def upvote_issue_api(request, issue_id):
     """
-    AJAX Upvote endpoint with session de-duplication and Priority Threshold alert.
+    AJAX Upvote endpoint with user/session de-duplication, IP rate-limiting,
+    per-issue reporter credit cap, and Priority Threshold alert.
     """
-    if request.method == 'POST':
-        issue = get_object_or_404(Issue, id=issue_id)
-        
-        # Ensure session exists
-        if not request.session.session_key:
-            request.session.save()
-        session_key = request.session.session_key
+    issue = get_object_or_404(Issue, id=issue_id)
 
-        user = request.user if request.user.is_authenticated else None
+    # Ensure session exists
+    if not request.session.session_key:
+        request.session.save()
+    session_key = request.session.session_key
 
-        # Check existing upvote
-        already_voted = False
-        if user:
-            already_voted = Upvote.objects.filter(issue=issue, user=user).exists()
-        else:
-            already_voted = Upvote.objects.filter(issue=issue, session_key=session_key).exists()
+    user = request.user if request.user.is_authenticated else None
 
-        if already_voted:
-            return JsonResponse({
-                'status': 'already_voted',
-                'message': 'You have already upvoted this civic issue.',
-                'upvotes': issue.upvotes_count
-            })
+    # Check existing upvote by user (logged-in) or session key
+    if user:
+        already_voted = Upvote.objects.filter(
+            Q(issue=issue, user=user) | Q(issue=issue, session_key=session_key)
+        ).exists()
+    else:
+        already_voted = Upvote.objects.filter(issue=issue, session_key=session_key).exists()
 
-        Upvote.objects.create(
-            issue=issue,
-            user=user,
-            session_key=session_key
-        )
-
-        issue.upvotes_count = F('upvotes_count') + 1
-        issue.save()
-        issue.refresh_from_db()
-
-        # Reward reporter's Citizen Credit Score when community supports their report
-        if issue.reporter:
-            issue.reporter.credit_score = (issue.reporter.credit_score or 100) + 5
-            if issue.upvotes_count >= 10 and not issue.reporter.authority_prize_title:
-                ward_tag = issue.ward.ward_number if issue.ward else "Municipal"
-                issue.reporter.authority_prize_title = f"Prized by {ward_tag} Authority • Civic Hero Award"
-            issue.reporter.save(update_fields=['credit_score', 'authority_prize_title'])
-
-        # Check threshold (10+ upvotes triggers civic escalation)
-        notified = False
-        if issue.upvotes_count >= 10 and not issue.threshold_notified:
-            issue.threshold_notified = True
-            if issue.status == 'Pending Verification':
-                issue.status = 'Under Review'
-            issue.save()
-            send_council_threshold_email(issue)
-            notified = True
-
+    if already_voted:
         return JsonResponse({
-            'status': 'success',
-            'upvotes': issue.upvotes_count,
-            'is_escalated': issue.is_escalated,
-            'threshold_notified': notified,
-            'message': 'Upvote recorded!'
+            'status': 'already_voted',
+            'message': _('You have already upvoted this civic issue.'),
+            'upvotes': issue.upvotes_count
         })
 
-    return JsonResponse({'status': 'error', 'message': 'Invalid HTTP method'}, status=400)
+    # Per-IP sliding-window rate limit
+    client_ip = _get_client_ip(request)
+    rate_limit = getattr(settings, 'UPVOTE_IP_RATE_LIMIT', 10)
+    window_secs = getattr(settings, 'UPVOTE_IP_RATE_WINDOW_SECONDS', 60)
+    cutoff = timezone.now() - timedelta(seconds=window_secs)
+    if Upvote.objects.filter(ip_address=client_ip, created_at__gte=cutoff).count() >= rate_limit:
+        return JsonResponse({
+            'status': 'rate_limited',
+            'message': _('Too many upvotes from this IP address. Please wait before voting again.'),
+            'upvotes': issue.upvotes_count,
+        }, status=429)
+
+    try:
+        with transaction.atomic():
+            Upvote.objects.create(
+                issue=issue,
+                user=user,
+                session_key=session_key,
+                ip_address=client_ip,
+            )
+    except IntegrityError:
+        return JsonResponse({
+            'status': 'already_voted',
+            'message': _('You have already upvoted this civic issue.'),
+            'upvotes': issue.upvotes_count
+        })
+
+    issue.upvotes_count = F('upvotes_count') + 1
+    issue.save(update_fields=['upvotes_count'])
+    issue.refresh_from_db()
+
+    # Reward reporter's Citizen Credit Score (capped per issue, no self-upvote farming)
+    if issue.reporter and (not user or user.id != issue.reporter_id):
+        max_credit = getattr(settings, 'MAX_UPVOTE_CREDIT_PER_ISSUE', 50)
+        already_awarded = issue.reporter_credit_awarded or 0
+        credit_delta = min(5, max(0, max_credit - already_awarded))
+        fields_to_update = []
+        if credit_delta > 0:
+            issue.reporter.credit_score = (issue.reporter.credit_score or 100) + credit_delta
+            fields_to_update.append('credit_score')
+            issue.reporter_credit_awarded = already_awarded + credit_delta
+            issue.save(update_fields=['reporter_credit_awarded'])
+        if issue.upvotes_count >= 10 and not issue.reporter.authority_prize_title:
+            ward_tag = issue.ward.ward_number if issue.ward else "Municipal"
+            issue.reporter.authority_prize_title = f"Prized by {ward_tag} Authority • Civic Hero Award"
+            fields_to_update.append('authority_prize_title')
+        if fields_to_update:
+            issue.reporter.save(update_fields=fields_to_update)
+
+    # Check threshold (10+ upvotes triggers civic escalation)
+    notified = False
+    if issue.upvotes_count >= 10 and not issue.threshold_notified:
+        issue.threshold_notified = True
+        if issue.status == 'Pending Verification':
+            issue.status = 'Under Review'
+        issue.save(update_fields=['threshold_notified', 'status'])
+        send_council_threshold_email(issue)
+        notified = True
+
+    return JsonResponse({
+        'status': 'success',
+        'upvotes': issue.upvotes_count,
+        'is_escalated': issue.is_escalated,
+        'threshold_notified': notified,
+        'message': 'Upvote recorded!'
+    })
 
 
 def download_petition_pdf_view(request, issue_id):
@@ -807,93 +940,118 @@ def authority_dashboard_view(request):
 
 
 
+@require_POST
+@csrf_protect
 def update_issue_status_view(request, issue_id):
     """
     Processes official triage actions: changing status, resolution proof photo, remarks.
+    Requires an authenticated, approved official assigned to the issue's ward or department.
     """
+    user = request.user
+    if not user.is_authenticated:
+        return HttpResponseForbidden("Authentication required.")
+
+    if not user.is_superuser:
+        if not (user.role == 'OFFICIAL' and user.is_official_approved):
+            return HttpResponseForbidden("Approved municipal official credentials required.")
+
     issue = get_object_or_404(Issue, id=issue_id)
 
-    if request.method == 'POST':
-        form = MunicipalTriageForm(request.POST, request.FILES)
-        if form.is_valid():
-            old_status = issue.status
-            new_status = form.cleaned_data['status']
-            department = form.cleaned_data.get('department')
-            notes = form.cleaned_data.get('resolution_notes')
-            proof_photo = form.cleaned_data.get('resolution_proof_photo')
+    if not user.is_superuser:
+        in_ward = bool(user.assigned_ward_id and issue.ward_id == user.assigned_ward_id)
+        in_dept = bool(user.assigned_department_id and issue.department_id == user.assigned_department_id)
+        if not (in_ward or in_dept):
+            return HttpResponseForbidden("You do not have jurisdiction over this issue's ward or department.")
 
-            issue.status = new_status
-            if department:
-                issue.department = department
-            if notes:
-                issue.resolution_notes = notes
-            if proof_photo:
-                issue.resolution_proof_photo = proof_photo
+    form = MunicipalTriageForm(request.POST, request.FILES)
+    if form.is_valid():
+        old_status = issue.status
+        new_status = form.cleaned_data['status']
+        department = form.cleaned_data.get('department')
+        notes = form.cleaned_data.get('resolution_notes')
+        proof_photo = form.cleaned_data.get('resolution_proof_photo')
 
-            if new_status == 'Resolved' and not issue.resolved_at:
-                issue.resolved_at = timezone.now()
-            if new_status == 'Resolved' and request.user.is_authenticated:
-                issue.resolved_by = request.user
-                # Award Authority Credit Score for solving upvoted community problems
-                bonus_points = 60 + (issue.upvotes_count * 4)
-                request.user.credit_score = (request.user.credit_score or 100) + bonus_points
-                if not request.user.authority_prize_title:
-                    request.user.authority_prize_title = "Public Support Star • Rapid Problem Solver"
-                request.user.save(update_fields=['credit_score', 'authority_prize_title'])
+        issue.status = new_status
+        if department:
+            issue.department = department
+        if notes:
+            issue.resolution_notes = notes
+        if proof_photo:
+            issue.resolution_proof_photo = proof_photo
 
-            issue.save()
+        if new_status == 'Resolved' and not issue.resolved_at:
+            issue.resolved_at = timezone.now()
+        if new_status == 'Resolved':
+            issue.resolved_by = user
+            bonus_points = 60 + (issue.upvotes_count * 4)
+            user.credit_score = (user.credit_score or 100) + bonus_points
+            if not user.authority_prize_title:
+                user.authority_prize_title = "Public Support Star • Rapid Problem Solver"
+            user.save(update_fields=['credit_score', 'authority_prize_title'])
 
-            # Record audit history
-            StatusHistory.objects.create(
-                issue=issue,
-                changed_by=request.user if request.user.is_authenticated else None,
-                old_status=old_status,
-                new_status=new_status,
-                comment=notes or f"Status updated to {new_status} by municipal official.",
-                proof_photo=proof_photo
-            )
+        issue.save()
 
-            messages.success(request, f"Issue #{issue.id} updated to '{new_status}' successfully.")
-            
-            next_url = request.POST.get('next') or request.META.get('HTTP_REFERER')
-            if next_url:
-                return redirect(next_url)
-            return redirect('issue_detail', issue_id=issue.id)
+        # Record audit history
+        StatusHistory.objects.create(
+            issue=issue,
+            changed_by=user,
+            old_status=old_status,
+            new_status=new_status,
+            comment=notes or f"Status updated to {new_status} by municipal official.",
+            proof_photo=proof_photo
+        )
+
+        messages.success(request, _("Issue #%(id)s updated to '%(status)s' successfully.") % {'id': issue.id, 'status': new_status})
+
+        next_url = request.POST.get('next') or request.META.get('HTTP_REFERER')
+        if next_url and url_has_allowed_host_and_scheme(
+            url=next_url,
+            allowed_hosts={request.get_host()},
+            require_https=request.is_secure(),
+        ):
+            return redirect(next_url)
+        return redirect('issue_detail', issue_id=issue.id)
 
     return redirect('issue_detail', issue_id=issue.id)
 
 
 def quick_demo_role_switch(request, role):
     """
-    Convenience view for academic project demo & grading.
-    Allows testing both Citizen and Municipal Official personas instantly.
+    Convenience view for local academic demo & grading.
+    Active ONLY when both settings.DEBUG and settings.ENABLE_DEMO_LOGIN are True.
     """
+    if not (settings.DEBUG and getattr(settings, 'ENABLE_DEMO_LOGIN', False)):
+        raise Http404("Page not found.")
+
     if role == 'official':
-        official_user = CustomUser.objects.filter(role='OFFICIAL').first()
+        official_user = CustomUser.objects.filter(role='OFFICIAL', is_official_approved=True).first()
         if not official_user:
             ward = Ward.objects.first()
             dept = Department.objects.first()
-            official_user = CustomUser.objects.create_user(
+            official_user = CustomUser(
                 username='ward19_official',
                 email='official19@dncc.gov.bd',
-                password='password123',
                 role='OFFICIAL',
                 assigned_ward=ward,
                 assigned_department=dept,
-                designation='Assistant Executive Engineer'
+                designation='Assistant Executive Engineer',
+                is_official_approved=True,
             )
+            official_user.set_unusable_password()
+            official_user.save()
         login(request, official_user)
         messages.info(request, f"Logged in as Municipal Authority: {official_user.username}")
         return redirect('authority_dashboard')
     elif role == 'citizen':
         citizen_user = CustomUser.objects.filter(role='CITIZEN').first()
         if not citizen_user:
-            citizen_user = CustomUser.objects.create_user(
+            citizen_user = CustomUser(
                 username='citizen_arif',
                 email='arif@gmail.com',
-                password='password123',
-                role='CITIZEN'
+                role='CITIZEN',
             )
+            citizen_user.set_unusable_password()
+            citizen_user.save()
         login(request, citizen_user)
         messages.info(request, f"Logged in as Citizen: {citizen_user.username}")
         return redirect('index')
@@ -938,15 +1096,15 @@ def login_view(request):
                 user = authenticate(request, username=user_match.username, password=password)
                 if user is not None:
                     if role == 'OFFICIAL' and not user.is_official():
-                        messages.error(request, "This account does not have municipal authority clearance. Please sign in as Citizen.")
+                        messages.error(request, _("This account does not have municipal authority clearance. Please sign in as Citizen."))
                         return render(request, 'auth/login.html', {'form': form, 'active_role': role, 'auth_type': auth_type})
                     login(request, user)
-                    messages.success(request, f"Welcome back, {user.first_name or user.username}!")
+                    messages.success(request, _("Welcome back, %(name)s!") % {'name': user.first_name or user.username})
                     if user.is_official():
                         return redirect('authority_dashboard')
                     return redirect('index')
 
-            messages.error(request, "Invalid credentials. Please verify your Gmail/phone/username and password.")
+            messages.error(request, _("Invalid credentials. Please verify your Gmail/phone/username and password."))
             return render(request, 'auth/login.html', {'form': form, 'active_role': role, 'auth_type': auth_type})
 
         # 2. Fast OTP-based authentication (Gmail / SMS)
@@ -958,7 +1116,7 @@ def login_view(request):
             ).first()
 
             if not user_match:
-                messages.error(request, f"No registered account found matching '{raw_identifier}'. Please create an account first.")
+                messages.error(request, _("No registered account found matching '%(id)s'. Please create an account first.") % {'id': raw_identifier})
                 return render(request, 'auth/login.html', {'form': form, 'active_role': role, 'auth_type': auth_type})
 
             dest = user_match.email or user_match.phone_number
@@ -1001,7 +1159,7 @@ def register_citizen_view(request):
                 password=cd['password'],
                 role='CITIZEN',
                 nid_number=cd.get('nid_clean', ''),
-                nid_hash=cd.get('nid_hash', ''),
+                nid_hash=cd.get('nid_hash') or None,
                 is_verified=False
             )
 
@@ -1013,7 +1171,7 @@ def register_citizen_view(request):
             request.session['pending_identifier'] = dest
             request.session['pending_purpose'] = 'signup_citizen'
 
-            messages.success(request, f"Account registered! {res['message']}")
+            messages.success(request, _("Account registered! %(msg)s") % {'msg': res['message']})
             return redirect('verify_otp')
     else:
         form = CitizenRegistrationForm()
@@ -1054,7 +1212,7 @@ def register_official_view(request):
             request.session['pending_identifier'] = cd['email']
             request.session['pending_purpose'] = 'signup_official'
 
-            messages.success(request, f"Municipal Official profile registered! {res['message']}")
+            messages.success(request, _("Municipal Official profile registered! %(msg)s") % {'msg': res['message']})
             return redirect('verify_otp')
     else:
         form = OfficialRegistrationForm()
@@ -1071,15 +1229,17 @@ def verify_otp_view(request):
     purpose = request.session.get('pending_purpose', 'signup_citizen')
 
     if not user_id or not identifier:
-        messages.warning(request, "No pending verification found. Please sign in or register.")
+        messages.warning(request, _("No pending verification found. Please sign in or register."))
         return redirect('login')
 
     user = get_object_or_404(CustomUser, id=user_id)
 
-    # In dev mode, fetch active OTP for grading convenience
+    # Only expose dev_code in DEBUG mode
     clean_id = normalize_identifier(identifier)
-    latest_otp = OTPRecord.objects.filter(identifier=clean_id, purpose=purpose, is_verified=False).first()
-    dev_code = latest_otp.otp_code if (latest_otp and not latest_otp.is_expired()) else None
+    dev_code = None
+    if settings.DEBUG:
+        latest_otp = OTPRecord.objects.filter(identifier=clean_id, purpose=purpose, is_verified=False).first()
+        dev_code = latest_otp.otp_code if (latest_otp and not latest_otp.is_expired()) else None
 
     if request.method == 'POST':
         form = OTPVerifyForm(request.POST)
@@ -1096,7 +1256,7 @@ def verify_otp_view(request):
                     if k in request.session:
                         del request.session[k]
 
-                messages.success(request, f"🎉 Verification successful! Welcome {user.first_name or user.username}.")
+                messages.success(request, _("🎉 Verification successful! Welcome %(name)s.") % {'name': user.first_name or user.username})
                 if user.is_official():
                     return redirect('authority_dashboard')
                 return redirect('profile')
@@ -1134,7 +1294,10 @@ def resend_otp_api(request):
 
         res = send_verification_otp(identifier, purpose=purpose, full_name=user_name)
         if res['success']:
-            return JsonResponse({'status': 'success', 'message': res['message'], 'dev_code': res.get('dev_code')})
+            payload = {'status': 'success', 'message': res['message']}
+            if settings.DEBUG:
+                payload['dev_code'] = res.get('dev_code')
+            return JsonResponse(payload)
         return JsonResponse({'status': 'error', 'message': res['message']}, status=429 if res.get('cooldown') else 400)
 
     return JsonResponse({'status': 'error', 'message': 'Method not allowed'}, status=405)
@@ -1145,7 +1308,7 @@ def logout_view(request):
     Terminates user session and redirects to civic dashboard.
     """
     logout(request)
-    messages.info(request, "You have been logged out.")
+    messages.info(request, _("You have been logged out."))
     return redirect('index')
 
 
