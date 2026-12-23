@@ -1068,6 +1068,38 @@ def quick_demo_role_switch(request, role):
         return redirect('index')
 
 
+def _find_user_by_identifier(raw_identifier: str):
+    """
+    Safely resolves a CustomUser from a username, email, phone number, or employee ID
+    without matching blank strings or accidental digit substrings in usernames.
+    """
+    raw = (raw_identifier or '').strip()
+    if not raw:
+        return None
+
+    # 1. Exact username match (case-insensitive)
+    by_username = CustomUser.objects.filter(username__iexact=raw).first()
+    if by_username:
+        return by_username
+
+    # 2. Exact email match
+    if '@' in raw:
+        return CustomUser.objects.filter(email__iexact=raw.lower()).exclude(email='').first()
+
+    # 3. Official government employee ID match
+    by_emp_id = CustomUser.objects.filter(gov_employee_id__iexact=raw).exclude(gov_employee_id='').first()
+    if by_emp_id:
+        return by_emp_id
+
+    # 4. Bangladeshi mobile number match (only when input contains no letters and >= 10 digits)
+    if not any(ch.isalpha() for ch in raw):
+        clean_phone = normalize_identifier(raw)
+        if len(clean_phone) >= 10:
+            return CustomUser.objects.filter(phone_number__icontains=clean_phone).exclude(phone_number='').first()
+
+    return None
+
+
 def login_view(request):
     """
     Unified, strict Sign-In page.
@@ -1093,11 +1125,7 @@ def login_view(request):
         # 1. Password-based authentication
         if auth_type == 'password':
             password = request.POST.get('password', '')
-            user_match = CustomUser.objects.filter(
-                Q(username__iexact=raw_identifier) |
-                Q(email__iexact=clean_id) |
-                Q(phone_number__icontains=clean_id)
-            ).first()
+            user_match = _find_user_by_identifier(raw_identifier)
 
             if user_match:
                 if not user_match.is_active:
@@ -1151,11 +1179,7 @@ def login_view(request):
 
         # 2. Fast OTP-based authentication (Gmail / SMS)
         elif auth_type == 'otp':
-            user_match = CustomUser.objects.filter(
-                Q(email__iexact=clean_id) |
-                Q(phone_number__icontains=clean_id) |
-                Q(username__iexact=raw_identifier)
-            ).first()
+            user_match = _find_user_by_identifier(raw_identifier)
 
             if not user_match:
                 messages.error(request, _("No registered account found matching '%(id)s'. Please create an account first.") % {'id': raw_identifier})

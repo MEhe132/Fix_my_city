@@ -188,7 +188,8 @@ html.dark .smart-navbar.nav-elevated {
         order: 0;
         width: auto;
         display: grid;
-        grid-template-columns: repeat(5, 134px);
+        grid-auto-flow: column;
+        grid-auto-columns: 134px;
         gap: 0.5rem;
         align-items: center;
         overflow-x: visible;
@@ -204,7 +205,7 @@ html.dark .smart-navbar.nav-elevated {
 
 @media (min-width: 1280px) {
     .nav-links-grid {
-        grid-template-columns: repeat(5, 152px);
+        grid-auto-columns: 152px;
         gap: 0.625rem;
     }
 }

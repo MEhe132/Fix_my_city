@@ -76,10 +76,12 @@
                         <span>{% trans "Ward Scorecard" %}</span>
                     </a>
 
+                    {% if user.is_authenticated and user.is_official %}
                     <a href="{% url 'authority_dashboard' %}" class="nav-btn {% if request.resolver_match.url_name == 'authority_dashboard' %}nav-btn-active{% endif %}">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
                         <span>{% trans "Official Console" %}</span>
                     </a>
+                    {% endif %}
                 </nav>
 
                 <!-- Right: Quick Language Toggle (BN/EN) + Account + Gear Settings -->

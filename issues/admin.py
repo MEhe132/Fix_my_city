@@ -32,6 +32,23 @@ class CustomUserAdmin(UserAdmin):
         updated = queryset.update(is_active=True)
         self.message_user(request, f"{updated} user account(s) have been unblocked.")
 
+    def has_delete_permission(self, request, obj=None):
+        # Prevent an admin from deleting their own currently signed-in account
+        if obj is not None and obj.pk == request.user.pk:
+            return False
+        return super().has_delete_permission(request, obj=obj)
+
+    def delete_queryset(self, request, queryset):
+        # Exclude the currently signed-in admin from bulk "Delete selected users"
+        if queryset.filter(pk=request.user.pk).exists():
+            self.message_user(
+                request,
+                "Skipped deleting your own currently signed-in Super Admin account for safety.",
+                level='WARNING',
+            )
+            queryset = queryset.exclude(pk=request.user.pk)
+        super().delete_queryset(request, queryset)
+
 
 @admin.register(Ward)
 class WardAdmin(admin.ModelAdmin):

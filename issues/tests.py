@@ -105,7 +105,7 @@ class AuthenticationAndIdentityTest(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "Welcome back")
 
-        # POST login with credentials
+        # POST login with credentials (email)
         login_res = self.client.post(reverse('login'), {
             'role': 'CITIZEN',
             'auth_type': 'password',
@@ -113,11 +113,30 @@ class AuthenticationAndIdentityTest(TestCase):
             'password': 'Password123!'
         }, follow=True)
         self.assertEqual(login_res.status_code, 200)
+        self.assertTrue(login_res.wsgi_request.user.is_authenticated)
 
         # Logout
         logout_res = self.client.get(reverse('logout'), follow=True)
         self.assertEqual(logout_res.status_code, 200)
         self.assertContains(logout_res, "You have been logged out.")
+
+        # Verify username login works even for later-created accounts (regression for blank clean_id matching first DB row)
+        admin_user = CustomUser.objects.create_superuser(
+            username='admin',
+            email='admin@fixmycity.bd',
+            password='adminpassword123',
+            role='ADMIN',
+            is_verified=True,
+        )
+        admin_login = self.client.post(reverse('login'), {
+            'role': 'CITIZEN',
+            'auth_type': 'password',
+            'identifier': 'admin',
+            'password': 'adminpassword123',
+        }, follow=True)
+        self.assertEqual(admin_login.status_code, 200)
+        self.assertEqual(admin_login.wsgi_request.user.pk, admin_user.pk)
+        self.client.get(reverse('logout'))
 
     def test_unverified_email_blocked_until_verification_link_clicked(self):
         from django.core import mail
