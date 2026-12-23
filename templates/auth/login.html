@@ -3,133 +3,908 @@
 
 {% block title %}{% trans "Sign In — Fix My City Faridpur" %}{% endblock %}
 
-{% block content %}
-<div class="max-w-xl mx-auto w-full py-4 sm:py-8">
+{% block extra_css %}
+<style>
+    /* ======================================================================
+       Self-Contained Full-Bleed Login Page Styles (No JIT Tailwind Dependency)
+       ====================================================================== */
+    .fmc-login-shell {
+        min-height: 100vh;
+        width: 100%;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        position: relative;
+        overflow-x: hidden;
+        padding: 28px 20px;
+        box-sizing: border-box;
+        background-color: #3b5c57;
+        background-image:
+            linear-gradient(
+                100deg,
+                rgba(17, 42, 39, 0.68) 0%,
+                rgba(24, 55, 51, 0.42) 38%,
+                rgba(35, 68, 63, 0.14) 65%,
+                rgba(232, 242, 237, 0.16) 100%
+            ),
+            url("{% static 'img/faridpur_map_bg.jpg' %}");
+        background-size: cover;
+        background-position: center center;
+        background-repeat: no-repeat;
+    }
 
-    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 sm:p-9 shadow-xl relative overflow-hidden transition-colors">
-        
-        <div class="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-blue-600 via-emerald-500 to-purple-600"></div>
+    @media (min-width: 640px) {
+        .fmc-login-shell {
+            padding: 34px 40px;
+        }
+    }
 
-        <!-- Header -->
-        <div class="text-center mb-7">
-            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-bold bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800 mb-3">
-                <span>🛡️ {% trans "Verified Civic Portal" %}</span>
-                <span class="text-slate-400">•</span>
-                <span>{% trans "Faridpur Pourashava" %}</span>
+    @media (min-width: 1024px) {
+        .fmc-login-shell {
+            padding: 40px 64px;
+        }
+    }
+
+    .fmc-login-topbar,
+    .fmc-login-bottombar {
+        width: 100%;
+        max-width: 1240px;
+        margin-left: auto;
+        margin-right: auto;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        position: relative;
+        z-index: 10;
+    }
+
+    .fmc-brand-link {
+        display: inline-flex;
+        align-items: center;
+        gap: 12px;
+        text-decoration: none;
+    }
+
+    .fmc-brand-badge {
+        width: 42px;
+        height: 42px;
+        border-radius: 12px;
+        background: #e6f0eb;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        color: #175948;
+        box-shadow: 0 6px 18px rgba(10, 30, 26, 0.22);
+        transition: transform 0.18s ease;
+        flex-shrink: 0;
+    }
+
+    .fmc-brand-link:hover .fmc-brand-badge {
+        transform: translateY(-1px) scale(1.03);
+    }
+
+    .fmc-brand-title {
+        color: #ffffff;
+        font-size: 1.3rem;
+        font-weight: 800;
+        letter-spacing: -0.02em;
+        text-shadow: 0 2px 10px rgba(10, 28, 25, 0.35);
+    }
+
+    .fmc-back-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 7px 15px;
+        border-radius: 999px;
+        font-size: 12px;
+        font-weight: 600;
+        color: rgba(255, 255, 255, 0.92);
+        text-decoration: none;
+        background: rgba(20, 48, 44, 0.52);
+        border: 1px solid rgba(255, 255, 255, 0.22);
+        backdrop-filter: blur(10px);
+        -webkit-backdrop-filter: blur(10px);
+        transition: background 0.18s ease, color 0.18s ease;
+    }
+
+    .fmc-back-pill:hover {
+        background: rgba(20, 48, 44, 0.75);
+        color: #ffffff;
+    }
+
+    /* Main 2-Column Split Stage */
+    .fmc-login-stage {
+        width: 100%;
+        max-width: 1240px;
+        margin: auto;
+        padding: 32px 0;
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        justify-content: space-between;
+        gap: 36px;
+        position: relative;
+        z-index: 10;
+    }
+
+    @media (min-width: 860px) {
+        .fmc-login-stage {
+            flex-direction: row;
+            align-items: center;
+            gap: 36px;
+            padding: 24px 0;
+        }
+    }
+
+    @media (min-width: 1100px) {
+        .fmc-login-stage {
+            gap: 48px;
+        }
+    }
+
+    /* Left Hero Column */
+    .fmc-hero-col {
+        flex: 1 1 auto;
+        max-width: 460px;
+        color: #ffffff;
+    }
+
+    .fmc-eyebrow {
+        display: inline-flex;
+        align-items: center;
+        gap: 9px;
+        font-size: 11.5px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.15em;
+        color: rgba(224, 244, 235, 0.92);
+        margin-bottom: 18px;
+    }
+
+    .fmc-eyebrow-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: #8be0b0;
+        box-shadow: 0 0 10px rgba(139, 224, 176, 0.65);
+        display: inline-block;
+        flex-shrink: 0;
+    }
+
+    .fmc-hero-heading {
+        font-size: clamp(2.5rem, 4.8vw, 4.15rem);
+        font-weight: 800;
+        line-height: 1.05;
+        letter-spacing: -0.03em;
+        color: #ffffff;
+        margin: 0 0 20px 0;
+        text-shadow: 0 4px 22px rgba(10, 28, 25, 0.28);
+    }
+
+    .fmc-hero-subtext {
+        font-size: 1.02rem;
+        line-height: 1.6;
+        font-weight: 500;
+        color: rgba(232, 244, 240, 0.9);
+        max-width: 380px;
+        margin: 0 0 28px 0;
+        text-shadow: 0 2px 10px rgba(10, 28, 25, 0.25);
+    }
+
+    .fmc-explore-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 13px;
+        padding: 10px 18px 10px 11px;
+        border-radius: 16px;
+        text-decoration: none;
+        background: rgba(23, 55, 51, 0.6);
+        border: 1px solid rgba(255, 255, 255, 0.24);
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
+        box-shadow: 0 10px 26px rgba(10, 28, 25, 0.22);
+        transition: background 0.18s ease, transform 0.18s ease;
+    }
+
+    .fmc-explore-pill:hover {
+        background: rgba(20, 48, 44, 0.78);
+        transform: translateY(-1px);
+    }
+
+    .fmc-explore-icon {
+        width: 38px;
+        height: 38px;
+        border-radius: 11px;
+        background: #e3efe9;
+        color: #175948;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+    }
+
+    .fmc-explore-title {
+        display: block;
+        font-size: 12.5px;
+        font-weight: 700;
+        color: #ffffff;
+        line-height: 1.3;
+    }
+
+    .fmc-explore-meta {
+        display: block;
+        font-size: 11.5px;
+        color: rgba(214, 234, 227, 0.84);
+        line-height: 1.35;
+    }
+
+    /* Right Frosted Login Card */
+    .fmc-card-col {
+        width: 100%;
+        max-width: 425px;
+        flex-shrink: 0;
+        margin-left: auto;
+        margin-right: auto;
+    }
+
+    @media (min-width: 860px) {
+        .fmc-card-col {
+            margin-right: 0;
+        }
+    }
+
+    .fmc-glass-card {
+        width: 100%;
+        box-sizing: border-box;
+        border-radius: 26px;
+        padding: 34px 30px;
+        background: rgba(239, 246, 242, 0.91);
+        backdrop-filter: blur(20px);
+        -webkit-backdrop-filter: blur(20px);
+        border: 1px solid rgba(255, 255, 255, 0.78);
+        box-shadow: 0 26px 65px -12px rgba(12, 34, 30, 0.34);
+        color: #162925;
+    }
+
+    @media (min-width: 480px) {
+        .fmc-glass-card {
+            padding: 38px 36px;
+        }
+    }
+
+    .fmc-card-title {
+        font-size: 1.75rem;
+        font-weight: 800;
+        letter-spacing: -0.025em;
+        color: #152824;
+        margin: 0;
+        line-height: 1.2;
+    }
+
+    .fmc-card-subtitle {
+        font-size: 13.5px;
+        color: #4f635e;
+        margin: 6px 0 0 0;
+        line-height: 1.45;
+    }
+
+    /* Alerts inside Card */
+    .fmc-alert-list {
+        margin-top: 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+    }
+
+    .fmc-alert {
+        padding: 10px 13px;
+        border-radius: 12px;
+        font-size: 12px;
+        font-weight: 600;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+    }
+
+    .fmc-alert-error {
+        background: #fff1f2;
+        color: #9f1239;
+        border: 1px solid #fecdd3;
+    }
+
+    .fmc-alert-success {
+        background: #ecfdf5;
+        color: #065f46;
+        border: 1px solid #a7f3d0;
+    }
+
+    .fmc-alert-info {
+        background: #f0fdfa;
+        color: #115e59;
+        border: 1px solid #99f6e4;
+    }
+
+    .fmc-alert-warning {
+        background: #fffbeb;
+        color: #92400e;
+        border: 1px solid #fde68a;
+    }
+
+    .fmc-verify-banner {
+        margin-top: 14px;
+        padding: 13px 14px;
+        border-radius: 13px;
+        background: #f0fdf4;
+        border: 1px solid #a7f3d0;
+        color: #14532d;
+        font-size: 12px;
+        line-height: 1.5;
+    }
+
+    .fmc-verify-actions {
+        margin-top: 10px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+
+    .fmc-resend-btn {
+        border: 1px solid #186250;
+        background: #ffffff;
+        color: #186250;
+        border-radius: 8px;
+        padding: 5px 11px;
+        font-size: 11.5px;
+        font-weight: 700;
+        cursor: pointer;
+        transition: background 0.15s ease, color 0.15s ease;
+    }
+
+    .fmc-resend-btn:hover {
+        background: #186250;
+        color: #ffffff;
+    }
+
+    .fmc-alert-close {
+        background: none;
+        border: none;
+        font-size: 16px;
+        font-weight: 700;
+        color: inherit;
+        opacity: 0.7;
+        cursor: pointer;
+        padding: 0 2px;
+        line-height: 1;
+    }
+
+    /* Segmented Role Tabs */
+    .fmc-role-tabs {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 4px;
+        padding: 4px;
+        background: #d1ded8;
+        border-radius: 12px;
+        margin: 22px 0;
+    }
+
+    .fmc-role-tab {
+        border: none;
+        border-radius: 9px;
+        padding: 9.5px 10px;
+        font-size: 13px;
+        font-weight: 600;
+        color: #3c534d;
+        background: transparent;
+        cursor: pointer;
+        transition: all 0.16s ease;
+        text-align: center;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .fmc-role-tab:hover {
+        color: #152824;
+    }
+
+    .fmc-role-tab.is-active {
+        background: #ffffff;
+        color: #163a32;
+        font-weight: 700;
+        box-shadow: 0 1px 4px rgba(15, 35, 30, 0.1);
+    }
+
+    /* Form Fields */
+    .fmc-field-group {
+        margin-bottom: 16px;
+    }
+
+    .fmc-label {
+        display: block;
+        font-size: 12.5px;
+        font-weight: 700;
+        color: #1d322d;
+        margin-bottom: 7px;
+    }
+
+    .fmc-input-wrap {
+        position: relative;
+        width: 100%;
+    }
+
+    .fmc-input-icon-left {
+        position: absolute;
+        left: 14px;
+        top: 50%;
+        transform: translateY(-50%);
+        width: 17px;
+        height: 17px;
+        color: #6a7f79;
+        pointer-events: none;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .fmc-input {
+        width: 100%;
+        height: 46px;
+        box-sizing: border-box;
+        padding: 0 14px 0 42px;
+        border-radius: 12px;
+        border: 1px solid #bfd0c8;
+        background: rgba(255, 255, 255, 0.78);
+        font-size: 14px;
+        font-weight: 500;
+        color: #152824;
+        outline: none;
+        transition: border-color 0.16s ease, box-shadow 0.16s ease, background 0.16s ease;
+    }
+
+    .fmc-input.has-right-btn {
+        padding-right: 44px;
+    }
+
+    .fmc-input::placeholder {
+        color: #7d918b;
+        font-weight: 400;
+    }
+
+    .fmc-input:focus {
+        border-color: #186250;
+        background: #ffffff;
+        box-shadow: 0 0 0 3px rgba(24, 98, 80, 0.14);
+    }
+
+    .fmc-eye-btn {
+        position: absolute;
+        right: 10px;
+        top: 50%;
+        transform: translateY(-50%);
+        width: 30px;
+        height: 30px;
+        border: none;
+        background: transparent;
+        color: #5c716b;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        border-radius: 8px;
+        padding: 0;
+    }
+
+    .fmc-eye-btn:hover {
+        color: #152824;
+        background: rgba(20, 60, 50, 0.06);
+    }
+
+    /* OTP Mode Callout */
+    .fmc-otp-box {
+        padding: 12px 14px;
+        border-radius: 12px;
+        background: rgba(220, 242, 232, 0.85);
+        border: 1px solid #a7d7c2;
+        color: #13473a;
+        font-size: 12px;
+        line-height: 1.45;
+        margin-bottom: 16px;
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 10px;
+    }
+
+    /* Meta Row: Remember Me + Use OTP */
+    .fmc-meta-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        margin: 4px 0 18px 0;
+        font-size: 12.5px;
+    }
+
+    .fmc-remember-label {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        color: #465a55;
+        font-weight: 500;
+        cursor: pointer;
+        user-select: none;
+    }
+
+    .fmc-checkbox {
+        width: 15px;
+        height: 15px;
+        accent-color: #186250;
+        border-radius: 4px;
+        cursor: pointer;
+        margin: 0;
+    }
+
+    .fmc-link-btn {
+        background: none;
+        border: none;
+        padding: 0;
+        color: #17614e;
+        font-size: 12.5px;
+        font-weight: 700;
+        cursor: pointer;
+        text-decoration: none;
+    }
+
+    .fmc-link-btn:hover {
+        text-decoration: underline;
+    }
+
+    /* Primary Submit Button */
+    .fmc-submit-btn {
+        width: 100%;
+        height: 48px;
+        border: none;
+        border-radius: 12px;
+        background: #186250;
+        color: #ffffff;
+        font-size: 14.5px;
+        font-weight: 700;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        cursor: pointer;
+        box-shadow: 0 10px 22px -4px rgba(24, 98, 80, 0.34);
+        transition: background 0.16s ease, transform 0.12s ease;
+    }
+
+    .fmc-submit-btn:hover {
+        background: #124d3f;
+    }
+
+    .fmc-submit-btn:active {
+        transform: scale(0.99);
+    }
+
+    .fmc-official-note {
+        margin-top: 14px;
+        padding: 10px 12px;
+        border-radius: 11px;
+        background: rgba(215, 227, 221, 0.65);
+        border: 1px solid #c2d3cb;
+        font-size: 11.5px;
+        color: #2f453f;
+        line-height: 1.45;
+    }
+
+    .fmc-divider {
+        height: 1px;
+        background: rgba(182, 200, 192, 0.7);
+        margin: 22px 0 18px 0;
+    }
+
+    .fmc-card-footer {
+        text-align: center;
+        font-size: 13px;
+        color: #4f635e;
+    }
+
+    .fmc-card-footer a {
+        color: #17614e;
+        font-weight: 700;
+        text-decoration: none;
+        margin-left: 4px;
+    }
+
+    .fmc-card-footer a:hover {
+        text-decoration: underline;
+    }
+
+    /* Bottom Language Switcher */
+    .fmc-lang-bar {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 12.5px;
+        color: rgba(255, 255, 255, 0.82);
+    }
+
+    .fmc-lang-btn {
+        background: none;
+        border: none;
+        padding: 2px 0;
+        font-size: 12.5px;
+        color: rgba(255, 255, 255, 0.78);
+        cursor: pointer;
+        transition: color 0.15s ease;
+    }
+
+    .fmc-lang-btn:hover {
+        color: #ffffff;
+    }
+
+    .fmc-lang-btn.is-active {
+        color: #ffffff;
+        font-weight: 700;
+        text-decoration: underline;
+        text-underline-offset: 4px;
+    }
+
+    .fmc-portal-caption {
+        font-size: 11.5px;
+        color: rgba(255, 255, 255, 0.75);
+        text-shadow: 0 1px 6px rgba(0, 0, 0, 0.28);
+    }
+
+    .fmc-hidden {
+        display: none !important;
+    }
+</style>
+{% endblock %}
+
+{% block body_shell %}
+{% get_current_language as CURRENT_LANG %}
+<div class="fmc-login-shell">
+
+    <!-- Top Bar -->
+    <header class="fmc-login-topbar">
+        <a href="{% url 'index' %}" class="fmc-brand-link" aria-label="Fix My City Faridpur">
+            <span class="fmc-brand-badge">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M12 22s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12z"/>
+                    <path d="M9.5 11.5h5v-2.2L12 7.5 9.5 9.3z"/>
+                </svg>
+            </span>
+            <span class="fmc-brand-title">Fix My City</span>
+        </a>
+
+        <a href="{% url 'index' %}" class="fmc-back-pill">
+            <span aria-hidden="true">←</span>
+            <span>{% trans "Back to Portal" %}</span>
+        </a>
+    </header>
+
+    <!-- Center Split Layout -->
+    <main class="fmc-login-stage">
+
+        <!-- Left Hero Copy -->
+        <section class="fmc-hero-col">
+            <div class="fmc-eyebrow">
+                <span class="fmc-eyebrow-dot" aria-hidden="true"></span>
+                <span>{% trans "FARIDPUR CIVIC REPORTING" %}</span>
             </div>
-            <h1 class="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white tracking-tight">{% trans "Access Your Account" %}</h1>
-            <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1.5">
-                {% trans "Sign in with your verified Email, Phone Number, or Official Municipal ID." %}
+
+            <h1 class="fmc-hero-heading">
+                {% trans "See it." %}<br>
+                {% trans "Report it." %}<br>
+                {% trans "Fix it." %}
+            </h1>
+
+            <p class="fmc-hero-subtext">
+                {% trans "Help make your neighborhood safer. Report local issues and follow their progress in one place." %}
             </p>
-        </div>
 
-        <!-- Persona Switcher Tabs -->
-        <div class="grid grid-cols-2 gap-2 p-1.5 bg-slate-100 dark:bg-slate-800/80 rounded-2xl mb-6 border border-slate-200/80 dark:border-slate-700">
-            <button type="button" onclick="switchLoginRole('CITIZEN')" id="tab-citizen" class="py-2.5 px-3 rounded-xl text-xs font-bold transition flex items-center justify-center gap-2 cursor-pointer shadow-sm bg-white dark:bg-slate-900 text-blue-600 dark:text-blue-400">
-                <span class="text-base" aria-hidden="true">👤</span>
-                <span>{% trans "Citizen Reporter" %}</span>
-            </button>
-            <button type="button" onclick="switchLoginRole('OFFICIAL')" id="tab-official" class="py-2.5 px-3 rounded-xl text-xs font-bold transition flex items-center justify-center gap-2 cursor-pointer text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white">
-                <span class="text-base" aria-hidden="true">🛡️</span>
-                <span>{% trans "Municipal Authority" %}</span>
-            </button>
-        </div>
+            <a href="{% url 'index' %}" class="fmc-explore-pill">
+                <span class="fmc-explore-icon" aria-hidden="true">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M12 22s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12z"/>
+                        <circle cx="12" cy="10" r="2.3"/>
+                    </svg>
+                </span>
+                <span>
+                    <span class="fmc-explore-title">{% trans "Explore your neighborhood" %}</span>
+                    <span class="fmc-explore-meta">{% trans "Illustrated map · Faridpur" %}</span>
+                </span>
+            </a>
+        </section>
 
-        <!-- Auth Method Selector -->
-        <div class="flex items-center justify-between mb-5 px-1">
-            <span class="text-xs font-bold text-slate-600 dark:text-slate-400 uppercase tracking-wider">{% trans "Authentication Mode" %}</span>
-            <div class="flex items-center gap-1.5 bg-slate-100 dark:bg-slate-800 p-1 rounded-xl text-xs">
-                <button type="button" onclick="setAuthMethod('password')" id="btn-mode-password" class="px-2.5 py-1 rounded-lg font-bold transition bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-xs cursor-pointer">
-                    🔑 {% trans "Password" %}
-                </button>
-                <button type="button" onclick="setAuthMethod('otp')" id="btn-mode-otp" class="px-2.5 py-1 rounded-lg font-bold transition text-slate-600 dark:text-slate-400 hover:text-slate-800 cursor-pointer flex items-center gap-1">
-                    <span>⚡ {% trans "OTP Login" %}</span>
-                </button>
-            </div>
-        </div>
+        <!-- Right Login Card -->
+        <section class="fmc-card-col">
+            <div class="fmc-glass-card">
 
-        <!-- Login Form -->
-        <form method="POST" action="{% url 'login' %}" class="space-y-4" id="login-form"
-              data-lbl-citizen="{% trans 'Email Address or Bangladeshi Phone Number' %}"
-              data-lbl-official="{% trans 'Official Government Email or Employee ID' %}"
-              data-btn-signin="{% trans 'Sign In' %}"
-              data-btn-otp="{% trans 'Send Verification OTP' %}">
-            {% csrf_token %}
-            <input type="hidden" name="role" id="input-role" value="{{ active_role|default:'CITIZEN' }}">
-            <input type="hidden" name="auth_type" id="input-auth-type" value="{{ auth_type|default:'password' }}">
-
-            <div>
-                <label id="label-identifier" for="login-identifier" class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
-                    {% trans "Email Address or Bangladeshi Phone Number" %}
-                </label>
-                <div class="relative">
-                    <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400" aria-hidden="true">
-                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-4 8"/></svg>
-                    </span>
-                    <input type="text" name="identifier" id="login-identifier" required
-                           placeholder="e.g. arif@gmail.com / 017XXXXXXXX"
-                           class="w-full pl-10 pr-4 py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm font-semibold text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:border-blue-500 transition">
-                </div>
-            </div>
-
-            <div id="password-group">
-                <div class="flex items-center justify-between mb-1.5">
-                    <label for="login-password" class="block text-xs font-bold text-slate-700 dark:text-slate-300">{% trans "Password" %}</label>
-                    <button type="button" onclick="setAuthMethod('otp')" class="text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline cursor-pointer">
-                        {% trans "Forgot password? Use OTP" %}
-                    </button>
-                </div>
-                <div class="relative">
-                    <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400" aria-hidden="true">
-                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-                    </span>
-                    <input type="password" name="password" id="login-password"
-                           placeholder="••••••••••••"
-                           class="w-full pl-10 pr-10 py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm font-semibold text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:border-blue-500 transition">
-                    <button type="button" onclick="togglePasswordVisibility('login-password')" aria-label="{% trans 'Toggle password visibility' %}" class="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-500 hover:text-slate-700 cursor-pointer">
-                        👁️
-                    </button>
-                </div>
-            </div>
-
-            <div id="otp-callout" class="hidden p-3 bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-900/60 rounded-xl text-xs text-blue-800 dark:text-blue-300 flex items-start gap-2.5">
-                <span class="text-base" aria-hidden="true">📩</span>
                 <div>
-                    <span class="font-bold">{% trans "Instant OTP Login:" %}</span> {% trans "We will send a secure 6-digit verification code to your registered email or mobile phone. No password required!" %}
+                    <h2 class="fmc-card-title">{% trans "Welcome back" %}</h2>
+                    <p class="fmc-card-subtitle">{% trans "Sign in to report issues and track local repairs." %}</p>
                 </div>
+
+                {% if messages %}
+                <div class="fmc-alert-list" role="alert">
+                    {% for message in messages %}
+                    <div class="fmc-alert {% if message.tags == 'error' %}fmc-alert-error{% elif message.tags == 'success' %}fmc-alert-success{% elif message.tags == 'warning' %}fmc-alert-warning{% else %}fmc-alert-info{% endif %}">
+                        <span>{{ message }}</span>
+                        <button type="button" onclick="this.parentElement.remove()" class="fmc-alert-close" aria-label="{% trans 'Dismiss' %}">&times;</button>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% endif %}
+
+                {% if unverified_email %}
+                <div class="fmc-verify-banner" role="status">
+                    <div>
+                        <strong>✉ {% trans "Email verification required" %}</strong><br>
+                        {% blocktrans with email=unverified_email %}Click the verification link sent to <strong>{{ email }}</strong> before signing in with your password.{% endblocktrans %}
+                    </div>
+                    <div class="fmc-verify-actions">
+                        <form method="POST" action="{% url 'resend_verification_link' %}" style="display:inline;">
+                            {% csrf_token %}
+                            <input type="hidden" name="email" value="{{ unverified_email }}">
+                            <button type="submit" class="fmc-resend-btn">
+                                {% trans "Resend verification link" %}
+                            </button>
+                        </form>
+                        {% if dev_verify_url %}
+                        <a href="{{ dev_verify_url }}" class="fmc-link-btn" style="font-size:11.5px;">
+                            {% trans "Dev Console: Verify now →" %}
+                        </a>
+                        {% endif %}
+                    </div>
+                </div>
+                {% endif %}
+
+                <!-- Segmented Role Switcher -->
+                <div class="fmc-role-tabs" role="tablist" aria-label="{% trans 'Account role' %}">
+                    <button type="button" onclick="switchLoginRole('CITIZEN')" id="tab-citizen" class="fmc-role-tab is-active">
+                        {% trans "Citizen" %}
+                    </button>
+                    <button type="button" onclick="switchLoginRole('OFFICIAL')" id="tab-official" class="fmc-role-tab">
+                        {% trans "Municipal official" %}
+                    </button>
+                </div>
+
+                <!-- Login Form -->
+                <form method="POST" action="{% url 'login' %}" id="login-form"
+                      data-lbl-citizen="{% trans 'Email, phone or username' %}"
+                      data-lbl-official="{% trans 'Official email or employee ID' %}"
+                      data-ph-citizen="{% trans 'Enter your details' %}"
+                      data-ph-official="{% trans 'e.g. councillor@faridpur.gov.bd' %}"
+                      data-btn-signin="{% trans 'Sign in' %}"
+                      data-btn-otp="{% trans 'Send verification OTP' %}">
+                    {% csrf_token %}
+                    <input type="hidden" name="role" id="input-role" value="{{ active_role|default:'CITIZEN' }}">
+                    <input type="hidden" name="auth_type" id="input-auth-type" value="{{ auth_type|default:'password' }}">
+
+                    <div class="fmc-field-group">
+                        <label id="label-identifier" for="login-identifier" class="fmc-label">
+                            {% trans "Email, phone or username" %}
+                        </label>
+                        <div class="fmc-input-wrap">
+                            <span class="fmc-input-icon-left" aria-hidden="true">
+                                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                                    <circle cx="12" cy="8" r="4"/>
+                                    <path d="M4 20c0-3.5 3.6-6 8-6s8 2.5 8 6"/>
+                                </svg>
+                            </span>
+                            <input type="text" name="identifier" id="login-identifier" required
+                                   value="{{ form.identifier.value|default:'' }}"
+                                   placeholder="{% trans 'Enter your details' %}"
+                                   class="fmc-input">
+                        </div>
+                    </div>
+
+                    <div id="password-group" class="fmc-field-group">
+                        <label for="login-password" class="fmc-label">
+                            {% trans "Password" %}
+                        </label>
+                        <div class="fmc-input-wrap">
+                            <span class="fmc-input-icon-left" aria-hidden="true">
+                                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                                    <rect x="4" y="11" width="16" height="10" rx="2"/>
+                                    <path d="M8 11V7a4 4 0 0 1 8 0v4"/>
+                                </svg>
+                            </span>
+                            <input type="password" name="password" id="login-password"
+                                   placeholder="{% trans 'Enter your password' %}"
+                                   class="fmc-input has-right-btn">
+                            <button type="button" onclick="togglePasswordVisibility('login-password')" aria-label="{% trans 'Toggle password visibility' %}" class="fmc-eye-btn">
+                                <svg id="eye-icon-svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6z"/>
+                                    <circle cx="12" cy="12" r="2.5"/>
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div id="otp-callout" class="fmc-otp-box fmc-hidden">
+                        <div>
+                            <strong>{% trans "Instant OTP Login:" %}</strong>
+                            <span>{% trans "We will send a 6-digit verification code to your registered email or phone." %}</span>
+                        </div>
+                        <button type="button" onclick="setAuthMethod('password')" class="fmc-link-btn" style="white-space: nowrap;">
+                            {% trans "Use password" %}
+                        </button>
+                    </div>
+
+                    <div class="fmc-meta-row">
+                        <label class="fmc-remember-label">
+                            <input type="checkbox" name="remember_me" value="1" checked class="fmc-checkbox">
+                            <span>{% trans "Remember me" %}</span>
+                        </label>
+                        <button type="button" id="btn-toggle-otp" onclick="setAuthMethod('otp')" class="fmc-link-btn">
+                            {% trans "Use OTP instead" %}
+                        </button>
+                    </div>
+
+                    <button type="submit" id="btn-submit-login" class="fmc-submit-btn">
+                        <span id="btn-submit-text">{% trans "Sign in" %}</span>
+                        <span aria-hidden="true">→</span>
+                    </button>
+                </form>
+
+                <div id="official-notice" class="fmc-official-note fmc-hidden">
+                    <strong>{% trans "Municipal Portal:" %}</strong>
+                    {% trans "Restricted to verified Ward Councillors, Municipal Engineers, and Zonal Inspectors." %}
+                </div>
+
+                <div class="fmc-divider"></div>
+
+                <div class="fmc-card-footer">
+                    <div id="citizen-reg-link">
+                        <span>{% trans "New to Fix My City?" %}</span>
+                        <a href="{% url 'register_citizen' %}">{% trans "Create account" %}</a>
+                    </div>
+                    <div id="official-reg-link" class="fmc-hidden">
+                        <span>{% trans "Municipal staff?" %}</span>
+                        <a href="{% url 'register_official' %}">{% trans "Apply for official access" %}</a>
+                    </div>
+                </div>
+
             </div>
+        </section>
 
-            <button type="submit" id="btn-submit-login" class="w-full py-3.5 px-4 bg-blue-600 hover:bg-blue-700 text-white font-extrabold text-sm rounded-xl transition shadow-md shadow-blue-500/20 cursor-pointer flex items-center justify-center gap-2">
-                <span id="btn-submit-text">{% trans "Sign In" %}</span>
-                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
-            </button>
-        </form>
+    </main>
 
-        <div id="official-notice" class="hidden mt-4 p-3 bg-purple-50 dark:bg-purple-950/40 border border-purple-200 dark:border-purple-800 rounded-xl text-xs text-purple-800 dark:text-purple-300">
-            <span class="font-bold">{% trans "Municipal Portal Note:" %}</span> {% trans "This console is restricted to verified Ward Councillors, Municipal Engineers, and Zonal Inspectors." %}
+    <!-- Bottom Language Bar -->
+    <footer class="fmc-login-bottombar">
+        <div class="fmc-lang-bar">
+            <form action="{% url 'set_language' %}" method="post" style="display:inline;">
+                {% csrf_token %}
+                <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                <input type="hidden" name="language" value="en">
+                <button type="submit" class="fmc-lang-btn {% if CURRENT_LANG == 'en' %}is-active{% endif %}">
+                    English
+                </button>
+            </form>
+            <span style="opacity: 0.55;">·</span>
+            <form action="{% url 'set_language' %}" method="post" style="display:inline;">
+                {% csrf_token %}
+                <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                <input type="hidden" name="language" value="bn">
+                <button type="submit" class="fmc-lang-btn {% if CURRENT_LANG != 'en' %}is-active{% endif %}">
+                    বাংলা
+                </button>
+            </form>
         </div>
 
-        <div class="relative my-6">
-            <div class="absolute inset-0 flex items-center"><div class="w-full border-t border-slate-200 dark:border-slate-800"></div></div>
-            <div class="relative flex justify-center text-xs"><span class="px-3 bg-white dark:bg-slate-900 text-slate-500 uppercase font-bold tracking-wider">{% trans "Don't have an account?" %}</span></div>
-        </div>
+        <span class="fmc-portal-caption">
+            {% trans "Faridpur Pourashava Civic Portal" %}
+        </span>
+    </footer>
 
-        <div class="text-center" id="register-links-container">
-            <div id="citizen-reg-link">
-                <a href="{% url 'register_citizen' %}" class="inline-flex items-center gap-2 py-2.5 px-4 rounded-xl border border-blue-600 text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-950/40 text-xs font-extrabold transition">
-                    <span>{% trans "Create Citizen Account" %}</span>
-                    <span aria-hidden="true">→</span>
-                </a>
-            </div>
-            <div id="official-reg-link" class="hidden">
-                <a href="{% url 'register_official' %}" class="inline-flex items-center gap-2 py-2.5 px-4 rounded-xl border border-purple-600 text-purple-600 dark:text-purple-400 hover:bg-purple-50 dark:hover:bg-purple-950/40 text-xs font-extrabold transition">
-                    <span>{% trans "Apply for Municipal Official Clearance" %}</span>
-                    <span aria-hidden="true">→</span>
-                </a>
-            </div>
-        </div>
-
-    </div>
 </div>
 
 <script>
@@ -139,31 +914,29 @@ function switchLoginRole(role) {
     const tabCitizen = document.getElementById('tab-citizen');
     const tabOfficial = document.getElementById('tab-official');
     const labelId = document.getElementById('label-identifier');
+    const inputId = document.getElementById('login-identifier');
     const officialNotice = document.getElementById('official-notice');
     const citizenReg = document.getElementById('citizen-reg-link');
     const officialReg = document.getElementById('official-reg-link');
-    const btnSubmit = document.getElementById('btn-submit-login');
 
     inputRole.value = role;
 
     if (role === 'OFFICIAL') {
-        tabOfficial.className = "py-2.5 px-3 rounded-xl text-xs font-bold transition flex items-center justify-center gap-2 cursor-pointer shadow-sm bg-white dark:bg-slate-900 text-purple-600 dark:text-purple-400";
-        tabCitizen.className = "py-2.5 px-3 rounded-xl text-xs font-bold transition flex items-center justify-center gap-2 cursor-pointer text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white";
+        tabOfficial.classList.add('is-active');
+        tabCitizen.classList.remove('is-active');
         labelId.innerText = form.dataset.lblOfficial;
-        officialNotice.classList.remove('hidden');
-        citizenReg.classList.add('hidden');
-        officialReg.classList.remove('hidden');
-        btnSubmit.classList.remove('bg-blue-600', 'hover:bg-blue-700', 'shadow-blue-500/20');
-        btnSubmit.classList.add('bg-purple-600', 'hover:bg-purple-700', 'shadow-purple-500/20');
+        inputId.placeholder = form.dataset.phOfficial;
+        officialNotice.classList.remove('fmc-hidden');
+        citizenReg.classList.add('fmc-hidden');
+        officialReg.classList.remove('fmc-hidden');
     } else {
-        tabCitizen.className = "py-2.5 px-3 rounded-xl text-xs font-bold transition flex items-center justify-center gap-2 cursor-pointer shadow-sm bg-white dark:bg-slate-900 text-blue-600 dark:text-blue-400";
-        tabOfficial.className = "py-2.5 px-3 rounded-xl text-xs font-bold transition flex items-center justify-center gap-2 cursor-pointer text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white";
+        tabCitizen.classList.add('is-active');
+        tabOfficial.classList.remove('is-active');
         labelId.innerText = form.dataset.lblCitizen;
-        officialNotice.classList.add('hidden');
-        citizenReg.classList.remove('hidden');
-        officialReg.classList.add('hidden');
-        btnSubmit.classList.remove('bg-purple-600', 'hover:bg-purple-700', 'shadow-purple-500/20');
-        btnSubmit.classList.add('bg-blue-600', 'hover:bg-blue-700', 'shadow-blue-500/20');
+        inputId.placeholder = form.dataset.phCitizen;
+        officialNotice.classList.add('fmc-hidden');
+        citizenReg.classList.remove('fmc-hidden');
+        officialReg.classList.add('fmc-hidden');
     }
 }
 
@@ -172,26 +945,23 @@ function setAuthMethod(method) {
     const inputAuth = document.getElementById('input-auth-type');
     const pwdGroup = document.getElementById('password-group');
     const otpCallout = document.getElementById('otp-callout');
-    const btnPwd = document.getElementById('btn-mode-password');
-    const btnOtp = document.getElementById('btn-mode-otp');
     const btnSubmitText = document.getElementById('btn-submit-text');
     const pwdInput = document.getElementById('login-password');
+    const toggleOtpBtn = document.getElementById('btn-toggle-otp');
 
     inputAuth.value = method;
 
     if (method === 'otp') {
-        pwdGroup.classList.add('hidden');
+        pwdGroup.classList.add('fmc-hidden');
         pwdInput.removeAttribute('required');
-        otpCallout.classList.remove('hidden');
-        btnOtp.className = "px-2.5 py-1 rounded-lg font-bold transition bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-xs cursor-pointer flex items-center gap-1";
-        btnPwd.className = "px-2.5 py-1 rounded-lg font-bold transition text-slate-600 dark:text-slate-400 hover:text-slate-800 cursor-pointer";
+        otpCallout.classList.remove('fmc-hidden');
+        toggleOtpBtn.classList.add('fmc-hidden');
         btnSubmitText.innerText = form.dataset.btnOtp;
     } else {
-        pwdGroup.classList.remove('hidden');
+        pwdGroup.classList.remove('fmc-hidden');
         pwdInput.setAttribute('required', 'required');
-        otpCallout.classList.add('hidden');
-        btnPwd.className = "px-2.5 py-1 rounded-lg font-bold transition bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-xs cursor-pointer";
-        btnOtp.className = "px-2.5 py-1 rounded-lg font-bold transition text-slate-600 dark:text-slate-400 hover:text-slate-800 cursor-pointer flex items-center gap-1";
+        otpCallout.classList.add('fmc-hidden');
+        toggleOtpBtn.classList.remove('fmc-hidden');
         btnSubmitText.innerText = form.dataset.btnSignin;
     }
 }
@@ -202,10 +972,21 @@ function togglePasswordVisibility(inputId) {
 }
 
 document.addEventListener('DOMContentLoaded', function() {
+    const initialRole = document.getElementById('input-role').value;
+    const initialAuth = document.getElementById('input-auth-type').value;
     const params = new URLSearchParams(window.location.search);
-    if (params.get('role') === 'official') {
+
+    if (params.get('role') === 'official' || initialRole === 'OFFICIAL') {
         switchLoginRole('OFFICIAL');
+    } else {
+        switchLoginRole('CITIZEN');
+    }
+
+    if (initialAuth === 'otp') {
+        setAuthMethod('otp');
+    } else {
+        setAuthMethod('password');
     }
 });
 </script>
-{% endblock %}
+{% endblock body_shell %}

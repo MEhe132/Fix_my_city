@@ -5,14 +5,32 @@ from .models import CustomUser, Ward, Department, Issue, Upvote, StatusHistory
 
 @admin.register(CustomUser)
 class CustomUserAdmin(UserAdmin):
-    list_display = ['username', 'email', 'role', 'assigned_ward', 'phone_number', 'is_staff']
-    list_filter = ['role', 'assigned_ward', 'is_staff', 'is_active']
+    list_display = ['username', 'email', 'role', 'is_active', 'is_verified', 'credit_score', 'assigned_ward', 'phone_number', 'is_staff']
+    list_filter = ['role', 'is_active', 'is_verified', 'assigned_ward', 'is_staff']
+    search_fields = ['username', 'email', 'first_name', 'phone_number', 'gov_employee_id']
+    actions = ['block_users', 'unblock_users']
     fieldsets = UserAdmin.fieldsets + (
-        ('Civic Role & Ward Assignment', {'fields': ('role', 'phone_number', 'assigned_ward', 'assigned_department', 'designation')}),
+        ('Civic Role & Ward Assignment', {
+            'fields': (
+                'role', 'phone_number', 'is_verified', 'is_official_approved',
+                'credit_score', 'authority_prize_title',
+                'gov_employee_id', 'assigned_ward', 'assigned_department', 'designation',
+            )
+        }),
     )
     add_fieldsets = UserAdmin.add_fieldsets + (
         ('Civic Role & Ward Assignment', {'fields': ('role', 'phone_number', 'assigned_ward', 'assigned_department', 'designation')}),
     )
+
+    @admin.action(description='🚫 Block / deactivate selected users (is_active = False)')
+    def block_users(self, request, queryset):
+        updated = queryset.exclude(pk=request.user.pk).update(is_active=False)
+        self.message_user(request, f"{updated} user account(s) have been blocked.")
+
+    @admin.action(description='✅ Unblock / reactivate selected users (is_active = True)')
+    def unblock_users(self, request, queryset):
+        updated = queryset.update(is_active=True)
+        self.message_user(request, f"{updated} user account(s) have been unblocked.")
 
 
 @admin.register(Ward)

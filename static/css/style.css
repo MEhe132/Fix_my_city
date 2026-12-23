@@ -35,12 +35,13 @@
 html {
     scroll-behavior: smooth;
     overflow-x: clip;
+    background-color: #eaf0f6;
 }
 
 body {
     font-family: 'Plus Jakarta Sans', 'Noto Sans Bengali', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-    background-color: #e9eff6 !important;
-    background-image: linear-gradient(180deg, #edf2f7 0%, #e4ebf3 100%);
+    background-color: #eaf0f6 !important;
+    background-image: none !important;
     overflow-x: clip;
 }
 
@@ -458,9 +459,11 @@ html.dark .mobile-nav-drawer {
    ========================================================================== */
 [data-theme="dark"], html.dark {
     color-scheme: dark;
+    background-color: #0b0f19;
 }
 [data-theme="dark"] body, html.dark body {
     background-color: #0b0f19 !important;
+    background-image: none !important;
     color: #f1f5f9 !important;
 }
 [data-theme="dark"] .bg-white, html.dark .bg-white {

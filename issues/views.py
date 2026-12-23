@@ -8,6 +8,7 @@ from datetime import timedelta
 from django.conf import settings
 from django.db import IntegrityError, transaction
 from django.shortcuts import render, redirect, get_object_or_404
+from django.urls import reverse
 from django.http import JsonResponse, HttpResponse, HttpResponseForbidden, Http404
 from django.db.models import Q, Count, Avg, Sum, F
 from django.contrib import messages
@@ -23,7 +24,13 @@ from .forms import (
     IssueForm, MunicipalTriageForm, CitizenRegistrationForm,
     OfficialRegistrationForm, LoginForm, OTPVerifyForm, UserProfileUpdateForm
 )
-from .otp_service import send_verification_otp, verify_otp_code, normalize_identifier
+from .otp_service import (
+    send_verification_otp,
+    verify_otp_code,
+    normalize_identifier,
+    send_email_verification_link,
+    verify_email_verification_token,
+)
 from .image_verifier import verify_civic_image
 from .campaign_utils import generate_social_campaign_data
 from .pdf_generator import generate_petition_pdf
@@ -1093,12 +1100,47 @@ def login_view(request):
             ).first()
 
             if user_match:
+                if not user_match.is_active:
+                    messages.error(request, _("This account has been blocked or deactivated by an administrator."))
+                    return render(request, 'auth/login.html', {'form': form, 'active_role': role, 'auth_type': auth_type})
                 user = authenticate(request, username=user_match.username, password=password)
                 if user is not None:
                     if role == 'OFFICIAL' and not user.is_official():
                         messages.error(request, _("This account does not have municipal authority clearance. Please sign in as Citizen."))
                         return render(request, 'auth/login.html', {'form': form, 'active_role': role, 'auth_type': auth_type})
+
+                    # Enforce email verification link before password sign-in
+                    if user.email and not user.is_verified and not user.is_superuser:
+                        link_res = send_email_verification_link(request, user)
+                        request.session['unverified_user_id'] = user.id
+                        if link_res.get('success') or link_res.get('cooldown'):
+                            messages.warning(
+                                request,
+                                _("Please verify your email address before signing in. We sent a verification link to %(email)s.")
+                                % {'email': user.email}
+                            )
+                        else:
+                            messages.error(request, link_res.get('message'))
+
+                        use_dev_link = settings.DEBUG and (
+                            not getattr(settings, 'EMAIL_SMTP_CONFIGURED', False)
+                            or link_res.get('fallback_console')
+                            or bool(request.session.get('dev_verify_url'))
+                        )
+                        if link_res.get('fallback_console'):
+                            request.session['dev_verify_url'] = link_res.get('verify_url')
+                        dev_verify_url = link_res.get('verify_url') if use_dev_link else None
+                        return render(request, 'auth/login.html', {
+                            'form': form,
+                            'active_role': role,
+                            'auth_type': auth_type,
+                            'unverified_email': user.email,
+                            'dev_verify_url': dev_verify_url,
+                        })
+
                     login(request, user)
+                    if not request.POST.get('remember_me'):
+                        request.session.set_expiry(0)
                     messages.success(request, _("Welcome back, %(name)s!") % {'name': user.first_name or user.username})
                     if user.is_official():
                         return redirect('authority_dashboard')
@@ -1119,6 +1161,10 @@ def login_view(request):
                 messages.error(request, _("No registered account found matching '%(id)s'. Please create an account first.") % {'id': raw_identifier})
                 return render(request, 'auth/login.html', {'form': form, 'active_role': role, 'auth_type': auth_type})
 
+            if not user_match.is_active:
+                messages.error(request, _("This account has been blocked or deactivated by an administrator."))
+                return render(request, 'auth/login.html', {'form': form, 'active_role': role, 'auth_type': auth_type})
+
             dest = user_match.email or user_match.phone_number
             res = send_verification_otp(dest, purpose='login', full_name=user_match.first_name or user_match.username)
             request.session['pending_user_id'] = user_match.id
@@ -1130,12 +1176,87 @@ def login_view(request):
     else:
         form = LoginForm(initial={'role': default_role, 'auth_type': 'password'})
 
+    unverified_email = None
+    dev_verify_url = None
+    if request.GET.get('pending_verify') == '1':
+        pending_uid = request.session.get('unverified_user_id')
+        if pending_uid:
+            pending_user = CustomUser.objects.filter(pk=pending_uid, is_verified=False).first()
+            if pending_user and pending_user.email:
+                unverified_email = pending_user.email
+                if settings.DEBUG and (not getattr(settings, 'EMAIL_SMTP_CONFIGURED', False) or request.session.get('dev_verify_url')):
+                    dev_verify_url = request.session.get('dev_verify_url')
+
     context = {
         'form': form,
         'active_role': default_role,
         'auth_type': 'password',
+        'unverified_email': unverified_email,
+        'dev_verify_url': dev_verify_url,
     }
     return render(request, 'auth/login.html', context)
+
+
+def verify_email_link_view(request, token):
+    """
+    Confirms a user's email address from a signed email verification link,
+    unlocking password sign-in on /login/.
+    """
+    res = verify_email_verification_token(token)
+    if res.get('success'):
+        user = res['user']
+        for k in ['unverified_user_id', 'dev_verify_url']:
+            request.session.pop(k, None)
+        if res.get('already_verified'):
+            messages.info(request, _("Your email address is already verified. Please sign in below."))
+        else:
+            messages.success(request, res['message'])
+        if user.is_official():
+            return redirect(f"{reverse('login')}?role=official")
+        return redirect('login')
+
+    messages.error(request, res['message'])
+    return redirect('login')
+
+
+@require_POST
+def resend_verification_link_view(request):
+    """
+    Resends a signed email verification link for a pending unverified user.
+    """
+    pending_uid = request.session.get('unverified_user_id')
+    raw_email = (request.POST.get('email') or '').strip().lower()
+
+    user = None
+    if pending_uid:
+        user = CustomUser.objects.filter(pk=pending_uid).first()
+    if not user and raw_email:
+        user = CustomUser.objects.filter(email__iexact=raw_email).first()
+
+    if not user or not user.email:
+        messages.error(request, _("Could not find a pending account to verify. Please try signing in again."))
+        return redirect('login')
+
+    if user.is_verified:
+        messages.info(request, _("Your email is already verified. You can sign in now."))
+        return redirect('login')
+
+    link_res = send_email_verification_link(request, user)
+    request.session['unverified_user_id'] = user.id
+    if settings.DEBUG and (not getattr(settings, 'EMAIL_SMTP_CONFIGURED', False) or link_res.get('fallback_console')):
+        request.session['dev_verify_url'] = link_res.get('verify_url')
+    else:
+        request.session.pop('dev_verify_url', None)
+
+    if link_res.get('success'):
+        messages.success(request, link_res['message'])
+    elif link_res.get('cooldown'):
+        messages.warning(request, link_res['message'])
+    else:
+        messages.error(request, link_res['message'])
+
+    role_qs = 'role=official&' if user.is_official() else ''
+    return redirect(f"{reverse('login')}?{role_qs}pending_verify=1")
 
 
 def register_citizen_view(request):
@@ -1163,8 +1284,21 @@ def register_citizen_view(request):
                 is_verified=False
             )
 
-            # Determine OTP dispatch destination (Email preferred, else Phone)
-            dest = cd.get('email') or cd.get('phone_number')
+            # If an email was provided, require clicking the email verification link before password sign-in
+            if cd.get('email'):
+                link_res = send_email_verification_link(request, user)
+                request.session['unverified_user_id'] = user.id
+                if settings.DEBUG and (not getattr(settings, 'EMAIL_SMTP_CONFIGURED', False) or link_res.get('fallback_console')):
+                    request.session['dev_verify_url'] = link_res.get('verify_url')
+                messages.success(
+                    request,
+                    _("Account created! %(msg)s Click the link in your email before signing in.")
+                    % {'msg': link_res['message']}
+                )
+                return redirect(f"{reverse('login')}?pending_verify=1")
+
+            # Fallback for phone-only registration (no email provided): SMS OTP
+            dest = cd.get('phone_number')
             res = send_verification_otp(dest, purpose='signup_citizen', full_name=cd['full_name'])
 
             request.session['pending_user_id'] = user.id
@@ -1206,14 +1340,17 @@ def register_official_view(request):
                 is_official_approved=True
             )
 
-            res = send_verification_otp(cd['email'], purpose='signup_official', full_name=cd['full_name'])
+            link_res = send_email_verification_link(request, user)
+            request.session['unverified_user_id'] = user.id
+            if settings.DEBUG and (not getattr(settings, 'EMAIL_SMTP_CONFIGURED', False) or link_res.get('fallback_console')):
+                request.session['dev_verify_url'] = link_res.get('verify_url')
 
-            request.session['pending_user_id'] = user.id
-            request.session['pending_identifier'] = cd['email']
-            request.session['pending_purpose'] = 'signup_official'
-
-            messages.success(request, _("Municipal Official profile registered! %(msg)s") % {'msg': res['message']})
-            return redirect('verify_otp')
+            messages.success(
+                request,
+                _("Municipal Official profile registered! %(msg)s Click the link in your email before signing in.")
+                % {'msg': link_res['message']}
+            )
+            return redirect(f"{reverse('login')}?role=official&pending_verify=1")
     else:
         form = OfficialRegistrationForm()
 
@@ -1244,6 +1381,9 @@ def verify_otp_view(request):
     if request.method == 'POST':
         form = OTPVerifyForm(request.POST)
         if form.is_valid():
+            if not user.is_active:
+                messages.error(request, _("This account has been blocked or deactivated by an administrator."))
+                return redirect('login')
             code = form.cleaned_data['otp_code']
             res = verify_otp_code(clean_id, code, purpose=purpose)
             if res['success']:

@@ -103,7 +103,7 @@ class AuthenticationAndIdentityTest(TestCase):
         # GET login
         response = self.client.get(reverse('login'))
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, "Access Your Account")
+        self.assertContains(response, "Welcome back")
 
         # POST login with credentials
         login_res = self.client.post(reverse('login'), {
@@ -118,6 +118,79 @@ class AuthenticationAndIdentityTest(TestCase):
         logout_res = self.client.get(reverse('logout'), follow=True)
         self.assertEqual(logout_res.status_code, 200)
         self.assertContains(logout_res, "You have been logged out.")
+
+    def test_unverified_email_blocked_until_verification_link_clicked(self):
+        from django.core import mail
+        from django.core.cache import cache
+        from issues.otp_service import generate_email_verification_token
+
+        cache.clear()
+        unverified = CustomUser.objects.create_user(
+            username='pending_citizen',
+            email='pending@faridpur.bd',
+            phone_number='01811223344',
+            password='Password123!',
+            role='CITIZEN',
+            is_verified=False,
+        )
+
+        # 1. Password login must be BLOCKED while is_verified=False, and send a verification link email
+        blocked_res = self.client.post(reverse('login'), {
+            'role': 'CITIZEN',
+            'auth_type': 'password',
+            'identifier': 'pending@faridpur.bd',
+            'password': 'Password123!',
+        })
+        self.assertEqual(blocked_res.status_code, 200)
+        self.assertFalse(blocked_res.wsgi_request.user.is_authenticated)
+        self.assertContains(blocked_res, "Email verification required")
+        self.assertContains(blocked_res, "pending@faridpur.bd")
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertIn('/verify-email/', mail.outbox[0].body)
+
+        # 2. Tampered token must be rejected without verifying user
+        bad_res = self.client.get(reverse('verify_email_link', args=['invalid-tampered-token']), follow=True)
+        self.assertEqual(bad_res.status_code, 200)
+        unverified.refresh_from_db()
+        self.assertFalse(unverified.is_verified)
+
+        # 3. Clicking the valid signed verification link marks is_verified=True
+        token = generate_email_verification_token(unverified)
+        verify_res = self.client.get(reverse('verify_email_link', args=[token]), follow=True)
+        self.assertEqual(verify_res.status_code, 200)
+        self.assertContains(verify_res, "Email verified successfully")
+        unverified.refresh_from_db()
+        self.assertTrue(unverified.is_verified)
+
+        # 4. Password login now succeeds
+        ok_login = self.client.post(reverse('login'), {
+            'role': 'CITIZEN',
+            'auth_type': 'password',
+            'identifier': 'pending@faridpur.bd',
+            'password': 'Password123!',
+        }, follow=True)
+        self.assertEqual(ok_login.status_code, 200)
+        self.assertTrue(ok_login.wsgi_request.user.is_authenticated)
+
+    def test_citizen_email_signup_and_smtp_fallback_in_debug(self):
+        from unittest.mock import patch
+        from django.core.cache import cache
+
+        cache.clear()
+        with override_settings(DEBUG=True, EMAIL_SMTP_CONFIGURED=True):
+            with patch('issues.otp_service.send_mail', side_effect=[ConnectionError("SMTP blocked"), 1]):
+                signup_res = self.client.post(reverse('register_citizen'), {
+                    'full_name': 'Test Signup User',
+                    'username': 'signup_email_tester',
+                    'phone_number': '01755001122',
+                    'email': 'tester@faridpur.bd',
+                    'nid_number': '',
+                    'password': 'Password123!',
+                    'confirm_password': 'Password123!',
+                }, follow=True)
+        self.assertEqual(signup_res.status_code, 200)
+        self.assertContains(signup_res, "Email verification required")
+        self.assertContains(signup_res, "Dev Console: Verify now")
 
 
 class AIImageVerificationTest(TestCase):

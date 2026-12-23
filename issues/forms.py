@@ -347,7 +347,7 @@ class OfficialRegistrationForm(forms.Form):
         email = cleaned_data.get('email', '').strip()
 
         # Official Passcode Check (Prevents random public users from claiming municipal officer roles)
-        VALID_KEYS = ['DNCC2026', 'DSCC2026', 'CITYOFFICIAL', 'MUNICIPAL2026']
+        VALID_KEYS = ['DNCC2026', 'DSCC2026', 'CITYOFFICIAL', 'MUNICIPAL2026', 'FARIDPUR2026', 'FMC2026']
         if key.upper().replace('-', '') not in [k.replace('-', '') for k in VALID_KEYS]:
             raise forms.ValidationError(_("Invalid Official Access Code. Contact Municipal System Administrator."))
 

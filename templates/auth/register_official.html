@@ -1,165 +1,824 @@
 {% extends 'base.html' %}
 {% load static i18n %}
 
-{% block title %}{% trans "Municipal Authority Registration — Fix My City Faridpur" %}{% endblock %}
+{% block title %}{% trans "Official registration · Fix My City Faridpur" %}{% endblock %}
 
-{% block content %}
-<div class="max-w-2xl mx-auto w-full py-4 sm:py-8">
+{% block extra_css %}
+<style>
+    .fmc-signup-root.is-official {
+        --accent: #7042a0;
+        --accent-hover: #5b3187;
+        --dark: #50247d;
+        --tint: #eaddf5;
+        --ink: #32233f;
+        --overlay: 66, 35, 92;
+        min-height: 100vh;
+        width: 100%;
+        position: relative;
+        overflow-x: hidden;
+        color: var(--ink);
+        box-sizing: border-box;
+    }
 
-    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 sm:p-9 shadow-xl relative overflow-hidden transition-colors">
-        
-        <div class="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-purple-600 via-indigo-600 to-blue-600"></div>
+    .fmc-signup-root *,
+    .fmc-signup-root *::before,
+    .fmc-signup-root *::after {
+        box-sizing: border-box;
+    }
 
-        <!-- Header -->
-        <div class="text-center mb-6">
-            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-bold bg-purple-50 dark:bg-purple-950/40 text-purple-700 dark:text-purple-300 border border-purple-200 dark:border-purple-800 mb-3">
-                <span>🛡️ {% trans "Official Municipal Console" %}</span>
-                <span class="text-slate-400">•</span>
-                <span>{% trans "Faridpur Pourashava" %}</span>
-            </div>
-            <h1 class="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white tracking-tight">{% trans "Municipal Authority Enrolment" %}</h1>
-            <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1.5 max-w-lg mx-auto">
-                {% trans "Authorized registration desk for Ward Councillors, Executive Engineers, and Zonal Inspectors." %}
-            </p>
-        </div>
+    .fmc-signup-scene {
+        position: fixed;
+        inset: 0;
+        overflow: hidden;
+        z-index: 0;
+        background-color: #3f3154;
+        background-image: url("{% static 'img/faridpur_map_bg.jpg' %}");
+        background-size: cover;
+        background-position: center center;
+        background-repeat: no-repeat;
+    }
 
-        <div class="p-4 bg-purple-50/70 dark:bg-purple-950/30 border border-purple-200 dark:border-purple-900/50 rounded-2xl mb-6 text-xs text-slate-700 dark:text-slate-300 flex items-start gap-3">
-            <span class="text-xl" aria-hidden="true">🏛️</span>
-            <div>
-                <span class="font-extrabold text-purple-950 dark:text-purple-200">{% trans "Official Access Clearance Required" %}</span>
-                <p class="text-[11px] text-slate-600 dark:text-slate-400 mt-0.5">
-                    {% trans "Municipal accounts have statutory authority to dispatch work crews, update issue statuses, and upload resolution proof. Provide a valid Government Employee ID, Ward Jurisdiction, and Department Access Key." %}
-                </p>
-            </div>
-        </div>
+    .fmc-signup-pins {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+    }
 
-        {% if form.errors %}
-        <div class="p-4 bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900/60 rounded-2xl mb-6 text-xs text-red-700 dark:text-red-300" role="alert">
-            <div class="font-bold flex items-center gap-1.5 mb-1.5">
-                <span aria-hidden="true">⚠️</span>
-                <span>{% trans "Please correct the following errors:" %}</span>
-            </div>
-            <ul class="list-disc pl-5 space-y-1">
-                {% for field in form %}
-                    {% for error in field.errors %}
-                        <li><strong>{{ field.label|default:field.name|title }}:</strong> {{ error }}</li>
-                    {% endfor %}
-                {% endfor %}
-                {% for error in form.non_field_errors %}
-                    <li>{{ error }}</li>
-                {% endfor %}
-            </ul>
-        </div>
-        {% endif %}
+    .fmc-signup-wash {
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(
+            90deg,
+            rgba(var(--overlay), 0.85) 0%,
+            rgba(var(--overlay), 0.44) 48%,
+            rgba(236, 245, 233, 0.16) 100%
+        );
+    }
 
-        <form method="POST" action="{% url 'register_official' %}" class="space-y-4">
-            {% csrf_token %}
+    .fmc-signup-main {
+        position: relative;
+        z-index: 10;
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: clamp(32px, 6vw, 96px);
+        padding: 38px clamp(24px, 6vw, 96px);
+        max-width: 1480px;
+        margin: 0 auto;
+    }
 
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                    <label for="off-full-name" class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">{% trans "Full Name & Title *" %}</label>
-                    <input type="text" id="off-full-name" name="full_name" required value="{{ form.full_name.value|default:'' }}"
-                           placeholder="e.g. Engr. Tanvir Ahmed"
-                           class="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm font-semibold text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:border-purple-500 transition">
-                </div>
+    .fmc-signup-intro {
+        color: #ffffff;
+        align-self: stretch;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        max-width: 500px;
+        min-height: 610px;
+    }
 
-                <div>
-                    <label for="off-username" class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">{% trans "Official Username *" %}</label>
-                    <input type="text" id="off-username" name="username" required value="{{ form.username.value|default:'' }}"
-                           placeholder="e.g. tanvir_fmc"
-                           class="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm font-semibold text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:border-purple-500 transition">
-                </div>
-            </div>
+    .fmc-signup-brand {
+        display: inline-flex;
+        align-items: center;
+        gap: 12px;
+        font-size: 22px;
+        font-weight: 800;
+        letter-spacing: -0.03em;
+        color: #ffffff;
+        text-decoration: none;
+    }
 
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                    <label for="off-email" class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">{% trans "Official Email Address *" %}</label>
-                    <input type="email" id="off-email" name="email" required value="{{ form.email.value|default:'' }}"
-                           placeholder="e.g. officer@faridpur.gov.bd"
-                           class="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm font-semibold text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:border-purple-500 transition">
-                </div>
+    .fmc-signup-brand:hover {
+        text-decoration: none;
+    }
 
-                <div>
-                    <label for="off-phone" class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">{% trans "Official Contact Phone *" %}</label>
-                    <input type="tel" id="off-phone" name="phone_number" required value="{{ form.phone_number.value|default:'' }}"
-                           placeholder="01711000000"
-                           class="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm font-semibold text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:border-purple-500 transition">
-                </div>
-            </div>
+    .fmc-signup-logo {
+        width: 43px;
+        height: 43px;
+        display: grid;
+        place-items: center;
+        border-radius: 14px;
+        background: #f5f0fb;
+        color: var(--dark);
+        box-shadow: 0 6px 18px rgba(24, 12, 38, 0.25);
+        flex-shrink: 0;
+    }
 
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                    <label for="off-emp-id" class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">{% trans "Govt Employee ID *" %}</label>
-                    <input type="text" id="off-emp-id" name="gov_employee_id" required value="{{ form.gov_employee_id.value|default:'' }}"
-                           placeholder="e.g. FMC-ENG-2026-049"
-                           class="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm font-semibold text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:border-purple-500 transition font-mono-code">
-                </div>
+    .fmc-signup-story {
+        padding: 32px 0;
+    }
 
-                <div>
-                    <label for="off-designation" class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">{% trans "Official Designation *" %}</label>
-                    <input type="text" id="off-designation" name="designation" required value="{{ form.designation.value|default:'' }}"
-                           placeholder="e.g. Assistant Executive Engineer"
-                           class="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm font-semibold text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:border-purple-500 transition">
-                </div>
-            </div>
+    .fmc-signup-kicker {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-size: 11.5px;
+        font-weight: 700;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: rgba(242, 236, 250, 0.92);
+    }
 
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">{% trans "Assigned Ward Jurisdiction *" %}</label>
-                    {{ form.assigned_ward }}
-                </div>
+    .fmc-signup-dot {
+        width: 8px;
+        height: 8px;
+        background: #d1efc9;
+        border-radius: 50%;
+        box-shadow: 0 0 0 5px rgba(209, 239, 201, 0.22);
+        flex-shrink: 0;
+    }
 
-                <div>
-                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">{% trans "Assigned Department *" %}</label>
-                    {{ form.assigned_department }}
-                </div>
-            </div>
+    .fmc-signup-story h1 {
+        font-size: clamp(2.5rem, 4.5vw, 4.25rem);
+        line-height: 1.05;
+        letter-spacing: -0.04em;
+        margin: 18px 0;
+        font-weight: 800;
+        color: #ffffff;
+        text-shadow: 0 4px 20px rgba(22, 10, 34, 0.28);
+    }
 
-            <div>
-                <label for="off-access-key" class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
-                    <span>{% trans "Department Security Access Key *" %}</span>
-                </label>
-                <div class="relative">
-                    <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400" aria-hidden="true">
-                        🔑
-                    </span>
-                    <input type="password" id="off-access-key" name="official_access_key" required
-                           placeholder="{% trans 'Enter municipal authorization key' %}"
-                           class="w-full pl-10 pr-4 py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm font-semibold text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:border-purple-500 transition">
-                </div>
-            </div>
+    .fmc-signup-story p {
+        font-size: clamp(1rem, 1.25vw, 1.15rem);
+        line-height: 1.6;
+        color: rgba(244, 240, 250, 0.92);
+        max-width: 410px;
+        margin: 0;
+    }
 
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                    <label for="off-pwd" class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">{% trans "Password *" %}</label>
-                    <input type="password" id="off-pwd" name="password" required
-                           placeholder="••••••••••••"
-                           class="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm font-semibold text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:border-purple-500 transition">
-                </div>
+    .fmc-signup-bottom-left {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 14px;
+    }
 
-                <div>
-                    <label for="off-pwd-confirm" class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">{% trans "Confirm Password *" %}</label>
-                    <input type="password" id="off-pwd-confirm" name="confirm_password" required
-                           placeholder="••••••••••••"
-                           class="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm font-semibold text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:border-purple-500 transition">
-                </div>
-            </div>
+    .fmc-signup-switch {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        min-width: 240px;
+        border: 1px solid rgba(255, 255, 255, 0.34);
+        border-radius: 16px;
+        background: rgba(255, 255, 255, 0.13);
+        backdrop-filter: blur(18px);
+        -webkit-backdrop-filter: blur(18px);
+        padding: 13px 18px;
+        font-size: 13px;
+        font-weight: 600;
+        color: #ffffff;
+        text-decoration: none;
+        transition: background 0.18s ease, transform 0.15s ease;
+    }
 
-            <div class="pt-2">
-                <button type="submit" class="w-full py-3.5 px-4 bg-purple-600 hover:bg-purple-700 text-white font-extrabold text-sm rounded-xl transition shadow-md shadow-purple-500/20 cursor-pointer flex items-center justify-center gap-2">
-                    <span>{% trans "Register Municipal Official Account" %}</span>
-                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
-                </button>
-            </div>
+    .fmc-signup-switch:hover {
+        background: rgba(255, 255, 255, 0.22);
+        transform: translateY(-1px);
+        text-decoration: none;
+    }
 
-            <div class="text-center pt-2">
-                <p class="text-xs text-slate-500 dark:text-slate-400">
-                    {% trans "Already registered as an official?" %}
-                    <a href="{% url 'login' %}?role=official" class="font-bold text-purple-600 dark:text-purple-400 hover:underline">{% trans "Official Sign In here" %}</a>
-                </p>
-            </div>
-        </form>
+    .fmc-signup-card {
+        width: min(100%, 490px);
+        flex-shrink: 0;
+        border: 1px solid rgba(255, 255, 255, 0.78);
+        border-radius: 28px;
+        padding: clamp(24px, 3vw, 36px);
+        background: rgba(250, 246, 255, 0.89);
+        backdrop-filter: blur(28px) saturate(130%);
+        -webkit-backdrop-filter: blur(28px) saturate(130%);
+        box-shadow: 0 24px 65px rgba(34, 18, 52, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.7);
+        color: var(--ink);
+    }
 
-    </div>
-</div>
+    .fmc-signup-tag {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        border-radius: 999px;
+        background: var(--tint);
+        color: var(--dark);
+        padding: 6px 12px;
+        font-size: 11.5px;
+        font-weight: 700;
+        letter-spacing: 0.01em;
+    }
+
+    .fmc-signup-card h2 {
+        font-size: clamp(1.75rem, 2.6vw, 2.15rem);
+        line-height: 1.14;
+        letter-spacing: -0.035em;
+        font-weight: 800;
+        margin: 14px 0 6px 0;
+        color: var(--ink);
+    }
+
+    .fmc-signup-subtitle {
+        font-size: 13.5px;
+        line-height: 1.5;
+        color: rgba(50, 35, 63, 0.76);
+        margin: 0 0 20px 0;
+    }
+
+    .fmc-signup-steps {
+        display: flex;
+        gap: 8px;
+        margin: 0 0 20px 0;
+    }
+
+    .fmc-signup-step {
+        flex: 1;
+        border-top: 3px solid rgba(110, 96, 126, 0.28);
+        padding-top: 8px;
+        color: rgba(50, 35, 63, 0.65);
+        font-size: 11.5px;
+        font-weight: 600;
+        cursor: pointer;
+        user-select: none;
+    }
+
+    .fmc-signup-step.current,
+    .fmc-signup-step.done {
+        border-top-color: var(--accent);
+        color: var(--dark);
+    }
+
+    .fmc-signup-step.current {
+        font-weight: 800;
+    }
+
+    .fmc-section-title {
+        font-size: 15.5px;
+        font-weight: 800;
+        margin: 0 0 3px 0;
+        color: var(--ink);
+    }
+
+    .fmc-section-desc {
+        font-size: 12.8px;
+        line-height: 1.45;
+        margin: 0 0 14px 0;
+        color: rgba(50, 35, 63, 0.72);
+    }
+
+    .fmc-form-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+    }
+
+    .fmc-wide {
+        grid-column: 1 / -1;
+    }
+
+    .fmc-field-label {
+        display: block;
+        font-size: 12.5px;
+        font-weight: 700;
+        margin: 0 0 5px 0;
+        color: var(--ink);
+    }
+
+    .fmc-field-input,
+    .fmc-field-select {
+        width: 100%;
+        height: 45px;
+        border-radius: 11px;
+        border: 1px solid rgba(50, 35, 63, 0.22);
+        background: rgba(255, 255, 255, 0.8);
+        color: var(--ink);
+        padding: 0 13px;
+        font-family: inherit;
+        font-size: 14px;
+        font-weight: 500;
+        outline: none;
+        transition: border-color 0.16s ease, box-shadow 0.16s ease, background 0.16s ease;
+    }
+
+    .fmc-field-input::placeholder {
+        color: rgba(50, 35, 63, 0.48);
+        font-weight: 400;
+    }
+
+    .fmc-field-input:focus,
+    .fmc-field-select:focus {
+        border-color: var(--accent);
+        background: #ffffff;
+        box-shadow: 0 0 0 3px rgba(112, 66, 160, 0.16);
+    }
+
+    .fmc-password-wrap {
+        position: relative;
+    }
+
+    .fmc-password-wrap .fmc-field-input {
+        padding-right: 58px;
+    }
+
+    .fmc-reveal-btn {
+        position: absolute;
+        right: 8px;
+        top: 50%;
+        transform: translateY(-50%);
+        height: 30px;
+        padding: 0 8px;
+        border: 0;
+        border-radius: 7px;
+        background: transparent;
+        color: var(--dark);
+        font-size: 11.5px;
+        font-weight: 700;
+        cursor: pointer;
+    }
+
+    .fmc-reveal-btn:hover {
+        background: rgba(80, 36, 125, 0.08);
+    }
+
+    .fmc-note-box {
+        padding: 11px 13px;
+        border: 1px solid rgba(112, 66, 160, 0.2);
+        border-radius: 12px;
+        background: rgba(234, 221, 245, 0.52);
+        font-size: 12px;
+        line-height: 1.45;
+        color: var(--ink);
+        margin: 14px 0 0 0;
+    }
+
+    .fmc-error-box {
+        padding: 11px 13px;
+        border-radius: 12px;
+        background: #fff1f2;
+        border: 1px solid #fecdd3;
+        color: #9f1239;
+        font-size: 12px;
+        font-weight: 600;
+        line-height: 1.45;
+        margin-top: 12px;
+    }
+
+    .fmc-error-box:empty {
+        display: none;
+    }
+
+    .fmc-error-box ul {
+        margin: 4px 0 0 16px;
+        padding: 0;
+    }
+
+    .fmc-actions {
+        display: flex;
+        gap: 9px;
+        margin-top: 20px;
+    }
+
+    .fmc-btn-next,
+    .fmc-btn-back {
+        min-height: 46px;
+        border-radius: 11px;
+        font-family: inherit;
+        font-size: 14px;
+        font-weight: 700;
+        cursor: pointer;
+        transition: background 0.16s ease, transform 0.12s ease;
+    }
+
+    .fmc-btn-next {
+        flex: 1;
+        background: var(--accent);
+        color: #ffffff;
+        border: 1px solid var(--accent);
+        box-shadow: 0 6px 16px rgba(112, 66, 160, 0.26);
+    }
+
+    .fmc-btn-next:hover {
+        background: var(--accent-hover);
+    }
+
+    .fmc-btn-back {
+        padding: 0 18px;
+        background: rgba(255, 255, 255, 0.65);
+        color: var(--dark);
+        border: 1px solid rgba(110, 96, 126, 0.35);
+    }
+
+    .fmc-btn-back:hover {
+        background: #ffffff;
+    }
+
+    .fmc-card-footer {
+        border-top: 1px solid rgba(110, 96, 126, 0.22);
+        margin-top: 18px;
+        padding-top: 16px;
+        text-align: center;
+        font-size: 13px;
+        color: rgba(50, 35, 63, 0.78);
+    }
+
+    .fmc-card-footer a {
+        color: var(--dark);
+        font-weight: 700;
+        text-decoration: none;
+        margin-left: 4px;
+    }
+
+    .fmc-card-footer a:hover {
+        text-decoration: underline;
+    }
+
+    .fmc-lang-inline {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 12px;
+        color: rgba(255, 255, 255, 0.8);
+    }
+
+    .fmc-lang-inline button {
+        background: none;
+        border: none;
+        padding: 0;
+        font-size: 12px;
+        color: rgba(255, 255, 255, 0.76);
+        cursor: pointer;
+    }
+
+    .fmc-lang-inline button.is-active {
+        color: #ffffff;
+        font-weight: 700;
+        text-decoration: underline;
+        text-underline-offset: 3px;
+    }
+
+    .fmc-signup-root [hidden] {
+        display: none !important;
+    }
+
+    @media (max-width: 860px) {
+        .fmc-signup-main {
+            flex-direction: column;
+            align-items: center;
+            gap: 20px;
+            padding: 24px 16px 34px;
+        }
+        .fmc-signup-intro {
+            width: min(100%, 490px);
+            min-height: 0;
+            align-self: auto;
+            gap: 16px;
+        }
+        .fmc-signup-story {
+            padding: 6px 0;
+        }
+        .fmc-signup-story h1 {
+            font-size: 2.1rem;
+            margin: 10px 0;
+        }
+        .fmc-signup-wash {
+            background: linear-gradient(180deg, rgba(var(--overlay), 0.78), rgba(var(--overlay), 0.36));
+        }
+    }
+
+    @media (max-width: 440px) {
+        .fmc-form-grid {
+            grid-template-columns: 1fr;
+        }
+        .fmc-wide {
+            grid-column: auto;
+        }
+        .fmc-signup-card {
+            padding: 22px 18px;
+        }
+    }
+</style>
 {% endblock %}
+
+{% block body_shell %}
+{% get_current_language as CURRENT_LANG %}
+<div class="fmc-signup-root is-official">
+
+    <!-- Full-Bleed Faridpur Map Background + Map Markers -->
+    <div class="fmc-signup-scene" aria-hidden="true">
+        <svg class="fmc-signup-pins" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice">
+            <defs>
+                <filter id="fmcOffPinShadow">
+                    <feDropShadow dx="0" dy="4" stdDeviation="5" flood-color="#1e1130" flood-opacity="0.42"/>
+                </filter>
+            </defs>
+            <g filter="url(#fmcOffPinShadow)">
+                <g transform="translate(362 292)">
+                    <path d="M0 0c-15-20-24-31-24-44a24 24 0 1 1 48 0C24-31 15-20 0 0" fill="#2c4a63" stroke="#e8eff7" stroke-width="3"/>
+                    <circle cy="-44" r="8" fill="#e8eff7"/>
+                </g>
+                <g transform="translate(618 532) scale(0.8)">
+                    <path d="M0 0c-15-20-24-31-24-44a24 24 0 1 1 48 0C24-31 15-20 0 0" fill="#d88842" stroke="#fff4d9" stroke-width="3"/>
+                    <circle cy="-44" r="8" fill="#fff4d9"/>
+                </g>
+            </g>
+        </svg>
+        <div class="fmc-signup-wash"></div>
+    </div>
+
+    <main class="fmc-signup-main">
+
+        <!-- Left Hero Column -->
+        <aside class="fmc-signup-intro">
+            <a href="{% url 'index' %}" class="fmc-signup-brand" aria-label="Fix My City Faridpur">
+                <span class="fmc-signup-logo">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M12 22s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12z"/>
+                        <path d="M9.5 11.5h5v-2.2L12 7.5 9.5 9.3z"/>
+                    </svg>
+                </span>
+                <span>Fix My City</span>
+            </a>
+
+            <div class="fmc-signup-story">
+                <div class="fmc-signup-kicker">
+                    <span class="fmc-signup-dot" aria-hidden="true"></span>
+                    <span>{% trans "FARIDPUR CIVIC REPORTING" %}</span>
+                </div>
+                <h1>{% trans "A clearer view" %}<br>{% trans "of civic work." %}</h1>
+                <p>{% trans "Review reports, coordinate repairs and share updates with your community." %}</p>
+            </div>
+
+            <div class="fmc-signup-bottom-left">
+                <a href="{% url 'register_citizen' %}" class="fmc-signup-switch">
+                    <span>{% trans "Citizen registration" %}</span>
+                    <span aria-hidden="true">→</span>
+                </a>
+
+                <div class="fmc-lang-inline">
+                    <form action="{% url 'set_language' %}" method="post" style="display:inline;">
+                        {% csrf_token %}
+                        <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                        <input type="hidden" name="language" value="en">
+                        <button type="submit" class="{% if CURRENT_LANG == 'en' %}is-active{% endif %}">English</button>
+                    </form>
+                    <span>·</span>
+                    <form action="{% url 'set_language' %}" method="post" style="display:inline;">
+                        {% csrf_token %}
+                        <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                        <input type="hidden" name="language" value="bn">
+                        <button type="submit" class="{% if CURRENT_LANG != 'en' %}is-active{% endif %}">বাংলা</button>
+                    </form>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Right 3-Step Official Registration Card -->
+        <article class="fmc-signup-card">
+            <div class="fmc-signup-tag">{% trans "Municipal enrollment" %}</div>
+            <h2>{% trans "Official registration" %}</h2>
+            <p class="fmc-signup-subtitle">{% trans "Set up your municipal workspace." %}</p>
+
+            <div class="fmc-signup-steps" role="tablist" aria-label="{% trans 'Official registration steps' %}">
+                <div class="fmc-signup-step current" data-step-idx="0">{% trans "1 · Details" %}</div>
+                <div class="fmc-signup-step" data-step-idx="1">{% trans "2 · Assignment" %}</div>
+                <div class="fmc-signup-step" data-step-idx="2">{% trans "3 · Account" %}</div>
+            </div>
+
+            {% if form.errors %}
+            <div class="fmc-error-box" id="server-error-box" role="alert"
+                 data-err-step="{% if form.official_access_key.errors or form.password.errors or form.confirm_password.errors or form.non_field_errors %}2{% elif form.gov_employee_id.errors or form.designation.errors or form.assigned_ward.errors or form.assigned_department.errors %}1{% else %}0{% endif %}">
+                <div><strong>{% trans "Please check the following:" %}</strong></div>
+                <ul>
+                    {% for field in form %}
+                        {% for error in field.errors %}
+                            <li><strong>{{ field.label|default:field.name|title }}:</strong> {{ error }}</li>
+                        {% endfor %}
+                    {% endfor %}
+                    {% for error in form.non_field_errors %}
+                        <li>{{ error }}</li>
+                    {% endfor %}
+                </ul>
+            </div>
+            {% endif %}
+
+            <form method="POST" action="{% url 'register_official' %}" id="official-signup-form" novalidate
+                  data-btn-continue="{% trans 'Continue →' %}"
+                  data-btn-submit="{% trans 'Complete enrollment →' %}"
+                  data-err-pwd="{% trans 'The passwords must match.' %}">
+                {% csrf_token %}
+
+                <!-- Step 1: Official Details -->
+                <section class="fmc-panel" data-panel="0">
+                    <h3 class="fmc-section-title">{% trans "Official details" %}</h3>
+                    <p class="fmc-section-desc">{% trans "Use your municipal contact information." %}</p>
+
+                    <div class="fmc-form-grid">
+                        <div class="fmc-wide">
+                            <label class="fmc-field-label" for="full_name">{% trans "Full name and title" %}</label>
+                            <input class="fmc-field-input" id="full_name" name="full_name" type="text"
+                                   value="{{ form.full_name.value|default:'' }}"
+                                   placeholder="{% trans 'e.g. Engr. Tanvir Ahmed' %}" required>
+                        </div>
+
+                        <div class="fmc-wide">
+                            <label class="fmc-field-label" for="username">{% trans "Username" %}</label>
+                            <input class="fmc-field-input" id="username" name="username" type="text"
+                                   value="{{ form.username.value|default:'' }}"
+                                   placeholder="e.g. tanvir_fmc" required>
+                        </div>
+
+                        <div class="fmc-wide">
+                            <label class="fmc-field-label" for="email">{% trans "Official email" %}</label>
+                            <input class="fmc-field-input" id="email" name="email" type="email"
+                                   value="{{ form.email.value|default:'' }}"
+                                   placeholder="officer@faridpur.gov.bd" required>
+                        </div>
+
+                        <div class="fmc-wide">
+                            <label class="fmc-field-label" for="phone_number">{% trans "Contact phone" %}</label>
+                            <input class="fmc-field-input" id="phone_number" name="phone_number" type="tel" inputmode="tel"
+                                   value="{{ form.phone_number.value|default:'' }}"
+                                   placeholder="01712345678" required>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Step 2: Municipal Assignment -->
+                <section class="fmc-panel" data-panel="1" hidden>
+                    <h3 class="fmc-section-title">{% trans "Your assignment" %}</h3>
+                    <p class="fmc-section-desc">{% trans "Enter your municipal assignment details." %}</p>
+
+                    <div class="fmc-form-grid">
+                        <div class="fmc-wide">
+                            <label class="fmc-field-label" for="gov_employee_id">{% trans "Employee ID" %}</label>
+                            <input class="fmc-field-input" id="gov_employee_id" name="gov_employee_id" type="text"
+                                   value="{{ form.gov_employee_id.value|default:'' }}"
+                                   placeholder="e.g. FMC-ENG-049" required>
+                        </div>
+
+                        <div class="fmc-wide">
+                            <label class="fmc-field-label" for="designation">{% trans "Designation" %}</label>
+                            <input class="fmc-field-input" id="designation" name="designation" type="text"
+                                   value="{{ form.designation.value|default:'' }}"
+                                   placeholder="{% trans 'e.g. Assistant Engineer' %}" required>
+                        </div>
+
+                        <div>
+                            <label class="fmc-field-label" for="assigned_ward">{% trans "Ward" %}</label>
+                            <select class="fmc-field-select" id="assigned_ward" name="assigned_ward" required>
+                                <option value="">{% trans "Select" %}</option>
+                                {% for ward in form.assigned_ward.field.queryset %}
+                                <option value="{{ ward.pk }}" {% if form.assigned_ward.value|stringformat:"s" == ward.pk|stringformat:"s" %}selected{% endif %}>
+                                    {{ ward.ward_number }} — {{ ward.name }}
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <div>
+                            <label class="fmc-field-label" for="assigned_department">{% trans "Department" %}</label>
+                            <select class="fmc-field-select" id="assigned_department" name="assigned_department" required>
+                                <option value="">{% trans "Select" %}</option>
+                                {% for dept in form.assigned_department.field.queryset %}
+                                <option value="{{ dept.pk }}" {% if form.assigned_department.value|stringformat:"s" == dept.pk|stringformat:"s" %}selected{% endif %}>
+                                    {{ dept.name }}
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="fmc-note-box">
+                        {% trans "Select your assigned Faridpur Pourashava ward and operational department." %}
+                    </div>
+                </section>
+
+                <!-- Step 3: Access Key & Password -->
+                <section class="fmc-panel" data-panel="2" hidden>
+                    <h3 class="fmc-section-title">{% trans "Complete enrollment" %}</h3>
+                    <p class="fmc-section-desc">{% trans "Enter your access key and choose a password." %}</p>
+
+                    <div class="fmc-form-grid">
+                        <div class="fmc-wide">
+                            <label class="fmc-field-label" for="official_access_key">{% trans "Department access key" %}</label>
+                            <div class="fmc-password-wrap">
+                                <input class="fmc-field-input" id="official_access_key" name="official_access_key" type="password"
+                                       placeholder="{% trans 'Enter access key' %}" required>
+                                <button class="fmc-reveal-btn" type="button" data-for="official_access_key"
+                                        data-show="{% trans 'Show' %}" data-hide="{% trans 'Hide' %}">{% trans "Show" %}</button>
+                            </div>
+                        </div>
+
+                        <div class="fmc-wide">
+                            <label class="fmc-field-label" for="password">{% trans "Password" %}</label>
+                            <div class="fmc-password-wrap">
+                                <input class="fmc-field-input" id="password" name="password" type="password"
+                                       placeholder="{% trans 'Enter password' %}" required>
+                                <button class="fmc-reveal-btn" type="button" data-for="password"
+                                        data-show="{% trans 'Show' %}" data-hide="{% trans 'Hide' %}">{% trans "Show" %}</button>
+                            </div>
+                        </div>
+
+                        <div class="fmc-wide">
+                            <label class="fmc-field-label" for="confirm_password">{% trans "Confirm password" %}</label>
+                            <div class="fmc-password-wrap">
+                                <input class="fmc-field-input" id="confirm_password" name="confirm_password" type="password"
+                                       placeholder="{% trans 'Repeat password' %}" required>
+                                <button class="fmc-reveal-btn" type="button" data-for="confirm_password"
+                                        data-show="{% trans 'Show' %}" data-hide="{% trans 'Hide' %}">{% trans "Show" %}</button>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <div class="fmc-error-box" id="client-error-box" role="alert"></div>
+
+                <div class="fmc-actions">
+                    <button class="fmc-btn-back" id="btn-step-back" type="button" hidden>{% trans "Back" %}</button>
+                    <button class="fmc-btn-next" id="btn-step-next" type="submit">{% trans "Continue →" %}</button>
+                </div>
+            </form>
+
+            <div class="fmc-card-footer">
+                <span>{% trans "Already have an account?" %}</span>
+                <a href="{% url 'login' %}?role=official">{% trans "Sign in" %}</a>
+            </div>
+        </article>
+
+    </main>
+</div>
+
+<script>
+(function() {
+    const form = document.getElementById('official-signup-form');
+    const panels = Array.from(form.querySelectorAll('.fmc-panel'));
+    const markers = Array.from(document.querySelectorAll('.fmc-signup-step'));
+    const backBtn = document.getElementById('btn-step-back');
+    const nextBtn = document.getElementById('btn-step-next');
+    const errorBox = document.getElementById('client-error-box');
+    const serverErr = document.getElementById('server-error-box');
+    let current = 0;
+
+    function showStep(n) {
+        current = n;
+        panels.forEach((p, i) => { p.hidden = (i !== n); });
+        markers.forEach((m, i) => {
+            m.classList.toggle('current', i === n);
+            m.classList.toggle('done', i < n);
+            if (i === n) m.setAttribute('aria-current', 'step');
+            else m.removeAttribute('aria-current');
+        });
+        backBtn.hidden = (n === 0);
+        nextBtn.textContent = (n === panels.length - 1) ? form.dataset.btnSubmit : form.dataset.btnContinue;
+        errorBox.textContent = '';
+    }
+
+    backBtn.addEventListener('click', function() {
+        if (current > 0) showStep(current - 1);
+    });
+
+    markers.forEach((m, idx) => {
+        m.addEventListener('click', function() {
+            if (idx < current) showStep(idx);
+        });
+    });
+
+    form.addEventListener('submit', function(e) {
+        const panel = panels[current];
+        for (const el of panel.querySelectorAll('input, select')) {
+            if (!el.reportValidity()) {
+                e.preventDefault();
+                return;
+            }
+        }
+
+        if (current < panels.length - 1) {
+            e.preventDefault();
+            showStep(current + 1);
+            return;
+        }
+
+        const pwd = document.getElementById('password').value;
+        const confirmPwd = document.getElementById('confirm_password').value;
+        if (pwd !== confirmPwd) {
+            e.preventDefault();
+            errorBox.textContent = form.dataset.errPwd;
+            return;
+        }
+        // Valid final step: allow native POST submission to Django
+    });
+
+    document.querySelectorAll('.fmc-reveal-btn').forEach(btn => {
+        btn.addEventListener('click', function() {
+            const input = document.getElementById(btn.dataset.for);
+            const isPwd = input.type === 'password';
+            input.type = isPwd ? 'text' : 'password';
+            btn.textContent = isPwd ? btn.dataset.hide : btn.dataset.show;
+        });
+    });
+
+    if (serverErr && serverErr.dataset.errStep) {
+        showStep(parseInt(serverErr.dataset.errStep, 10) || 0);
+    } else {
+        showStep(0);
+    }
+})();
+</script>
+{% endblock body_shell %}

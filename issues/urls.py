@@ -25,6 +25,8 @@ urlpatterns = [
     path('register/citizen/', views.register_citizen_view, name='register_citizen'),
     path('register/official/', views.register_official_view, name='register_official'),
     path('verify-otp/', views.verify_otp_view, name='verify_otp'),
+    path('verify-email/<str:token>/', views.verify_email_link_view, name='verify_email_link'),
+    path('resend-verification-link/', views.resend_verification_link_view, name='resend_verification_link'),
     path('api/resend-otp/', views.resend_otp_api, name='api_resend_otp'),
     
     # User Profile (Card-Like Design)

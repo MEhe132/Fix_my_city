@@ -189,13 +189,32 @@ LOGIN_URL = 'login'
 LOGIN_REDIRECT_URL = 'index'
 LOGOUT_REDIRECT_URL = 'index'
 
-# SMTP Email Configuration (SendGrid / SMTP dispatch simulation)
-EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'
-EMAIL_HOST = 'smtp.sendgrid.net'
-EMAIL_PORT = 587
-EMAIL_USE_TLS = True
-DEFAULT_FROM_EMAIL = 'notifications@fixmycity.bd'
-COUNCIL_CONTACT_EMAIL = 'authority@dncc.gov.bd'
+# SMTP Email Configuration (Real Gmail / Custom SMTP via .env with Console Fallback)
+EMAIL_HOST = os.environ.get('EMAIL_HOST', 'smtp.gmail.com').strip() or 'smtp.gmail.com'
+EMAIL_PORT = int(os.environ.get('EMAIL_PORT', '587'))
+EMAIL_USE_TLS = os.environ.get('EMAIL_USE_TLS', 'True').strip().lower() in ('1', 'true', 'yes', 'on')
+EMAIL_HOST_USER = os.environ.get('EMAIL_HOST_USER', '').strip()
+# Strip spaces from 16-char Google App Passwords (e.g. "abcd efgh ijkl mnop" -> "abcdefghijklmnop")
+EMAIL_HOST_PASSWORD = os.environ.get('EMAIL_HOST_PASSWORD', '').replace(' ', '').strip()
+EMAIL_SMTP_CONFIGURED = bool(EMAIL_HOST_USER and EMAIL_HOST_PASSWORD)
+
+if EMAIL_SMTP_CONFIGURED:
+    EMAIL_BACKEND = os.environ.get(
+        'EMAIL_BACKEND',
+        'django.core.mail.backends.smtp.EmailBackend'
+    ).strip()
+else:
+    EMAIL_BACKEND = os.environ.get(
+        'EMAIL_BACKEND',
+        'django.core.mail.backends.console.EmailBackend'
+    ).strip()
+
+DEFAULT_FROM_EMAIL = os.environ.get(
+    'DEFAULT_FROM_EMAIL',
+    f'Fix My City Faridpur <{EMAIL_HOST_USER}>' if EMAIL_HOST_USER else 'Fix My City Faridpur <notifications@fixmycity.bd>'
+).strip()
+EMAIL_VERIFICATION_LINK_MAX_AGE = int(os.environ.get('EMAIL_VERIFICATION_LINK_MAX_AGE', '3600'))
+COUNCIL_CONTACT_EMAIL = os.environ.get('COUNCIL_CONTACT_EMAIL', 'authority@faridpur.gov.bd').strip()
 
 # Cookie & Production Transport Security
 SESSION_COOKIE_HTTPONLY = True
