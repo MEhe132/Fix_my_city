@@ -4,118 +4,168 @@
 {% block title %}{% trans "Citizen Leaderboard — Fix My City Faridpur" %}{% endblock %}
 
 {% block content %}
-<section class="bg-gradient-to-r from-slate-900 via-blue-950 to-slate-900 text-white rounded-2xl p-5 sm:p-6 shadow-md flex flex-col md:flex-row justify-between items-start md:items-center gap-4 border border-blue-500/30">
-    <div class="space-y-1.5">
-        <div class="flex items-center gap-2">
-            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-sky-400/20 text-sky-300 border border-sky-400/40 uppercase tracking-wider">
-                🏅 {% trans "Local Citizen Champions & Authority Prizes" %}
-            </span>
-        </div>
-        <h1 class="text-xl sm:text-2xl font-black tracking-tight">{% trans "Local Citizen Leaderboard" %}</h1>
-        <p class="text-xs text-slate-300 max-w-2xl leading-relaxed">
-            {% trans "Citizens who report broken infrastructure and mobilize community upvotes earn Citizen Credit Scores and official recognition." %}
-        </p>
-    </div>
+{% trans "Local Citizen Leaderboard" as cit_banner_title %}
+{% trans "Citizens who report broken infrastructure and mobilize community upvotes earn Citizen Credit Scores and official recognition." as cit_banner_subtitle %}
+{% include "includes/board_laurel_banner.html" with banner_title=cit_banner_title banner_subtitle=cit_banner_subtitle %}
 
-    <div class="flex items-center gap-2">
-        <a href="{% url 'authority_leaderboard' %}" class="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-white text-xs font-bold transition">
-            🏛️ {% trans "Switch to Authority Leaderboard" %} &rarr;
-        </a>
-    </div>
-</section>
+{% if citizen_leaders %}
+<div class="board-section-head">
+    <h2 class="board-section-title">{% trans "Top contributing citizens" %}</h2>
+    <span class="board-section-meta">{% trans "Community credit standings" %}</span>
+</div>
 
-<section class="grid grid-cols-1 md:grid-cols-3 gap-4">
+<section class="board-podium-grid" aria-label="{% trans 'Top contributing citizens' %}">
     {% for citizen in citizen_leaders|slice:":3" %}
-    <div class="bg-white border {% if forloop.first %}border-blue-500 ring-2 ring-blue-500/20{% else %}border-slate-200{% endif %} rounded-2xl p-5 shadow-xs flex flex-col justify-between gap-3">
-        <div class="flex items-start justify-between gap-3">
-            <div class="flex items-center gap-3 min-w-0">
-                <img src="{{ citizen.avatar_url }}" alt="{{ citizen.name }}" width="52" height="52" class="w-13 h-13 rounded-xl object-cover border-2 {% if forloop.first %}border-amber-400{% else %}border-blue-500{% endif %}">
-                <div class="min-w-0">
-                    <div class="text-[10px] font-extrabold uppercase text-blue-700">
-                        #{{ forloop.counter }} {% trans "Prized Citizen" %}
-                    </div>
-                    <h2 class="text-sm font-black text-slate-900 truncate">{{ citizen.name }}</h2>
-                    <p class="text-[11px] text-slate-600 truncate">{{ citizen.ward_label }}</p>
-                </div>
-            </div>
-            <span class="px-2.5 py-1 rounded-xl bg-blue-100 text-blue-900 font-mono-code font-black text-xs flex-shrink-0">
-                ★ {{ citizen.credit_score }}
+    <article class="board-podium-card {% if forloop.first %}board-podium-card--leader{% endif %}">
+        <div class="board-podium-top">
+            <span class="board-rank-tag">
+                {% if forloop.counter == 1 %}
+                    01 &middot; {% trans "Leader" %}
+                {% elif forloop.counter == 2 %}
+                    02 &middot; {% trans "Runner-up" %}
+                {% else %}
+                    03 &middot; {% trans "Third place" %}
+                {% endif %}
+            </span>
+            <span class="board-score-pill" title="{% trans 'Credit Score' %}">
+                <span aria-hidden="true">&#9733;</span>
+                <span>{{ citizen.credit_score_display }}</span>
             </span>
         </div>
 
-        <div class="p-3 rounded-xl bg-slate-50 border border-slate-100 grid grid-cols-2 gap-2 text-xs">
-            <div>
-                <span class="text-[10px] text-slate-500 font-bold uppercase block">{% trans "Problems Posted" %}</span>
-                <span class="font-extrabold text-slate-900">{{ citizen.reports_count }}</span>
+        <div class="board-podium-person">
+            <div class="board-avatar" aria-hidden="true">
+                {% if citizen.has_custom_avatar %}
+                    <img src="{{ citizen.avatar_url }}" alt="{{ citizen.name }}" width="46" height="46" loading="lazy">
+                {% else %}
+                    <span>{{ citizen.initials }}</span>
+                {% endif %}
             </div>
-            <div>
-                <span class="text-[10px] text-slate-500 font-bold uppercase block">{% trans "Public Upvotes" %}</span>
-                <span class="font-extrabold text-blue-700">▲ {{ citizen.upvotes_mobilized }}</span>
+            <div class="board-person-info">
+                <h3 class="board-person-name">{{ citizen.name }}</h3>
+                <p class="board-person-role">{{ citizen.role_label }}</p>
             </div>
         </div>
 
-        <div class="p-2 rounded-xl bg-amber-50 border border-amber-200 text-[11px] font-bold text-amber-900 flex items-center justify-between">
-            <span class="truncate">{{ citizen.prize_badge }}</span>
-            <span class="text-[9px] uppercase font-black bg-amber-200 px-1.5 py-0.5 rounded ml-1 flex-shrink-0">{% trans "Prized" %}</span>
+        <div class="board-podium-ward" title="{{ citizen.ward_label }}">
+            {{ citizen.ward_label }}
         </div>
-    </div>
+
+        <div class="board-podium-metrics">
+            <div class="board-metric-cell">
+                <span class="board-metric-val">{{ citizen.reports_count }}</span>
+                <span class="board-metric-lbl">{% trans "Issues reported" %}</span>
+            </div>
+            <div class="board-metric-cell">
+                <span class="board-metric-val board-metric-val--secondary">{{ citizen.upvotes_mobilized }}</span>
+                <span class="board-metric-lbl">{% trans "Upvotes mobilized" %}</span>
+            </div>
+        </div>
+    </article>
     {% endfor %}
 </section>
+{% endif %}
 
-<section class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-6 shadow-xs overflow-hidden space-y-4">
-    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2">
+<section class="board-standings-panel" aria-labelledby="cit-standings-heading">
+    <div class="board-standings-header">
         <div>
-            <h2 class="text-sm font-extrabold text-slate-900">{% trans "Local Citizen Credit Score & Prize Registry" %}</h2>
-            <p class="text-[11px] text-slate-600">{% trans "Citizens are recognized by local ward authorities based on verified reports and community support" %}</p>
+            <h2 id="cit-standings-heading" class="board-standings-title">{% trans "All citizen standings" %}</h2>
+            <p class="board-standings-sub">{% trans "Ranked by credit score, verified reports, and community support" %}</p>
         </div>
-        <a href="{% url 'index' %}" class="px-3 py-1.5 bg-teal-700 hover:bg-teal-800 text-white rounded-xl text-xs font-bold transition">
-            + {% trans "Report Problem & Earn Credit" %}
+        <a href="{% url 'index' %}" class="board-cta-btn">
+            <span>{% trans "Report civic issue" %}</span>
+            <span aria-hidden="true">&rarr;</span>
         </a>
     </div>
 
-    <div class="overflow-x-auto">
-        <table class="w-full text-left border-collapse text-xs">
+    <div class="board-table-wrap">
+        <table class="board-table">
             <thead>
-                <tr class="border-b border-slate-200 bg-slate-50 text-[11px] font-extrabold text-slate-600 uppercase tracking-wider">
-                    <th class="py-3 px-3">{% trans "Rank" %}</th>
-                    <th class="py-3 px-3">{% trans "Local Citizen" %}</th>
-                    <th class="py-3 px-3">{% trans "Ward Community" %}</th>
-                    <th class="py-3 px-3 text-center">{% trans "Reports Posted" %}</th>
-                    <th class="py-3 px-3 text-center">{% trans "Upvotes Mobilized" %}</th>
-                    <th class="py-3 px-3 text-center">{% trans "Credit Score" %}</th>
-                    <th class="py-3 px-3">{% trans "Local Authority Prize / Recognition" %}</th>
+                <tr>
+                    <th>{% trans "Rank" %}</th>
+                    <th>{% trans "Citizen Reporter" %}</th>
+                    <th>{% trans "Ward Community" %}</th>
+                    <th class="text-center">{% trans "Reported" %}</th>
+                    <th class="text-center">{% trans "Upvotes" %}</th>
+                    <th class="text-center">{% trans "Score" %}</th>
+                    <th>{% trans "Recognition" %}</th>
                 </tr>
             </thead>
-            <tbody class="divide-y divide-slate-100">
+            <tbody id="citizen-standings-tbody">
                 {% for citizen in citizen_leaders %}
-                <tr class="hover:bg-slate-50/80 transition">
-                    <td class="py-3 px-3 font-black text-slate-700">#{{ forloop.counter }}</td>
-                    <td class="py-3 px-3">
-                        <div class="flex items-center gap-2.5">
-                            <img src="{{ citizen.avatar_url }}" alt="{{ citizen.name }}" width="32" height="32" class="w-8 h-8 rounded-lg object-cover">
-                            <div>
-                                <div class="font-extrabold text-slate-900">{{ citizen.name }}</div>
-                                <div class="text-[10px] text-slate-500">{% trans "Verified Community Reporter" %}</div>
+                <tr {% if forloop.counter > 20 %}class="citizen-extra-row hidden"{% endif %}>
+                    <td>
+                        <span class="board-rank-num">{{ forloop.counter|stringformat:"02d" }}</span>
+                    </td>
+                    <td>
+                        <div class="board-member-cell">
+                            <div class="board-avatar board-avatar--sm" aria-hidden="true">
+                                {% if citizen.has_custom_avatar %}
+                                    <img src="{{ citizen.avatar_url }}" alt="{{ citizen.name }}" width="34" height="34" loading="lazy">
+                                {% else %}
+                                    <span>{{ citizen.initials }}</span>
+                                {% endif %}
+                            </div>
+                            <div class="min-w-0">
+                                <div class="board-cell-primary">{{ citizen.name }}</div>
+                                <div class="board-cell-secondary">{{ citizen.role_label }}</div>
                             </div>
                         </div>
                     </td>
-                    <td class="py-3 px-3 font-semibold text-slate-700">{{ citizen.ward_label }}</td>
-                    <td class="py-3 px-3 text-center font-bold text-slate-800">{{ citizen.reports_count }}</td>
-                    <td class="py-3 px-3 text-center font-mono-code font-bold text-blue-700">▲ {{ citizen.upvotes_mobilized }}</td>
-                    <td class="py-3 px-3 text-center">
-                        <span class="px-2.5 py-1 rounded-lg bg-blue-100 text-blue-900 font-mono-code font-black">
-                            ★ {{ citizen.credit_score }}
-                        </span>
+                    <td>
+                        <div class="board-cell-primary">{{ citizen.ward_label }}</div>
+                        <div class="board-cell-secondary">{{ citizen.community_sub }}</div>
                     </td>
-                    <td class="py-3 px-3">
-                        <span class="px-2.5 py-1 rounded-lg bg-amber-50 text-amber-900 border border-amber-200 text-[11px] font-bold inline-block">
-                            {{ citizen.prize_badge }}
-                        </span>
+                    <td class="text-center">
+                        <span class="board-num-primary">{{ citizen.reports_count }}</span>
+                    </td>
+                    <td class="text-center">
+                        <span class="board-num-upvotes">{{ citizen.upvotes_mobilized }}</span>
+                    </td>
+                    <td class="text-center">
+                        <span class="board-num-score">{{ citizen.credit_score_display }}</span>
+                    </td>
+                    <td>
+                        {% if citizen.recognition_tier == 'gold' %}
+                            <span class="board-rec-pill board-rec-pill--gold">
+                                <span aria-hidden="true">&#9733;</span>
+                                <span>{{ citizen.recognition_label }}</span>
+                            </span>
+                        {% elif citizen.recognition_tier == 'verified' %}
+                            <span class="board-rec-pill board-rec-pill--verified">
+                                <span aria-hidden="true">&#10003;</span>
+                                <span>{{ citizen.recognition_label }}</span>
+                            </span>
+                        {% else %}
+                            <span class="board-rec-pill board-rec-pill--neutral">
+                                <span>{{ citizen.recognition_label }}</span>
+                            </span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="7" class="text-center py-8 text-xs text-slate-500">
+                        {% trans "No citizen contributions recorded yet." %}
                     </td>
                 </tr>
                 {% endfor %}
             </tbody>
         </table>
     </div>
+
+    {% if total_citizens > 20 %}
+    <div class="board-standings-footer">
+        <button
+            type="button"
+            id="toggle-citizen-rows-btn"
+            class="board-expand-btn"
+            data-expand-label="{% trans 'Show all citizens' %} ({{ total_citizens }})"
+            data-collapse-label="{% trans 'Show top 20 only' %}"
+            onclick="(function(btn){var rows=document.querySelectorAll('.citizen-extra-row');var expanded=btn.getAttribute('data-expanded')==='1';rows.forEach(function(r){r.classList.toggle('hidden',expanded);});btn.setAttribute('data-expanded',expanded?'0':'1');btn.textContent=expanded?btn.getAttribute('data-expand-label'):btn.getAttribute('data-collapse-label');})(this)">
+            {% trans "Show all citizens" %} ({{ total_citizens }})
+        </button>
+    </div>
+    {% endif %}
 </section>
 {% endblock %}

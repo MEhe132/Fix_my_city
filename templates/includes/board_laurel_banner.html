@@ -1,0 +1,63 @@
+<section class="board-laurel-banner" aria-label="{{ banner_title }}">
+    <!-- Subtle Diagonal Corner Accent Hairlines -->
+    <svg class="board-laurel-lines" viewBox="0 0 1200 160" preserveAspectRatio="none" aria-hidden="true">
+        <line x1="210" y1="0" x2="0" y2="145" stroke="rgba(232, 210, 166, 0.08)" stroke-width="1.2"/>
+        <line x1="245" y1="0" x2="20" y2="160" stroke="rgba(232, 210, 166, 0.055)" stroke-width="1"/>
+        <line x1="990" y1="0" x2="1200" y2="145" stroke="rgba(232, 210, 166, 0.08)" stroke-width="1.2"/>
+        <line x1="955" y1="0" x2="1180" y2="160" stroke="rgba(232, 210, 166, 0.055)" stroke-width="1"/>
+    </svg>
+
+    <!-- Left Golden Laurel Branch -->
+    <svg class="board-laurel-wreath board-laurel-left" viewBox="0 0 64 116" fill="none" aria-hidden="true">
+        <defs>
+            <linearGradient id="laurel-gold-l" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#f2dab0"/>
+                <stop offset="48%" stop-color="#c9a25d"/>
+                <stop offset="100%" stop-color="#8b6730"/>
+            </linearGradient>
+            <path id="laurel-leaf" d="M 0,0 C -4.6,-5.5 -4.4,-14.2 0,-19.5 C 4.4,-14.2 4.6,-5.5 0,0 Z"/>
+        </defs>
+        <path d="M 42,107 C 22,84 18,46 28,15" stroke="url(#laurel-gold-l)" stroke-width="1.8" stroke-linecap="round" fill="none"/>
+        <!-- Top terminal leaf -->
+        <use href="#laurel-leaf" transform="translate(28,17) rotate(16)" fill="url(#laurel-gold-l)"/>
+        <!-- Pair 1 (upper) -->
+        <use href="#laurel-leaf" transform="translate(25,29) rotate(-28) scale(0.92)" fill="url(#laurel-gold-l)"/>
+        <use href="#laurel-leaf" transform="translate(26,32) rotate(44) scale(0.90)" fill="url(#laurel-gold-l)"/>
+        <!-- Pair 2 -->
+        <use href="#laurel-leaf" transform="translate(22,46) rotate(-38) scale(0.98)" fill="url(#laurel-gold-l)"/>
+        <use href="#laurel-leaf" transform="translate(23,49) rotate(48) scale(0.95)" fill="url(#laurel-gold-l)"/>
+        <!-- Pair 3 (middle) -->
+        <use href="#laurel-leaf" transform="translate(22,64) rotate(-46) scale(1.02)" fill="url(#laurel-gold-l)"/>
+        <use href="#laurel-leaf" transform="translate(24,67) rotate(46) scale(0.98)" fill="url(#laurel-gold-l)"/>
+        <!-- Pair 4 -->
+        <use href="#laurel-leaf" transform="translate(26,82) rotate(-54) scale(1.0)" fill="url(#laurel-gold-l)"/>
+        <use href="#laurel-leaf" transform="translate(29,84) rotate(38) scale(0.95)" fill="url(#laurel-gold-l)"/>
+        <!-- Pair 5 (lower) -->
+        <use href="#laurel-leaf" transform="translate(34,97) rotate(-64) scale(0.94)" fill="url(#laurel-gold-l)"/>
+        <use href="#laurel-leaf" transform="translate(37,98) rotate(28) scale(0.90)" fill="url(#laurel-gold-l)"/>
+    </svg>
+
+    <!-- Centered 2-Line Heading & Description -->
+    <div class="board-laurel-content">
+        <h1 class="board-laurel-title">{{ banner_title }}</h1>
+        <p class="board-laurel-subtitle">{{ banner_subtitle }}</p>
+    </div>
+
+    <!-- Right Golden Laurel Branch (Mirrored) -->
+    <svg class="board-laurel-wreath board-laurel-right" viewBox="0 0 64 116" fill="none" aria-hidden="true">
+        <g transform="translate(64, 0) scale(-1, 1)">
+            <path d="M 42,107 C 22,84 18,46 28,15" stroke="url(#laurel-gold-l)" stroke-width="1.8" stroke-linecap="round" fill="none"/>
+            <use href="#laurel-leaf" transform="translate(28,17) rotate(16)" fill="url(#laurel-gold-l)"/>
+            <use href="#laurel-leaf" transform="translate(25,29) rotate(-28) scale(0.92)" fill="url(#laurel-gold-l)"/>
+            <use href="#laurel-leaf" transform="translate(26,32) rotate(44) scale(0.90)" fill="url(#laurel-gold-l)"/>
+            <use href="#laurel-leaf" transform="translate(22,46) rotate(-38) scale(0.98)" fill="url(#laurel-gold-l)"/>
+            <use href="#laurel-leaf" transform="translate(23,49) rotate(48) scale(0.95)" fill="url(#laurel-gold-l)"/>
+            <use href="#laurel-leaf" transform="translate(22,64) rotate(-46) scale(1.02)" fill="url(#laurel-gold-l)"/>
+            <use href="#laurel-leaf" transform="translate(24,67) rotate(46) scale(0.98)" fill="url(#laurel-gold-l)"/>
+            <use href="#laurel-leaf" transform="translate(26,82) rotate(-54) scale(1.0)" fill="url(#laurel-gold-l)"/>
+            <use href="#laurel-leaf" transform="translate(29,84) rotate(38) scale(0.95)" fill="url(#laurel-gold-l)"/>
+            <use href="#laurel-leaf" transform="translate(34,97) rotate(-64) scale(0.94)" fill="url(#laurel-gold-l)"/>
+            <use href="#laurel-leaf" transform="translate(37,98) rotate(28) scale(0.90)" fill="url(#laurel-gold-l)"/>
+        </g>
+    </svg>
+</section>

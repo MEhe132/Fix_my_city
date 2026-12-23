@@ -770,6 +770,52 @@ def accountability_board_view(request):
     return render(request, 'issues/accountability_board.html', context)
 
 
+import re
+
+
+_HONORIFIC_PREFIXES = {
+    'md', 'md.', 'mst', 'mst.', 'mohammad', 'muhammad',
+    'engr', 'engr.', 'dr', 'dr.', 'alhaj', 'haji', 'honorable',
+}
+
+
+def _compute_initials(full_name: str) -> str:
+    """Builds a clean 2-letter monogram (e.g. 'Md. Nurul Islam' -> 'NI', 'Md. Selimuzzaman' -> 'MS')."""
+    raw_tokens = [t for t in re.split(r'[\s_]+', (full_name or '').strip()) if t]
+    if not raw_tokens:
+        return 'FC'
+    filtered = [t for t in raw_tokens if t.lower().rstrip('.') not in _HONORIFIC_PREFIXES and t.lower() not in _HONORIFIC_PREFIXES]
+    tokens = filtered if len(filtered) >= 2 else raw_tokens
+    if len(tokens) >= 2:
+        first_ch = next((c for c in tokens[0] if c.isalnum()), tokens[0][0])
+        last_ch = next((c for c in tokens[-1] if c.isalnum()), tokens[-1][0])
+        return f"{first_ch}{last_ch}".upper()
+    alnum = ''.join(c for c in tokens[0] if c.isalnum())
+    return (alnum[:2] or tokens[0][:2]).upper()
+
+
+def _clean_role_title(designation: str, fallback: str) -> str:
+    """Strips redundant trailing ward parentheses like 'Municipal Engineer (Ward 03)' -> 'Municipal Engineer'."""
+    cleaned = re.sub(r'\s*\([^)]*\)\s*$', '', (designation or '').strip()).strip()
+    return _(cleaned) if cleaned else fallback
+
+
+def _format_ward_jurisdiction(ward, fallback: str) -> str:
+    """Formats ward jurisdiction cleanly with a middle dot, e.g. 'Ward 03 · Tepakhola & Station Road'."""
+    if not ward:
+        return fallback
+    area = (ward.name or '').strip()
+    area = re.sub(r',\s*Faridpur(\s+Sadar)?\s*$', '', area, flags=re.IGNORECASE).strip()
+    wn = (ward.ward_number or '').strip()
+    for prefix in (f"{wn} Pourashava & ", f"{wn} Sadar & ", f"{wn} & "):
+        if area.lower().startswith(prefix.lower()):
+            area = area[len(prefix):].strip()
+            break
+    if area and area.lower() != wn.lower():
+        return f"{wn} · {area}"
+    return wn or fallback
+
+
 def authority_leaderboard_view(request):
     """
     Dedicated Leaderboard for Municipal Authority Members.
@@ -784,18 +830,38 @@ def authority_leaderboard_view(request):
         solved_count = solved_qs.count()
         upvotes_honored = sum(i.upvotes_count for i in solved_qs)
         computed_credit = max(off.credit_score, 400 + solved_count * 65 + upvotes_honored * 5)
+        display_name = off.get_full_name() or off.username
+        raw_prize = (off.authority_prize_title or '').strip()
+
+        if raw_prize or solved_count >= 8:
+            rec_tier = 'gold'
+            if raw_prize and len(raw_prize) <= 22 and 'Rapid Response' not in raw_prize and '•' not in raw_prize:
+                rec_label = raw_prize
+            else:
+                rec_label = _('Response award')
+        elif solved_count > 0 or off.is_official_approved:
+            rec_tier = 'verified'
+            rec_label = _('Verified')
+        else:
+            rec_tier = 'neutral'
+            rec_label = _('Active ward')
 
         authority_leaders.append({
-            'name': off.get_full_name() or off.username,
+            'name': display_name,
             'username': off.username,
-            'designation': off.designation or 'Municipal Executive Engineer',
-            'ward_label': f"{off.assigned_ward.ward_number} — {off.assigned_ward.name}" if off.assigned_ward else 'Dhaka City Corporation',
-            'city_corp': off.assigned_ward.city_corporation if off.assigned_ward else 'DNCC / DSCC',
-            'department': off.assigned_department.name if off.assigned_department else 'Civil Infrastructure & Roads',
+            'initials': _compute_initials(display_name),
+            'has_custom_avatar': bool(off.profile_picture),
+            'designation': _clean_role_title(off.designation, _('Municipal Engineer')),
+            'ward_label': _format_ward_jurisdiction(off.assigned_ward, _('Faridpur Pourashava')),
+            'city_corp': off.assigned_ward.city_corporation if off.assigned_ward else 'Faridpur Pourashava',
+            'department': _(off.assigned_department.name) if off.assigned_department else _('Civil Infrastructure & Road Engineering'),
             'solved_count': solved_count,
             'upvotes_honored': upvotes_honored,
             'credit_score': computed_credit,
-            'badge': off.authority_prize_title or 'Public Support Star • Active Authority',
+            'credit_score_display': f"{computed_credit:,}",
+            'badge': raw_prize or _('Public Support Star • Active Authority'),
+            'recognition_tier': rec_tier,
+            'recognition_label': rec_label,
             'avatar_url': off.avatar_url,
             'is_promo_featured': True,
         })
@@ -807,18 +873,33 @@ def authority_leaderboard_view(request):
         solved_count = solved_qs.count()
         upvotes_honored = sum(i.upvotes_count for i in solved_qs)
         computed_credit = 380 + solved_count * 60 + upvotes_honored * 5
-        name_slug = w.councillor_name.replace(' ', '+')
+
+        if solved_count >= 8:
+            rec_tier = 'gold'
+            rec_label = _('Response award')
+        elif solved_count > 0:
+            rec_tier = 'verified'
+            rec_label = _('Verified')
+        else:
+            rec_tier = 'neutral'
+            rec_label = _('Active ward')
+
         authority_leaders.append({
             'name': w.councillor_name,
             'username': None,
-            'designation': f"Honorable Ward Councillor ({w.ward_number})",
-            'ward_label': f"{w.ward_number} — {w.name}",
+            'initials': _compute_initials(w.councillor_name),
+            'has_custom_avatar': False,
+            'designation': _('Ward Councillor'),
+            'ward_label': _format_ward_jurisdiction(w, _('Faridpur Pourashava')),
             'city_corp': w.city_corporation,
-            'department': 'Municipal Ward Council Office',
+            'department': _('Municipal Ward Council Office'),
             'solved_count': solved_count,
             'upvotes_honored': upvotes_honored,
             'credit_score': computed_credit,
-            'badge': 'Public Support Verified • Ward Authority' if solved_count > 0 else 'Active Ward Jurisdiction',
+            'credit_score_display': f"{computed_credit:,}",
+            'badge': _('Public Support Verified • Ward Authority') if solved_count > 0 else _('Active Ward Jurisdiction'),
+            'recognition_tier': rec_tier,
+            'recognition_label': rec_label,
             'avatar_url': "/static/img/avatar_official.svg",
             'is_promo_featured': solved_count > 0,
         })
@@ -837,62 +918,128 @@ def citizen_leaderboard_view(request):
     Ranks general citizens by Credit Score, verified problems posted, community upvotes mobilized,
     and Prizes awarded by the Local Authority.
     """
-    citizen_users = CustomUser.objects.filter(role='CITIZEN').order_by('-credit_score')
+    citizen_users = (
+        CustomUser.objects.filter(role='CITIZEN')
+        .select_related('assigned_ward')
+        .prefetch_related('reported_issues__ward')
+        .order_by('-credit_score')
+    )
     citizen_leaders = []
     seen_names = set()
 
     for cit in citizen_users:
         full_name = cit.get_full_name() or cit.username
         seen_names.add(full_name.lower())
-        reports_qs = Issue.objects.filter(Q(reporter=cit) | Q(reporter_name__iexact=full_name)).select_related('ward')
-        reports_count = reports_qs.count()
-        upvotes_mobilized = sum(i.upvotes_count for i in reports_qs)
-        resolved_reports = reports_qs.filter(status='Resolved').count()
-        first_ward = reports_qs.first().ward if reports_qs.exists() else None
+        user_reports = list(cit.reported_issues.all())
+        reports_count = len(user_reports)
+        upvotes_mobilized = sum(i.upvotes_count for i in user_reports)
+        resolved_reports = sum(1 for i in user_reports if i.status == 'Resolved')
+        first_ward = user_reports[0].ward if user_reports else cit.assigned_ward
         computed_credit = max(cit.credit_score, 150 + reports_count * 40 + upvotes_mobilized * 6)
 
-        prize = cit.authority_prize_title
-        if not prize:
-            ward_num = first_ward.ward_number if first_ward else "Ward 19"
-            prize = f"🏆 Prized by {ward_num} Authority • Civic Hero Medallion" if upvotes_mobilized >= 10 else f"🎖️ {ward_num} Civic Watch Recognition"
+        raw_prize = (cit.authority_prize_title or '').strip()
+        if not raw_prize:
+            ward_num = first_ward.ward_number if first_ward else "Ward 01"
+            prize = f"Prized by {ward_num} Authority • Civic Hero Medallion" if upvotes_mobilized >= 10 else f"{ward_num} Civic Watch Recognition"
+        else:
+            prize = raw_prize
+
+        if upvotes_mobilized >= 25 or 'Hero' in raw_prize:
+            rec_tier = 'gold'
+            rec_label = _('Civic hero')
+        elif raw_prize or upvotes_mobilized >= 12:
+            rec_tier = 'gold'
+            rec_label = _('Vigilance award')
+        elif cit.is_verified or reports_count > 0:
+            rec_tier = 'verified'
+            rec_label = _('Verified reporter')
+        else:
+            rec_tier = 'neutral'
+            rec_label = _('Community member')
+
+        if resolved_reports > 0:
+            community_sub = _('%(count)s resolved by ward authority') % {'count': resolved_reports}
+        elif reports_count > 0:
+            community_sub = _('Active ward contributor')
+        else:
+            community_sub = _('Registered civic member')
 
         citizen_leaders.append({
             'name': full_name,
             'username': cit.username,
-            'ward_label': f"{first_ward.ward_number} ({first_ward.name})" if first_ward else "Dhaka Metropolitan Citizen",
-            'reports_count': max(reports_count, 1),
+            'initials': _compute_initials(full_name),
+            'has_custom_avatar': bool(cit.profile_picture),
+            'role_label': _('Verified Community Reporter') if (cit.is_verified or reports_count > 0) else _('Community Citizen'),
+            'ward_label': _format_ward_jurisdiction(first_ward, _('Faridpur Pourashava')),
+            'community_sub': community_sub,
+            'reports_count': reports_count,
             'upvotes_mobilized': upvotes_mobilized,
             'resolved_reports': resolved_reports,
             'credit_score': computed_credit,
+            'credit_score_display': f"{computed_credit:,}",
             'prize_badge': prize,
+            'recognition_tier': rec_tier,
+            'recognition_label': rec_label,
             'avatar_url': cit.avatar_url,
             'is_promo_featured': upvotes_mobilized >= 10,
         })
 
-    # Include citizen reporters from Issue records who reported issues
-    for issue in Issue.objects.select_related('ward').all():
+    # Include guest citizen reporters from Issue records without a linked account
+    guest_issues = Issue.objects.filter(reporter__isnull=True).select_related('ward')
+    guest_buckets = {}
+    for issue in guest_issues:
         r_name = (issue.reporter_name or '').strip()
         if not r_name or r_name.lower() in seen_names or r_name == 'Anonymous Citizen':
             continue
+        key = r_name.lower()
+        bucket = guest_buckets.setdefault(key, {
+            'name': r_name,
+            'ward': issue.ward,
+            'count': 0,
+            'upvotes': 0,
+            'resolved': 0,
+        })
+        bucket['count'] += 1
+        bucket['upvotes'] += issue.upvotes_count
+        if issue.status == 'Resolved':
+            bucket['resolved'] += 1
+        if not bucket['ward'] and issue.ward:
+            bucket['ward'] = issue.ward
+
+    for bucket in guest_buckets.values():
+        r_name = bucket['name']
         seen_names.add(r_name.lower())
-        r_issues = Issue.objects.filter(reporter_name__iexact=r_name)
-        r_count = r_issues.count()
-        r_upvotes = sum(i.upvotes_count for i in r_issues)
-        r_resolved = r_issues.filter(status='Resolved').count()
+        r_count = bucket['count']
+        r_upvotes = bucket['upvotes']
+        r_resolved = bucket['resolved']
+        ward_obj = bucket['ward']
         computed_credit = 140 + r_count * 40 + r_upvotes * 6
-        ward_num = issue.ward.ward_number if issue.ward else "Local Ward"
-        prize = f"🏆 Prized by {ward_num} Authority • Civic Sentinel Prize" if r_upvotes >= 15 else f"🎖️ {ward_num} Authority Commendation"
-        name_slug = r_name.replace(' ', '+')
+        ward_num = ward_obj.ward_number if ward_obj else "Local Ward"
+        prize = f"Prized by {ward_num} Authority • Civic Sentinel Prize" if r_upvotes >= 15 else f"{ward_num} Authority Commendation"
+
+        if r_upvotes >= 15:
+            rec_tier = 'gold'
+            rec_label = _('Vigilance award')
+        else:
+            rec_tier = 'verified'
+            rec_label = _('Verified reporter')
 
         citizen_leaders.append({
             'name': r_name,
             'username': None,
-            'ward_label': f"{issue.ward.ward_number} ({issue.ward.name})" if issue.ward else "Dhaka Municipal Ward",
+            'initials': _compute_initials(r_name),
+            'has_custom_avatar': False,
+            'role_label': _('Phone-Verified Reporter'),
+            'ward_label': _format_ward_jurisdiction(ward_obj, _('Faridpur Pourashava')),
+            'community_sub': _('%(count)s resolved by ward authority') % {'count': r_resolved} if r_resolved > 0 else _('Active ward contributor'),
             'reports_count': r_count,
             'upvotes_mobilized': r_upvotes,
             'resolved_reports': r_resolved,
             'credit_score': computed_credit,
+            'credit_score_display': f"{computed_credit:,}",
             'prize_badge': prize,
+            'recognition_tier': rec_tier,
+            'recognition_label': rec_label,
             'avatar_url': "/static/img/avatar_citizen.svg",
             'is_promo_featured': r_upvotes >= 10,
         })

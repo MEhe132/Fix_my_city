@@ -4,36 +4,24 @@
 {% block title %}{% trans "Public Ward Accountability Board — Fix My City Faridpur" %}{% endblock %}
 
 {% block content %}
-<section class="bg-white border border-slate-200 rounded-3xl p-6 shadow-sm flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
-    <div>
-        <div class="flex items-center gap-2">
-            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-blue-100 text-blue-800 border border-blue-200 uppercase tracking-wider">{% trans "Public Scorecard" %}</span>
-            <span class="text-xs text-slate-500">• {% trans "Updated in Real Time" %}</span>
-        </div>
-        <h1 class="text-2xl font-black text-slate-900 tracking-tight mt-1">{% trans "Ward Accountability Board" %}</h1>
-        <p class="text-xs text-slate-600 max-w-2xl mt-1 leading-relaxed">
-            {% trans "Measuring civic responsiveness across Faridpur Pourashava wards under the Local Government Act 2009." %}
-        </p>
-    </div>
-
-    <div class="flex items-center gap-3">
-        <div class="px-5 py-3 rounded-2xl bg-slate-50 border border-slate-200 text-center min-w-[120px]">
-            <div class="text-[11px] font-bold text-slate-600">{% trans "Citywide Rate" %}</div>
-            <div class="text-2xl font-black text-blue-700 mt-0.5">{{ citywide_rate }}%</div>
-        </div>
-        <div class="px-5 py-3 rounded-2xl bg-emerald-50 border border-emerald-200 text-center min-w-[120px]">
-            <div class="text-[11px] font-bold text-emerald-800">{% trans "Total Fixed" %}</div>
-            <div class="text-2xl font-black text-emerald-700 mt-0.5">{{ citywide_resolved }} / {{ citywide_total }}</div>
-        </div>
-    </div>
-</section>
+{% trans "Ward Accountability Board" as ward_banner_title %}
+{% trans "Measuring civic responsiveness across Faridpur Pourashava wards under the Local Government Act 2009." as ward_banner_subtitle %}
+{% include "includes/board_laurel_banner.html" with banner_title=ward_banner_title banner_subtitle=ward_banner_subtitle %}
 
 <section class="bg-white border border-slate-200 rounded-3xl p-5 sm:p-6 shadow-sm overflow-hidden space-y-4">
-    <div class="flex justify-between items-center pb-2">
+    <div class="flex flex-wrap justify-between items-center gap-3 pb-2">
         <h2 class="text-sm font-extrabold text-slate-900 flex items-center gap-2">
             <span>🏆 {% trans "Municipal Ward Performance Ranking" %}</span>
         </h2>
-        <a href="{% url 'index' %}" class="text-xs font-bold text-blue-700 hover:underline">{% trans "Back to Portal" %} &rarr;</a>
+        <div class="flex flex-wrap items-center gap-2.5 text-xs">
+            <span class="px-3 py-1 rounded-lg bg-slate-50 border border-slate-200 font-bold text-slate-700">
+                {% trans "Citywide Rate" %}: <strong class="text-blue-700 font-black">{{ citywide_rate }}%</strong>
+            </span>
+            <span class="px-3 py-1 rounded-lg bg-emerald-50 border border-emerald-200 font-bold text-emerald-800">
+                {% trans "Total Fixed" %}: <strong class="text-emerald-700 font-black">{{ citywide_resolved }} / {{ citywide_total }}</strong>
+            </span>
+            <a href="{% url 'index' %}" class="font-bold text-blue-700 hover:underline ml-1">{% trans "Back to Portal" %} &rarr;</a>
+        </div>
     </div>
 
     <div class="overflow-x-auto">

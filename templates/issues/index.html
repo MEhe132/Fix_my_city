@@ -77,9 +77,9 @@
             </div>
         </div>
         <div class="p-3 border-t border-slate-200 bg-slate-50 flex items-center justify-start gap-2">
-            <div class="flex items-center gap-1 bg-slate-200/80 p-1 rounded-sm text-[11px] font-bold">
-                <button type="button" id="near-me-btn-streets" onclick="switchNearMeLayer('streets')" class="px-2.5 py-1 rounded-sm bg-white text-teal-800 shadow-sm cursor-pointer">🏙️ {% trans "Streets" %}</button>
-                <button type="button" id="near-me-btn-satellite" onclick="switchNearMeLayer('satellite')" class="px-2.5 py-1 rounded-sm text-slate-700 hover:bg-white/80 cursor-pointer">🛰️ {% trans "Satellite" %}</button>
+            <div class="flex items-center gap-1.5 bg-slate-200/70 p-1 rounded-2xl text-[11px] font-bold">
+                <button type="button" id="near-me-btn-streets" onclick="switchNearMeLayer('streets')" class="select-pill is-selected">🏙️ {% trans "Streets" %}</button>
+                <button type="button" id="near-me-btn-satellite" onclick="switchNearMeLayer('satellite')" class="select-pill">🛰️ {% trans "Satellite" %}</button>
             </div>
             <button type="button" onclick="openNearMeModal()" class="pro-btn px-3 py-1.5 bg-white border border-slate-300 text-teal-800 hover:bg-teal-50 text-xs">
                 🎯 {% trans "Locate Me" %}

@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Fix My City 3.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-23 15:59+0600\n"
+"POT-Creation-Date: 2026-12-23 19:19+0600\n"
 "PO-Revision-Date: 2026-12-17 23:25+0600\n"
 "Last-Translator: Fix My City Team <civic@faridpur.gov.bd>\n"
 "Language-Team: Bangla <bn@li.org>\n"
@@ -405,7 +405,7 @@ msgstr "ওয়ার্ড কার্যালয় কর্তৃক গ
 msgid "Seal & Date of Acceptance"
 msgstr "সিল ও গ্রহণের তারিখ"
 
-#: issues/views.py:194 templates/base.html:286
+#: issues/views.py:194 templates/base.html:288
 msgid "Road"
 msgstr "সড়ক"
 
@@ -485,7 +485,7 @@ msgstr "পৌর কর্মকর্তা"
 msgid "Community Reporter"
 msgstr "নাগরিক রিপোর্টার"
 
-#: issues/views.py:410
+#: issues/views.py:410 templates/issues/leaderboard_citizens.html:86
 msgid "Citizen Reporter"
 msgstr "নাগরিক রিপোর্টার"
 
@@ -522,74 +522,160 @@ msgstr "আপনি ইতিমধ্যে এই সমস্যায় �
 msgid "Too many upvotes from this IP address. Please wait before voting again."
 msgstr "এই নেটওয়ার্ক থেকে অনেক বেশি ভোট দেওয়া হয়েছে। কিছুক্ষণ পর আবার চেষ্টা করুন।"
 
-#: issues/views.py:1011
+#: issues/views.py:841 issues/views.py:879
+msgid "Response award"
+msgstr "দ্রুত সাড়া সম্মাননা"
+
+#: issues/views.py:844 issues/views.py:882 templates/issues/index.html:345
+msgid "Verified"
+msgstr "যাচাইকৃত"
+
+#: issues/views.py:847 issues/views.py:885
+msgid "Active ward"
+msgstr "সক্রিয় ওয়ার্ড"
+
+#: issues/views.py:854
+msgid "Municipal Engineer"
+msgstr "পৌর প্রকৌশলী"
+
+#: issues/views.py:855 issues/views.py:893 issues/views.py:973
+#: issues/views.py:1033
+msgid "Faridpur Pourashava"
+msgstr "ফরিদপুর পৌরসভা"
+
+#: issues/views.py:857
+msgid "Civil Infrastructure & Road Engineering"
+msgstr "সিভিল অবকাঠামো ও সড়ক প্রকৌশল"
+
+#: issues/views.py:862
+msgid "Public Support Star • Active Authority"
+msgstr "জনসমর্থন পদক • সক্রিয় কর্তৃপক্ষ"
+
+#: issues/views.py:892 templates/issues/accountability_board.html:33
+msgid "Ward Councillor"
+msgstr "ওয়ার্ড কাউন্সিলর"
+
+#: issues/views.py:895
+msgid "Municipal Ward Council Office"
+msgstr "পৌর ওয়ার্ড কাউন্সিল কার্যালয়"
+
+#: issues/views.py:900
+msgid "Public Support Verified • Ward Authority"
+msgstr "জনসমর্থন যাচাইকৃত • ওয়ার্ড কর্তৃপক্ষ"
+
+#: issues/views.py:900
+msgid "Active Ward Jurisdiction"
+msgstr "সক্রিয় ওয়ার্ড এখতিয়ার"
+
+#: issues/views.py:949
+msgid "Civic hero"
+msgstr "নাগরিক নায়ক"
+
+#: issues/views.py:952 issues/views.py:1022
+msgid "Vigilance award"
+msgstr "সচেতনতা সম্মাননা"
+
+#: issues/views.py:955 issues/views.py:1025
+msgid "Verified reporter"
+msgstr "যাচাইকৃত রিপোর্টার"
+
+#: issues/views.py:958
+msgid "Community member"
+msgstr "কমিউনিটি সদস্য"
+
+#: issues/views.py:961 issues/views.py:1034
+#, python-format
+msgid "%(count)s resolved by ward authority"
+msgstr "ওয়ার্ড কর্তৃপক্ষ কর্তৃক %(count)sটি সমাধানকৃত"
+
+#: issues/views.py:963 issues/views.py:1034
+msgid "Active ward contributor"
+msgstr "সক্রিয় ওয়ার্ড অবদানকারী"
+
+#: issues/views.py:965
+msgid "Registered civic member"
+msgstr "নিবন্ধিত নাগরিক সদস্য"
+
+#: issues/views.py:972
+msgid "Verified Community Reporter"
+msgstr "যাচাইকৃত নাগরিক রিপোর্টার"
+
+#: issues/views.py:972
+msgid "Community Citizen"
+msgstr "স্থানীয় নাগরিক সদস্য"
+
+#: issues/views.py:1032
+msgid "Phone-Verified Reporter"
+msgstr "ফোন-যাচাইকৃত রিপোর্টার"
+
+#: issues/views.py:1158
 #, python-format
 msgid "Issue #%(id)s updated to '%(status)s' successfully."
 msgstr "সমস্যা #%(id)s-এর অবস্থা '%(status)s'-এ হালনাগাদ হয়েছে।"
 
-#: issues/views.py:1104 issues/views.py:1165 issues/views.py:1385
+#: issues/views.py:1279 issues/views.py:1336 issues/views.py:1556
 msgid "This account has been blocked or deactivated by an administrator."
 msgstr ""
 
-#: issues/views.py:1109
+#: issues/views.py:1284
 msgid ""
 "This account does not have municipal authority clearance. Please sign in as "
 "Citizen."
 msgstr "এই অ্যাকাউন্টের পৌর কর্তৃপক্ষের অনুমোদন নেই। নাগরিক হিসেবে সাইন ইন করুন।"
 
-#: issues/views.py:1119
+#: issues/views.py:1294
 #, python-format
 msgid ""
 "Please verify your email address before signing in. We sent a verification "
 "link to %(email)s."
 msgstr ""
 
-#: issues/views.py:1144
+#: issues/views.py:1319
 #, python-format
 msgid "Welcome back, %(name)s!"
 msgstr "স্বাগতম, %(name)s!"
 
-#: issues/views.py:1149
+#: issues/views.py:1324
 msgid ""
 "Invalid credentials. Please verify your Gmail/phone/username and password."
 msgstr "ভুল তথ্য। আপনার ইমেইল/ফোন/ইউজারনেম এবং পাসওয়ার্ড যাচাই করুন।"
 
-#: issues/views.py:1161
+#: issues/views.py:1332
 #, python-format
 msgid ""
 "No registered account found matching '%(id)s'. Please create an account "
 "first."
 msgstr "'%(id)s'-এর সাথে মিলে এমন কোনো অ্যাকাউন্ট পাওয়া যায়নি। প্রথমে নিবন্ধন করুন।"
 
-#: issues/views.py:1211
+#: issues/views.py:1382
 #, fuzzy
 #| msgid "This email address is already registered. Please sign in instead."
 msgid "Your email address is already verified. Please sign in below."
 msgstr "এই ইমেইল ঠিকানাটি ইতিমধ্যে নিবন্ধিত। অনুগ্রহ করে সাইন ইন করুন।"
 
-#: issues/views.py:1237
+#: issues/views.py:1408
 msgid ""
 "Could not find a pending account to verify. Please try signing in again."
 msgstr ""
 
-#: issues/views.py:1241
+#: issues/views.py:1412
 #, fuzzy
 #| msgid "This email address is already registered. Please sign in instead."
 msgid "Your email is already verified. You can sign in now."
 msgstr "এই ইমেইল ঠিকানাটি ইতিমধ্যে নিবন্ধিত। অনুগ্রহ করে সাইন ইন করুন।"
 
-#: issues/views.py:1295
+#: issues/views.py:1466
 #, python-format
 msgid ""
 "Account created! %(msg)s Click the link in your email before signing in."
 msgstr ""
 
-#: issues/views.py:1308
+#: issues/views.py:1479
 #, python-format
 msgid "Account registered! %(msg)s"
 msgstr "অ্যাকাউন্ট নিবন্ধিত হয়েছে! %(msg)s"
 
-#: issues/views.py:1350
+#: issues/views.py:1521
 #, fuzzy, python-format
 #| msgid "Municipal Official profile registered! %(msg)s"
 msgid ""
@@ -597,16 +683,16 @@ msgid ""
 "before signing in."
 msgstr "পৌর কর্মকর্তা প্রোফাইল নিবন্ধিত হয়েছে! %(msg)s"
 
-#: issues/views.py:1369
+#: issues/views.py:1540
 msgid "No pending verification found. Please sign in or register."
 msgstr "কোনো অপেক্ষমাণ যাচাইকরণ পাওয়া যায়নি। সাইন ইন বা নিবন্ধন করুন।"
 
-#: issues/views.py:1399
+#: issues/views.py:1570
 #, python-format
 msgid "🎉 Verification successful! Welcome %(name)s."
 msgstr "🎉 যাচাইকরণ সফল! স্বাগতম %(name)s।"
 
-#: issues/views.py:1451
+#: issues/views.py:1622
 msgid "You have been logged out."
 msgstr "আপনি সফলভাবে সাইন আউট করেছেন।"
 
@@ -614,28 +700,28 @@ msgstr "আপনি সফলভাবে সাইন আউট করেছ�
 msgid "Sign In — Fix My City Faridpur"
 msgstr "সাইন ইন — ফিক্স মাই সিটি ফরিদপুর"
 
-#: templates/auth/login.html:688 templates/issues/accountability_board.html:36
+#: templates/auth/login.html:689 templates/issues/accountability_board.html:23
 msgid "Back to Portal"
 msgstr "পোর্টালে ফিরুন"
 
-#: templates/auth/login.html:699 templates/auth/register_citizen.html:540
+#: templates/auth/login.html:700 templates/auth/register_citizen.html:540
 #: templates/auth/register_official.html:542
 msgid "FARIDPUR CIVIC REPORTING"
 msgstr "ফরিদপুর নাগরিক রিপোর্টিং"
 
-#: templates/auth/login.html:703
+#: templates/auth/login.html:704
 msgid "See it."
 msgstr "দেখুন।"
 
-#: templates/auth/login.html:704
+#: templates/auth/login.html:705
 msgid "Report it."
 msgstr "রিপোর্ট করুন।"
 
-#: templates/auth/login.html:705
+#: templates/auth/login.html:706
 msgid "Fix it."
 msgstr "সমাধান করুন।"
 
-#: templates/auth/login.html:709
+#: templates/auth/login.html:710
 msgid ""
 "Help make your neighborhood safer. Report local issues and follow their "
 "progress in one place."
@@ -643,31 +729,31 @@ msgstr ""
 "আপনার এলাকাকে আরও নিরাপদ করতে সহায়তা করুন। স্থানীয় সমস্যা রিপোর্ট করুন এবং একই "
 "স্থানে অগ্রগতি অনুসরণ করুন।"
 
-#: templates/auth/login.html:720
+#: templates/auth/login.html:721
 msgid "Explore your neighborhood"
 msgstr "আপনার এলাকা ঘুরে দেখুন"
 
-#: templates/auth/login.html:721
+#: templates/auth/login.html:722
 msgid "Illustrated map · Faridpur"
 msgstr "চিত্রিত মানচিত্র · ফরিদপুর"
 
-#: templates/auth/login.html:731
+#: templates/auth/login.html:732
 msgid "Welcome back"
 msgstr "স্বাগতম"
 
-#: templates/auth/login.html:732
+#: templates/auth/login.html:733
 msgid "Sign in to report issues and track local repairs."
 msgstr "সমস্যা জানাতে এবং মেরামতের অগ্রগতি দেখতে সাইন ইন করুন।"
 
-#: templates/auth/login.html:740
+#: templates/auth/login.html:741
 msgid "Dismiss"
 msgstr "বন্ধ করুন"
 
-#: templates/auth/login.html:749
+#: templates/auth/login.html:750
 msgid "Email verification required"
 msgstr "ইমেইল যাচাইকরণ আবশ্যক"
 
-#: templates/auth/login.html:750
+#: templates/auth/login.html:751
 #, python-format
 msgid ""
 "Click the verification link sent to <strong>%(email)s</strong> before "
@@ -676,114 +762,114 @@ msgstr ""
 "পাসওয়ার্ড দিয়ে সাইন ইন করার আগে <strong>%(email)s</strong> ঠিকানায় পাঠানো "
 "যাচাইকরণ লিঙ্কে ক্লিক করুন।"
 
-#: templates/auth/login.html:757
+#: templates/auth/login.html:758
 msgid "Resend verification link"
 msgstr "যাচাইকরণ লিঙ্ক পুনরায় পাঠান"
 
-#: templates/auth/login.html:762
+#: templates/auth/login.html:763
 msgid "Dev Console: Verify now →"
 msgstr "ডেভ কনসোল: এখনই যাচাই করুন →"
 
-#: templates/auth/login.html:770
+#: templates/auth/login.html:771
 msgid "Account role"
 msgstr "অ্যাকাউন্টের ধরন"
 
-#: templates/auth/login.html:772
+#: templates/auth/login.html:773
 msgid "Citizen"
 msgstr "নাগরিক"
 
-#: templates/auth/login.html:775
+#: templates/auth/login.html:776
 msgid "Municipal official"
 msgstr "পৌর কর্মকর্তা"
 
-#: templates/auth/login.html:781 templates/auth/login.html:793
+#: templates/auth/login.html:782 templates/auth/login.html:794
 msgid "Email, phone or username"
 msgstr "ইমেইল, ফোন নম্বর বা ইউজারনেম"
 
-#: templates/auth/login.html:782
+#: templates/auth/login.html:783
 msgid "Official email or employee ID"
 msgstr "দাপ্তরিক ইমেইল বা কর্মচারী আইডি"
 
-#: templates/auth/login.html:783 templates/auth/login.html:804
+#: templates/auth/login.html:784 templates/auth/login.html:805
 msgid "Enter your details"
 msgstr "আপনার তথ্য লিখুন"
 
-#: templates/auth/login.html:784
+#: templates/auth/login.html:785
 msgid "e.g. councillor@faridpur.gov.bd"
 msgstr "যেমন: councillor@faridpur.gov.bd"
 
-#: templates/auth/login.html:785 templates/auth/login.html:853
+#: templates/auth/login.html:786 templates/auth/login.html:854
 #: templates/auth/register_citizen.html:694
 #: templates/auth/register_official.html:741
 msgid "Sign in"
 msgstr "সাইন ইন"
 
-#: templates/auth/login.html:786
+#: templates/auth/login.html:787
 msgid "Send verification OTP"
 msgstr "যাচাইকরণ ওটিপি পাঠান"
 
-#: templates/auth/login.html:811 templates/auth/register_citizen.html:652
+#: templates/auth/login.html:812 templates/auth/register_citizen.html:652
 #: templates/auth/register_official.html:710
 msgid "Password"
 msgstr "পাসওয়ার্ড"
 
-#: templates/auth/login.html:821
+#: templates/auth/login.html:822
 msgid "Enter your password"
 msgstr "আপনার পাসওয়ার্ড লিখুন"
 
-#: templates/auth/login.html:823
+#: templates/auth/login.html:824
 msgid "Toggle password visibility"
 msgstr "পাসওয়ার্ড দেখুন বা লুকান"
 
-#: templates/auth/login.html:834
+#: templates/auth/login.html:835
 msgid "Instant OTP Login:"
 msgstr "তাৎক্ষণিক ওটিপি লগইন:"
 
-#: templates/auth/login.html:835
+#: templates/auth/login.html:836
 msgid ""
 "We will send a 6-digit verification code to your registered email or phone."
 msgstr "আপনার নিবন্ধিত ইমেইল বা ফোনে ৬-সংখ্যার যাচাইকরণ কোড পাঠানো হবে।"
 
-#: templates/auth/login.html:838
+#: templates/auth/login.html:839
 msgid "Use password"
 msgstr "পাসওয়ার্ড ব্যবহার করুন"
 
-#: templates/auth/login.html:845
+#: templates/auth/login.html:846
 msgid "Remember me"
 msgstr "মনে রাখুন"
 
-#: templates/auth/login.html:848
+#: templates/auth/login.html:849
 msgid "Use OTP instead"
 msgstr "ওটিপি দিয়ে লগইন"
 
-#: templates/auth/login.html:859
+#: templates/auth/login.html:860
 msgid "Municipal Portal:"
 msgstr "পৌর পোর্টাল:"
 
-#: templates/auth/login.html:860
+#: templates/auth/login.html:861
 msgid ""
 "Restricted to verified Ward Councillors, Municipal Engineers, and Zonal "
 "Inspectors."
 msgstr ""
 "শুধুমাত্র যাচাইকৃত ওয়ার্ড কাউন্সিলর, পৌর প্রকৌশলী ও জোনাল পরিদর্শকদের জন্য সংরক্ষিত।"
 
-#: templates/auth/login.html:867
+#: templates/auth/login.html:868
 msgid "New to Fix My City?"
 msgstr "ফিক্স মাই সিটিতে নতুন?"
 
-#: templates/auth/login.html:868
+#: templates/auth/login.html:869
 msgid "Create account"
 msgstr "অ্যাকাউন্ট খুলুন"
 
-#: templates/auth/login.html:871
+#: templates/auth/login.html:872
 msgid "Municipal staff?"
 msgstr "পৌর কর্মকর্তা?"
 
-#: templates/auth/login.html:872
+#: templates/auth/login.html:873
 msgid "Apply for official access"
 msgstr "দাপ্তরিক অ্যাক্সেসের আবেদন করুন"
 
-#: templates/auth/login.html:904
+#: templates/auth/login.html:905
 msgid "Faridpur Pourashava Civic Portal"
 msgstr "ফরিদপুর পৌরসভা নাগরিক পোর্টাল"
 
@@ -803,7 +889,8 @@ msgstr "আমাদের নজরে।"
 msgid ""
 "Report local issues, support nearby reports and follow the progress of "
 "repairs."
-msgstr "স্থানীয় সমস্যা জানান, আশেপাশের রিপোর্টে সমর্থন দিন এবং মেরামতের অগ্রগতি অনুসরণ করুন।"
+msgstr ""
+"স্থানীয় সমস্যা জানান, আশেপাশের রিপোর্টে সমর্থন দিন এবং মেরামতের অগ্রগতি অনুসরণ করুন।"
 
 #: templates/auth/register_citizen.html:548
 msgid "Municipal official? Switch"
@@ -946,7 +1033,9 @@ msgstr "১০ বা ১৭ সংখ্যার NID (ঐচ্ছিক)"
 msgid ""
 "If you provided an email address, we will send a verification link to "
 "confirm your account before signing in."
-msgstr "আপনি ইমেইল দিলে সাইন ইন করার আগে অ্যাকাউন্ট নিশ্চিত করতে একটি যাচাইকরণ লিঙ্ক পাঠানো হবে।"
+msgstr ""
+"আপনি ইমেইল দিলে সাইন ইন করার আগে অ্যাকাউন্ট নিশ্চিত করতে একটি যাচাইকরণ লিঙ্ক "
+"পাঠানো হবে।"
 
 #: templates/auth/register_citizen.html:687
 #: templates/auth/register_official.html:734 templates/issues/index.html:320
@@ -1180,27 +1269,27 @@ msgstr "নাগরিক বোর্ড"
 msgid "Ward Scorecard"
 msgstr "ওয়ার্ড স্কোরকার্ড"
 
-#: templates/base.html:81
+#: templates/base.html:82
 msgid "Official Console"
 msgstr "অফিসিয়াল কনসোল"
 
-#: templates/base.html:104
+#: templates/base.html:106
 msgid "View Profile & Credit Score"
 msgstr "প্রোফাইল ও ক্রেডিট স্কোর দেখুন"
 
-#: templates/base.html:114
+#: templates/base.html:116
 msgid "Sign In"
 msgstr "সাইন ইন"
 
-#: templates/base.html:119 templates/base.html:189
+#: templates/base.html:121 templates/base.html:191
 msgid "Settings & Preferences"
 msgstr "সেটিংস ও পছন্দসমূহ"
 
-#: templates/base.html:119
+#: templates/base.html:121
 msgid "Open settings"
 msgstr "সেটিংস খুলুন"
 
-#: templates/base.html:137
+#: templates/base.html:139
 msgid ""
 "Offline mode: Reports will be saved on your phone and uploaded automatically "
 "when internet returns."
@@ -1208,155 +1297,155 @@ msgstr ""
 "অফলাইন মোড: আপনার রিপোর্ট ফোনে সংরক্ষিত হবে এবং ইন্টারনেট ফিরলে স্বয়ংক্রিয়ভাবে "
 "আপলোড হবে।"
 
-#: templates/base.html:138
+#: templates/base.html:140
 msgid "Sync Now"
 msgstr "এখনই সিঙ্ক করুন"
 
-#: templates/base.html:151
+#: templates/base.html:153
 msgid "Dismiss notification"
 msgstr "বিজ্ঞপ্তি বন্ধ করুন"
 
-#: templates/base.html:163
+#: templates/base.html:165
 msgid "Fix My City — Faridpur Zilla"
 msgstr "ফিক্স মাই সিটি — ফরিদপুর জেলা"
 
-#: templates/base.html:165
+#: templates/base.html:167
 msgid "Authorized under Local Government Act 2009 & RTI Framework"
 msgstr "স্থানীয় সরকার আইন ২০০৯ ও তথ্য অধিকার কাঠামোর আওতায় অনুমোদিত"
 
-#: templates/base.html:168
+#: templates/base.html:170
 msgid "Authority Leaderboard"
 msgstr "কর্তৃপক্ষ লিডারবোর্ড"
 
-#: templates/base.html:170
+#: templates/base.html:172
 msgid "Citizen Leaderboard"
 msgstr "নাগরিক লিডারবোর্ড"
 
-#: templates/base.html:172
+#: templates/base.html:174
 msgid "Admin"
 msgstr "অ্যাডমিন"
 
-#: templates/base.html:190
+#: templates/base.html:192
 msgid "Language, theme, account mode & certificates"
 msgstr "ভাষা, থিম, অ্যাকাউন্ট মোড ও সনদপত্র"
 
-#: templates/base.html:193
+#: templates/base.html:195
 msgid "Close settings"
 msgstr "সেটিংস বন্ধ করুন"
 
-#: templates/base.html:199
+#: templates/base.html:201
 msgid "Language"
 msgstr "ভাষা"
 
-#: templates/base.html:217
+#: templates/base.html:219
 msgid "Appearance & Color Theme"
 msgstr "থিম ও রঙ"
 
-#: templates/base.html:222
+#: templates/base.html:224
 msgid "Light"
 msgstr "লাইট"
 
-#: templates/base.html:225
+#: templates/base.html:227
 msgid "Dark"
 msgstr "ডার্ক"
 
-#: templates/base.html:228
+#: templates/base.html:230
 msgid "System"
 msgstr "সিস্টেম"
 
-#: templates/base.html:236
+#: templates/base.html:238
 msgid "Account Mode"
 msgstr "অ্যাকাউন্ট মোড"
 
-#: templates/base.html:238
+#: templates/base.html:240
 msgid "Official Active"
 msgstr "অফিসিয়াল সক্রিয়"
 
-#: templates/base.html:240
+#: templates/base.html:242
 msgid "Citizen Active"
 msgstr "নাগরিক সক্রিয়"
 
-#: templates/base.html:245
+#: templates/base.html:247
 msgid "Citizen Login"
 msgstr "নাগরিক লগইন"
 
-#: templates/base.html:248
+#: templates/base.html:250
 msgid "Official Login"
 msgstr "অফিসিয়াল লগইন"
 
-#: templates/base.html:255
+#: templates/base.html:257
 msgid "Official Authorization"
 msgstr "দাপ্তরিক অনুমোদন"
 
-#: templates/base.html:258
+#: templates/base.html:260
 msgid "Permission Certificate"
 msgstr "অনুমতি সনদপত্র"
 
-#: templates/base.html:261
+#: templates/base.html:263
 msgid "Authority Authentication"
 msgstr "কর্তৃপক্ষ যাচাইকরণ"
 
-#: templates/base.html:269
+#: templates/base.html:271
 msgid "Save & Close"
 msgstr "সংরক্ষণ ও বন্ধ"
 
-#: templates/base.html:283
+#: templates/base.html:285
 msgid "Faridpur Zilla Civic Infrastructure Map"
 msgstr "ফরিদপুর জেলা নাগরিক অবকাঠামো মানচিত্র"
 
-#: templates/base.html:293 templates/issues/index.html:81
+#: templates/base.html:295 templates/issues/index.html:81
 msgid "Streets"
 msgstr "রাস্তা"
 
-#: templates/base.html:294 templates/issues/index.html:82
+#: templates/base.html:296 templates/issues/index.html:82
 msgid "Satellite"
 msgstr "স্যাটেলাইট"
 
-#: templates/base.html:298
+#: templates/base.html:300
 msgid "Directions"
 msgstr "দিকনির্দেশনা"
 
-#: templates/base.html:301
+#: templates/base.html:303
 msgid "Close map"
 msgstr "মানচিত্র বন্ধ করুন"
 
-#: templates/base.html:313
+#: templates/base.html:315
 msgid "GPS Coordinates:"
 msgstr "জিপিএস স্থানাঙ্ক:"
 
-#: templates/base.html:318 templates/issues/index.html:85
+#: templates/base.html:320 templates/issues/index.html:85
 msgid "Locate Me"
 msgstr "আমার অবস্থান"
 
-#: templates/base.html:321
+#: templates/base.html:323
 msgid "View All Faridpur Issues"
 msgstr "ফরিদপুরের সব সমস্যা দেখুন"
 
-#: templates/base.html:336
+#: templates/base.html:338
 msgid "Authority Alert & Public Support Dispatch"
 msgstr "কর্তৃপক্ষ সতর্কবার্তা ও জনসমর্থন বার্তা"
 
-#: templates/base.html:337
+#: templates/base.html:339
 msgid "Share this notice to alert ward authorities & neighbors"
 msgstr "ওয়ার্ড কর্তৃপক্ষ ও প্রতিবেশীদের জানাতে এই বার্তাটি শেয়ার করুন"
 
-#: templates/base.html:340
+#: templates/base.html:342
 msgid "Close alert modal"
 msgstr "সতর্কবার্তা বক্স বন্ধ করুন"
 
-#: templates/base.html:345
+#: templates/base.html:347
 msgid "Formatted Official Civic Alert Notice"
 msgstr "দাপ্তরিক নাগরিক সতর্কবার্তা"
 
-#: templates/base.html:346
+#: templates/base.html:348
 msgid "Copied to clipboard!"
 msgstr "কপি করা হয়েছে!"
 
-#: templates/base.html:353
+#: templates/base.html:355
 msgid "Share via WhatsApp"
 msgstr "হোয়াটসঅ্যাপে শেয়ার করুন"
 
-#: templates/base.html:357
+#: templates/base.html:359
 msgid "Copy Official Notice"
 msgstr "নোটিশ কপি করুন"
 
@@ -1364,19 +1453,11 @@ msgstr "নোটিশ কপি করুন"
 msgid "Public Ward Accountability Board — Fix My City Faridpur"
 msgstr "ওয়ার্ড জবাবদিহিতা বোর্ড — ফিক্স মাই সিটি ফরিদপুর"
 
-#: templates/issues/accountability_board.html:10
-msgid "Public Scorecard"
-msgstr "জনসাধারণের স্কোরকার্ড"
-
-#: templates/issues/accountability_board.html:11
-msgid "Updated in Real Time"
-msgstr "তাৎক্ষণিকভাবে হালনাগাদকৃত"
-
-#: templates/issues/accountability_board.html:13
+#: templates/issues/accountability_board.html:7
 msgid "Ward Accountability Board"
 msgstr "ওয়ার্ড জবাবদিহিতা বোর্ড"
 
-#: templates/issues/accountability_board.html:15
+#: templates/issues/accountability_board.html:8
 msgid ""
 "Measuring civic responsiveness across Faridpur Pourashava wards under the "
 "Local Government Act 2009."
@@ -1384,66 +1465,62 @@ msgstr ""
 "স্থানীয় সরকার আইন ২০০৯ অনুযায়ী ফরিদপুর পৌরসভার ওয়ার্ডসমূহের সেবার মান ও মেরামতের "
 "হার।"
 
-#: templates/issues/accountability_board.html:21
-msgid "Citywide Rate"
-msgstr "জেলার গড় হার"
-
-#: templates/issues/accountability_board.html:25
-msgid "Total Fixed"
-msgstr "মোট সমাধান"
-
-#: templates/issues/accountability_board.html:34
+#: templates/issues/accountability_board.html:14
 msgid "Municipal Ward Performance Ranking"
 msgstr "পৌর ওয়ার্ড কর্মদক্ষতা র‍্যাঙ্কিং"
 
-#: templates/issues/accountability_board.html:43
-#: templates/issues/leaderboard_authority.html:81
-#: templates/issues/leaderboard_citizens.html:80
+#: templates/issues/accountability_board.html:18
+msgid "Citywide Rate"
+msgstr "জেলার গড় হার"
+
+#: templates/issues/accountability_board.html:21
+msgid "Total Fixed"
+msgstr "মোট সমাধান"
+
+#: templates/issues/accountability_board.html:31
+#: templates/issues/leaderboard_authority.html:85
+#: templates/issues/leaderboard_citizens.html:85
 msgid "Rank"
 msgstr "ক্রম"
 
-#: templates/issues/accountability_board.html:44
+#: templates/issues/accountability_board.html:32
 msgid "Ward & Jurisdiction"
 msgstr "ওয়ার্ড ও এলাকা"
 
-#: templates/issues/accountability_board.html:45
-msgid "Ward Councillor"
-msgstr "ওয়ার্ড কাউন্সিলর"
-
-#: templates/issues/accountability_board.html:46
+#: templates/issues/accountability_board.html:34
 msgid "Total Reported"
 msgstr "মোট রিপোর্ট"
 
-#: templates/issues/accountability_board.html:47
+#: templates/issues/accountability_board.html:35
 #: templates/issues/authority_dashboard.html:45 templates/issues/index.html:152
 #: templates/issues/profile.html:205
 msgid "In Progress"
 msgstr "চলমান"
 
-#: templates/issues/accountability_board.html:48
+#: templates/issues/accountability_board.html:36
 #: templates/issues/authority_dashboard.html:48 templates/issues/index.html:142
 #: templates/issues/profile.html:90 templates/issues/profile.html:209
 msgid "Resolved"
 msgstr "সমাধানকৃত"
 
-#: templates/issues/accountability_board.html:49
+#: templates/issues/accountability_board.html:37
 #: templates/issues/index.html:159
 msgid "Resolution Rate"
 msgstr "সমাধানের হার"
 
-#: templates/issues/accountability_board.html:50
+#: templates/issues/accountability_board.html:38
 msgid "Avg. Delay"
 msgstr "গড় সময়"
 
-#: templates/issues/accountability_board.html:98
+#: templates/issues/accountability_board.html:86
 msgid "days"
 msgstr "দিন"
 
-#: templates/issues/accountability_board.html:111
+#: templates/issues/accountability_board.html:99
 msgid "Statutory Escalation Framework"
 msgstr "বিধিবদ্ধ অগ্রাধিকার কাঠামো"
 
-#: templates/issues/accountability_board.html:113
+#: templates/issues/accountability_board.html:101
 msgid ""
 "Issues open longer than 14 days or endorsed by 50+ community upvotes "
 "automatically generate RTI Act 2009 statutory petitions."
@@ -1451,7 +1528,7 @@ msgstr ""
 "১৪ দিনের বেশি অমীমাংসিত বা ৫০+ আপভোট পাওয়া সমস্যার জন্য স্বয়ংক্রিয়ভাবে তথ্য "
 "অধিকার আইন ২০০৯ অনুযায়ী আবেদন তৈরি হয়।"
 
-#: templates/issues/accountability_board.html:117
+#: templates/issues/accountability_board.html:105
 msgid "Report New Hazard"
 msgstr "নতুন সমস্যা জানান"
 
@@ -1530,6 +1607,8 @@ msgstr "এআই / ক্যামেরা যাচাই"
 
 #: templates/issues/authority_dashboard.html:82
 #: templates/issues/issue_detail.html:142
+#: templates/issues/leaderboard_authority.html:89
+#: templates/issues/leaderboard_citizens.html:89
 msgid "Upvotes"
 msgstr "আপভোট"
 
@@ -1703,8 +1782,8 @@ msgid "Top Contributor"
 msgstr "সেরা অবদানকারী"
 
 #: templates/issues/index.html:24
-#: templates/issues/leaderboard_authority.html:86
-#: templates/issues/leaderboard_citizens.html:85
+#: templates/issues/leaderboard_authority.html:30
+#: templates/issues/leaderboard_citizens.html:30
 #: templates/issues/profile.html:82
 msgid "Credit Score"
 msgstr "ক্রেডিট স্কোর"
@@ -1916,10 +1995,6 @@ msgstr "সংক্ষিপ্ত বিবরণ"
 msgid "Mobile Number (OTP Only — No Account Needed)"
 msgstr "মোবাইল নম্বর (শুধু ওটিপি — অ্যাকাউন্ট লাগবে না)"
 
-#: templates/issues/index.html:345
-msgid "Verified"
-msgstr "যাচাইকৃত"
-
 #: templates/issues/index.html:350
 msgid "Send OTP"
 msgstr "ওটিপি পাঠান"
@@ -2077,15 +2152,11 @@ msgstr "ভৌগোলিক অবস্থান (জিপিএস)"
 msgid "Authority Leaderboard — Fix My City Faridpur"
 msgstr "কর্তৃপক্ষ লিডারবোর্ড — ফিক্স মাই সিটি ফরিদপুর"
 
-#: templates/issues/leaderboard_authority.html:11
-msgid "Authority Public Support Rankings"
-msgstr "কর্তৃপক্ষের জনসমর্থন র‍্যাঙ্কিং"
-
-#: templates/issues/leaderboard_authority.html:14
+#: templates/issues/leaderboard_authority.html:7
 msgid "Municipal Authority Leaderboard"
 msgstr "পৌর কর্তৃপক্ষ লিডারবোর্ড"
 
-#: templates/issues/leaderboard_authority.html:16
+#: templates/issues/leaderboard_authority.html:8
 msgid ""
 "Authority members and Ward Councillors earn Credit Score points every time "
 "they resolve an upvoted citizen issue."
@@ -2093,67 +2164,85 @@ msgstr ""
 "নাগরিকদের রিপোর্টকৃত সমস্যা সমাধান করলে কর্মকর্তা ও কাউন্সিলররা ক্রেডিট স্কোর অর্জন "
 "করেন।"
 
-#: templates/issues/leaderboard_authority.html:22
-msgid "Switch to Citizen Leaderboard"
-msgstr "নাগরিক লিডারবোর্ড দেখুন"
+#: templates/issues/leaderboard_authority.html:13
+#: templates/issues/leaderboard_authority.html:17
+msgid "Top performing authorities"
+msgstr "শীর্ষ কর্মদক্ষ কর্তৃপক্ষ"
 
-#: templates/issues/leaderboard_authority.html:35
-msgid "Authority"
-msgstr "কর্তৃপক্ষ"
+#: templates/issues/leaderboard_authority.html:14
+msgid "Credit score standings"
+msgstr "ক্রেডিট স্কোর ক্রমতালিকা"
 
-#: templates/issues/leaderboard_authority.html:48
-msgid "Jurisdiction"
-msgstr "এখতিয়ার"
+#: templates/issues/leaderboard_authority.html:23
+#: templates/issues/leaderboard_citizens.html:23
+msgid "Leader"
+msgstr "শীর্ষস্থান"
 
-#: templates/issues/leaderboard_authority.html:52
-msgid "Solved / Upvotes"
-msgstr "সমাধান / আপভোট"
+#: templates/issues/leaderboard_authority.html:25
+#: templates/issues/leaderboard_citizens.html:25
+msgid "Runner-up"
+msgstr "দ্বিতীয় স্থান"
 
-#: templates/issues/leaderboard_authority.html:69
-msgid "Complete Municipal Authority Credit Score Standings"
-msgstr "সম্পূর্ণ পৌর কর্তৃপক্ষ ক্রেডিট স্কোর তালিকা"
+#: templates/issues/leaderboard_authority.html:27
+#: templates/issues/leaderboard_citizens.html:27
+msgid "Third place"
+msgstr "তৃতীয় স্থান"
 
-#: templates/issues/leaderboard_authority.html:70
-msgid "Ranked by Official Credit Score and Resolved Upvoted Problems"
-msgstr "ক্রেডিট স্কোর ও সমাধানকৃত সমস্যার ভিত্তিতে ক্রমবিন্যাসকৃত"
+#: templates/issues/leaderboard_authority.html:57
+msgid "Issues solved"
+msgstr "সমাধানকৃত সমস্যা"
+
+#: templates/issues/leaderboard_authority.html:61
+msgid "Upvotes honored"
+msgstr "সম্মানিত আপভোট"
+
+#: templates/issues/leaderboard_authority.html:72
+msgid "All authority standings"
+msgstr "সকল কর্তৃপক্ষের ক্রমতালিকা"
 
 #: templates/issues/leaderboard_authority.html:73
-msgid "Open Official Triage Desk"
-msgstr "অফিসিয়াল কনসোল খুলুন"
+msgid "Ranked by credit score and resolved citizen issues"
+msgstr "ক্রেডিট স্কোর ও সমাধানকৃত নাগরিক সমস্যার ভিত্তিতে ক্রমবিন্যাসকৃত"
 
-#: templates/issues/leaderboard_authority.html:82
+#: templates/issues/leaderboard_authority.html:76
+msgid "Official triage desk"
+msgstr "অফিশিয়াল ট্রায়াজ ডেস্ক"
+
+#: templates/issues/leaderboard_authority.html:86
 msgid "Authority Member"
 msgstr "কর্মকর্তা / কাউন্সিলর"
 
-#: templates/issues/leaderboard_authority.html:83
-msgid "Ward & Department"
-msgstr "ওয়ার্ড ও বিভাগ"
-
-#: templates/issues/leaderboard_authority.html:84
-msgid "Solved Issues"
-msgstr "সমাধানকৃত সমস্যা"
-
-#: templates/issues/leaderboard_authority.html:85
-msgid "Citizen Upvotes Honored"
-msgstr "সম্মানিত নাগরিক আপভোট"
-
 #: templates/issues/leaderboard_authority.html:87
-msgid "Public Support Status"
-msgstr "জনসমর্থন পদক"
+msgid "Jurisdiction"
+msgstr "এখতিয়ার"
+
+#: templates/issues/leaderboard_authority.html:88
+msgid "Solved"
+msgstr "সমাধান"
+
+#: templates/issues/leaderboard_authority.html:90
+#: templates/issues/leaderboard_citizens.html:90
+msgid "Score"
+msgstr "স্কোর"
+
+#: templates/issues/leaderboard_authority.html:91
+#: templates/issues/leaderboard_citizens.html:91
+msgid "Recognition"
+msgstr "স্বীকৃতি"
+
+#: templates/issues/leaderboard_authority.html:149
+msgid "No municipal authority records available yet."
+msgstr "এখনও কোনো পৌর কর্তৃপক্ষের তথ্য নেই।"
 
 #: templates/issues/leaderboard_citizens.html:4
 msgid "Citizen Leaderboard — Fix My City Faridpur"
 msgstr "নাগরিক লিডারবোর্ড — ফিক্স মাই সিটি ফরিদপুর"
 
-#: templates/issues/leaderboard_citizens.html:11
-msgid "Local Citizen Champions & Authority Prizes"
-msgstr "সেরা সচেতন নাগরিক ও সম্মাননা"
-
-#: templates/issues/leaderboard_citizens.html:14
+#: templates/issues/leaderboard_citizens.html:7
 msgid "Local Citizen Leaderboard"
 msgstr "স্থানীয় নাগরিক লিডারবোর্ড"
 
-#: templates/issues/leaderboard_citizens.html:16
+#: templates/issues/leaderboard_citizens.html:8
 msgid ""
 "Citizens who report broken infrastructure and mobilize community upvotes "
 "earn Citizen Credit Scores and official recognition."
@@ -2161,64 +2250,55 @@ msgstr ""
 "যেসব নাগরিক অবকাঠামো সমস্যা রিপোর্ট করেন ও জনসমর্থন গড়ে তোলেন তাঁরা ক্রেডিট স্কোর "
 "ও সম্মাননা পান।"
 
-#: templates/issues/leaderboard_citizens.html:22
-msgid "Switch to Authority Leaderboard"
-msgstr "কর্তৃপক্ষ লিডারবোর্ড দেখুন"
+#: templates/issues/leaderboard_citizens.html:13
+#: templates/issues/leaderboard_citizens.html:17
+msgid "Top contributing citizens"
+msgstr "শীর্ষ অবদানকারী নাগরিকবৃন্দ"
 
-#: templates/issues/leaderboard_citizens.html:35
-msgid "Prized Citizen"
-msgstr "সম্মানিত নাগরিক"
+#: templates/issues/leaderboard_citizens.html:14
+msgid "Community credit standings"
+msgstr "নাগরিক ক্রেডিট ক্রমতালিকা"
 
-#: templates/issues/leaderboard_citizens.html:48
-msgid "Problems Posted"
+#: templates/issues/leaderboard_citizens.html:57
+msgid "Issues reported"
 msgstr "রিপোর্টকৃত সমস্যা"
 
-#: templates/issues/leaderboard_citizens.html:52
-msgid "Public Upvotes"
-msgstr "জনসমর্থন আপভোট"
-
-#: templates/issues/leaderboard_citizens.html:59
-msgid "Prized"
-msgstr "পুরস্কৃত"
-
-#: templates/issues/leaderboard_citizens.html:68
-msgid "Local Citizen Credit Score & Prize Registry"
-msgstr "স্থানীয় নাগরিক ক্রেডিট স্কোর ও সম্মাননা তালিকা"
-
-#: templates/issues/leaderboard_citizens.html:69
-msgid ""
-"Citizens are recognized by local ward authorities based on verified reports "
-"and community support"
-msgstr ""
-"যাচাইকৃত রিপোর্ট ও জনসমর্থনের ভিত্তিতে স্থানীয় ওয়ার্ড কর্তৃপক্ষ নাগরিকদের সম্মানিত করে"
+#: templates/issues/leaderboard_citizens.html:61
+msgid "Upvotes mobilized"
+msgstr "সংগৃহীত আপভোট"
 
 #: templates/issues/leaderboard_citizens.html:72
-msgid "Report Problem & Earn Credit"
-msgstr "সমস্যা জানান ও ক্রেডিট অর্জন করুন"
+msgid "All citizen standings"
+msgstr "সকল নাগরিকের ক্রমতালিকা"
 
-#: templates/issues/leaderboard_citizens.html:81
-msgid "Local Citizen"
-msgstr "স্থানীয় নাগরিক"
+#: templates/issues/leaderboard_citizens.html:73
+msgid "Ranked by credit score, verified reports, and community support"
+msgstr "ক্রেডিট স্কোর, যাচাইকৃত রিপোর্ট ও জনসমর্থনের ভিত্তিতে ক্রমবিন্যাসকৃত"
 
-#: templates/issues/leaderboard_citizens.html:82
+#: templates/issues/leaderboard_citizens.html:76
+msgid "Report civic issue"
+msgstr "নাগরিক সমস্যা জানান"
+
+#: templates/issues/leaderboard_citizens.html:87
 msgid "Ward Community"
 msgstr "ওয়ার্ড এলাকা"
 
-#: templates/issues/leaderboard_citizens.html:83
-msgid "Reports Posted"
-msgstr "জমাকৃত রিপোর্ট"
+#: templates/issues/leaderboard_citizens.html:88
+msgid "Reported"
+msgstr "রিপোর্টকৃত"
 
-#: templates/issues/leaderboard_citizens.html:84
-msgid "Upvotes Mobilized"
-msgstr "অর্জিত আপভোট"
+#: templates/issues/leaderboard_citizens.html:149
+msgid "No citizen contributions recorded yet."
+msgstr "এখনও কোনো নাগরিক অবদান নথিভুক্ত হয়নি।"
 
-#: templates/issues/leaderboard_citizens.html:86
-msgid "Local Authority Prize / Recognition"
-msgstr "কর্তৃপক্ষের সম্মাননা / পদক"
+#: templates/issues/leaderboard_citizens.html:163
+#: templates/issues/leaderboard_citizens.html:166
+msgid "Show all citizens"
+msgstr "সকল নাগরিক দেখুন"
 
-#: templates/issues/leaderboard_citizens.html:98
-msgid "Verified Community Reporter"
-msgstr "যাচাইকৃত নাগরিক রিপোর্টার"
+#: templates/issues/leaderboard_citizens.html:164
+msgid "Show top 20 only"
+msgstr "শুধু শীর্ষ ২০ জন দেখুন"
 
 #: templates/issues/profile.html:4 templates/issues/profile.html:13
 msgid "User Profile"
@@ -2368,6 +2448,66 @@ msgstr "পরিবর্তন সংরক্ষণ করুন"
 msgid "Cancel"
 msgstr "বাতিল"
 
+#~ msgid "Public Scorecard"
+#~ msgstr "জনসাধারণের স্কোরকার্ড"
+
+#~ msgid "Updated in Real Time"
+#~ msgstr "তাৎক্ষণিকভাবে হালনাগাদকৃত"
+
+#~ msgid "Authority Public Support Rankings"
+#~ msgstr "কর্তৃপক্ষের জনসমর্থন র‍্যাঙ্কিং"
+
+#~ msgid "Switch to Citizen Leaderboard"
+#~ msgstr "নাগরিক লিডারবোর্ড দেখুন"
+
+#~ msgid "Authority"
+#~ msgstr "কর্তৃপক্ষ"
+
+#~ msgid "Solved / Upvotes"
+#~ msgstr "সমাধান / আপভোট"
+
+#~ msgid "Complete Municipal Authority Credit Score Standings"
+#~ msgstr "সম্পূর্ণ পৌর কর্তৃপক্ষ ক্রেডিট স্কোর তালিকা"
+
+#~ msgid "Ward & Department"
+#~ msgstr "ওয়ার্ড ও বিভাগ"
+
+#~ msgid "Solved Issues"
+#~ msgstr "সমাধানকৃত সমস্যা"
+
+#~ msgid "Citizen Upvotes Honored"
+#~ msgstr "সম্মানিত নাগরিক আপভোট"
+
+#~ msgid "Local Citizen Champions & Authority Prizes"
+#~ msgstr "সেরা সচেতন নাগরিক ও সম্মাননা"
+
+#~ msgid "Switch to Authority Leaderboard"
+#~ msgstr "কর্তৃপক্ষ লিডারবোর্ড দেখুন"
+
+#~ msgid "Prized Citizen"
+#~ msgstr "সম্মানিত নাগরিক"
+
+#~ msgid "Problems Posted"
+#~ msgstr "রিপোর্টকৃত সমস্যা"
+
+#~ msgid "Public Upvotes"
+#~ msgstr "জনসমর্থন আপভোট"
+
+#~ msgid "Prized"
+#~ msgstr "পুরস্কৃত"
+
+#~ msgid "Local Citizen Credit Score & Prize Registry"
+#~ msgstr "স্থানীয় নাগরিক ক্রেডিট স্কোর ও সম্মাননা তালিকা"
+
+#~ msgid "Report Problem & Earn Credit"
+#~ msgstr "সমস্যা জানান ও ক্রেডিট অর্জন করুন"
+
+#~ msgid "Reports Posted"
+#~ msgstr "জমাকৃত রিপোর্ট"
+
+#~ msgid "Local Authority Prize / Recognition"
+#~ msgstr "কর্তৃপক্ষের সম্মাননা / পদক"
+
 #~ msgid "Verified Civic Enrolment"
 #~ msgstr "যাচাইকৃত নাগরিক নিবন্ধন"
 
@@ -2433,9 +2573,6 @@ msgstr "বাতিল"
 #~ msgid "Official Municipal Console"
 #~ msgstr "অফিসিয়াল পৌর কনসোল"
 
-#~ msgid "Faridpur Pourashava"
-#~ msgstr "ফরিদপুর পৌরসভা"
-
 #~ msgid ""
 #~ "Authorized registration desk for Ward Councillors, Executive Engineers, "
 #~ "and Zonal Inspectors."
@@ -2461,9 +2598,6 @@ msgstr "বাতিল"
 #~ msgid "Official Contact Phone *"
 #~ msgstr "অফিসিয়াল মোবাইল নম্বর *"
 
-#~ msgid "Assigned Ward Jurisdiction *"
-#~ msgstr "নির্ধারিত ওয়ার্ড এখতিয়ার *"
-
 #~ msgid "Assigned Department *"
 #~ msgstr "নির্ধারিত বিভাগ *"
 
@@ -2475,9 +2609,6 @@ msgstr "বাতিল"
 
 #~ msgid "Official Sign In here"
 #~ msgstr "অফিসিয়াল সাইন ইন"
-
-#~ msgid "Reported"
-#~ msgstr "রিপোর্টকৃত"
 
 #~ msgid "In progress"
 #~ msgstr "চলমান"

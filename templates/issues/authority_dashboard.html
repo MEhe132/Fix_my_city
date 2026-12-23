@@ -35,16 +35,16 @@
     <div class="flex items-center gap-3 flex-wrap">
         <span class="text-xs font-bold text-slate-600 uppercase tracking-wider">{% trans "Filter Queue:" %}</span>
         
-        <a href="?status=all{% if selected_ward != 'all' %}&ward={{ selected_ward }}{% endif %}" class="px-3 py-1.5 rounded-xl text-xs font-bold transition border {% if selected_status == 'all' %}bg-slate-900 text-white border-slate-900{% else %}bg-slate-100 text-slate-700 border-slate-200 hover:border-slate-400{% endif %}">
+        <a href="?status=all{% if selected_ward != 'all' %}&ward={{ selected_ward }}{% endif %}" class="select-pill {% if selected_status == 'all' %}is-selected{% endif %}">
             {% trans "All Statuses" %}
         </a>
-        <a href="?status=Pending Verification{% if selected_ward != 'all' %}&ward={{ selected_ward }}{% endif %}" class="px-3 py-1.5 rounded-xl text-xs font-bold transition border {% if selected_status == 'Pending Verification' %}bg-amber-700 text-white border-amber-700{% else %}bg-amber-50 text-amber-800 border-amber-200 hover:border-amber-400{% endif %}">
+        <a href="?status=Pending Verification{% if selected_ward != 'all' %}&ward={{ selected_ward }}{% endif %}" class="select-pill {% if selected_status == 'Pending Verification' %}is-selected{% endif %}">
             ⚠️ {% trans "Pending Verification" %}
         </a>
-        <a href="?status=In Progress{% if selected_ward != 'all' %}&ward={{ selected_ward }}{% endif %}" class="px-3 py-1.5 rounded-xl text-xs font-bold transition border {% if selected_status == 'In Progress' %}bg-blue-600 text-white border-blue-600{% else %}bg-blue-50 text-blue-700 border-blue-200 hover:border-blue-400{% endif %}">
+        <a href="?status=In Progress{% if selected_ward != 'all' %}&ward={{ selected_ward }}{% endif %}" class="select-pill {% if selected_status == 'In Progress' %}is-selected{% endif %}">
             🔨 {% trans "In Progress" %}
         </a>
-        <a href="?status=Resolved{% if selected_ward != 'all' %}&ward={{ selected_ward }}{% endif %}" class="px-3 py-1.5 rounded-xl text-xs font-bold transition border {% if selected_status == 'Resolved' %}bg-emerald-700 text-white border-emerald-700{% else %}bg-emerald-50 text-emerald-800 border-emerald-200 hover:border-emerald-400{% endif %}">
+        <a href="?status=Resolved{% if selected_ward != 'all' %}&ward={{ selected_ward }}{% endif %}" class="select-pill {% if selected_status == 'Resolved' %}is-selected{% endif %}">
             ✓ {% trans "Resolved" %}
         </a>
     </div>

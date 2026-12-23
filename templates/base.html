@@ -28,7 +28,7 @@
     <link rel="stylesheet" href="{% static 'vendor/leaflet/leaflet.css' %}">
 
     <!-- Local Fonts & Professional UI Stylesheet -->
-    <link rel="stylesheet" href="{% static 'css/style.css' %}?v=26">
+    <link rel="stylesheet" href="{% static 'css/style.css' %}?v=30">
     {% block extra_css %}{% endblock %}
 </head>
 <body class="min-h-full bg-slate-50 text-slate-900 transition-colors duration-200 antialiased flex flex-col app-shell-wrapper">
@@ -86,7 +86,7 @@
 
                 <!-- Right: Quick Language Toggle (BN/EN) + Account + Gear Settings -->
                 <div class="flex items-center gap-1.5 sm:gap-2 flex-shrink-0">
-                    <form action="{% url 'set_language' %}" method="post" class="inline">
+                    <form action="{% url 'set_language' %}" method="post" class="inline" data-lang-switch-form onsubmit="var n=this.querySelector('input[name=next]');if(n)n.value=window.location.pathname+window.location.search;">
                         {% csrf_token %}
                         <input type="hidden" name="next" value="{{ request.get_full_path }}">
                         {% if CURRENT_LANG == 'en' %}
@@ -201,7 +201,7 @@
                     <span>{% trans "Language" %}</span>
                     <span class="text-[11px] text-teal-800 font-bold uppercase">{{ CURRENT_LANG|upper }}</span>
                 </div>
-                <form action="{% url 'set_language' %}" method="post" class="grid grid-cols-2 gap-2">
+                <form action="{% url 'set_language' %}" method="post" class="grid grid-cols-2 gap-2" data-lang-switch-form onsubmit="var n=this.querySelector('input[name=next]');if(n)n.value=window.location.pathname+window.location.search;">
                     {% csrf_token %}
                     <input type="hidden" name="next" value="{{ request.get_full_path }}">
                     <button type="submit" name="language" value="bn" class="nav-btn {% if CURRENT_LANG != 'en' %}nav-btn-active{% endif %}">
@@ -291,9 +291,9 @@
                 </div>
 
                 <div class="flex items-center justify-end gap-2 flex-wrap ml-auto">
-                    <div class="flex items-center gap-1 bg-slate-200/80 p-1 rounded text-[11px] font-bold">
-                        <button type="button" id="btn-layer-streets" onclick="switchMapLayer('streets')" class="px-2.5 py-1 rounded-sm bg-white text-teal-800 shadow-sm cursor-pointer">🏙️ {% trans "Streets" %}</button>
-                        <button type="button" id="btn-layer-satellite" onclick="switchMapLayer('satellite')" class="px-2.5 py-1 rounded-sm text-slate-700 hover:bg-white/80 cursor-pointer">🛰️ {% trans "Satellite" %}</button>
+                    <div class="flex items-center gap-1.5 bg-slate-200/70 p-1 rounded-2xl text-[11px] font-bold">
+                        <button type="button" id="btn-layer-streets" onclick="switchMapLayer('streets')" class="select-pill is-selected">🏙️ {% trans "Streets" %}</button>
+                        <button type="button" id="btn-layer-satellite" onclick="switchMapLayer('satellite')" class="select-pill">🛰️ {% trans "Satellite" %}</button>
                     </div>
 
                     <a id="map-modal-gmaps-link" href="#" target="_blank" rel="noopener" class="px-3 py-1.5 bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-200 rounded-sm text-xs font-bold flex items-center gap-1 shadow-sm">
@@ -369,7 +369,7 @@
     <script src="{% static 'vendor/exif/exif.min.js' %}" defer></script>
 
     <!-- Master App Script -->
-    <script src="{% static 'js/main.js' %}?v=27" defer></script>
+    <script src="{% static 'js/main.js' %}?v=29" defer></script>
     {% block extra_js %}{% endblock %}
 </body>
 </html>

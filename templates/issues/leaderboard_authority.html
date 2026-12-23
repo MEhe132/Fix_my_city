@@ -4,123 +4,149 @@
 {% block title %}{% trans "Authority Leaderboard — Fix My City Faridpur" %}{% endblock %}
 
 {% block content %}
-<section class="bg-gradient-to-r from-slate-900 via-amber-950 to-slate-900 text-white rounded-2xl p-5 sm:p-6 shadow-md flex flex-col md:flex-row justify-between items-start md:items-center gap-4 border border-amber-500/30">
-    <div class="space-y-1.5">
-        <div class="flex items-center gap-2">
-            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-400/20 text-amber-300 border border-amber-400/40 uppercase tracking-wider">
-                🏛️ {% trans "Authority Public Support Rankings" %}
-            </span>
-        </div>
-        <h1 class="text-xl sm:text-2xl font-black tracking-tight">{% trans "Municipal Authority Leaderboard" %}</h1>
-        <p class="text-xs text-slate-300 max-w-2xl leading-relaxed">
-            {% trans "Authority members and Ward Councillors earn Credit Score points every time they resolve an upvoted citizen issue." %}
-        </p>
-    </div>
+{% trans "Municipal Authority Leaderboard" as auth_banner_title %}
+{% trans "Authority members and Ward Councillors earn Credit Score points every time they resolve an upvoted citizen issue." as auth_banner_subtitle %}
+{% include "includes/board_laurel_banner.html" with banner_title=auth_banner_title banner_subtitle=auth_banner_subtitle %}
 
-    <div class="flex items-center gap-2">
-        <a href="{% url 'citizen_leaderboard' %}" class="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-white text-xs font-bold transition">
-            🏅 {% trans "Switch to Citizen Leaderboard" %} &rarr;
-        </a>
-    </div>
-</section>
+{% if authority_leaders %}
+<div class="board-section-head">
+    <h2 class="board-section-title">{% trans "Top performing authorities" %}</h2>
+    <span class="board-section-meta">{% trans "Credit score standings" %}</span>
+</div>
 
-<section class="grid grid-cols-1 md:grid-cols-3 gap-4">
+<section class="board-podium-grid" aria-label="{% trans 'Top performing authorities' %}">
     {% for leader in authority_leaders|slice:":3" %}
-    <div class="bg-white border {% if forloop.first %}border-amber-400 ring-2 ring-amber-400/20{% else %}border-slate-200{% endif %} rounded-2xl p-5 shadow-xs flex flex-col justify-between gap-3 relative overflow-hidden">
-        <div class="flex items-start justify-between gap-3">
-            <div class="flex items-center gap-3 min-w-0">
-                <img src="{{ leader.avatar_url }}" alt="{{ leader.name }}" width="52" height="52" class="w-13 h-13 rounded-xl object-cover border-2 {% if forloop.first %}border-amber-400{% else %}border-teal-500{% endif %}">
-                <div class="min-w-0">
-                    <div class="text-[10px] font-extrabold uppercase text-amber-700">
-                        #{{ forloop.counter }} {% trans "Authority" %}
-                    </div>
-                    <h2 class="text-sm font-black text-slate-900 truncate">{{ leader.name }}</h2>
-                    <p class="text-[11px] text-slate-600 truncate">{{ leader.designation }}</p>
-                </div>
-            </div>
-            <span class="px-2.5 py-1 rounded-xl bg-amber-100 text-amber-900 font-mono-code font-black text-xs flex-shrink-0">
-                ★ {{ leader.credit_score }}
+    <article class="board-podium-card {% if forloop.first %}board-podium-card--leader{% endif %}">
+        <div class="board-podium-top">
+            <span class="board-rank-tag">
+                {% if forloop.counter == 1 %}
+                    01 &middot; {% trans "Leader" %}
+                {% elif forloop.counter == 2 %}
+                    02 &middot; {% trans "Runner-up" %}
+                {% else %}
+                    03 &middot; {% trans "Third place" %}
+                {% endif %}
+            </span>
+            <span class="board-score-pill" title="{% trans 'Credit Score' %}">
+                <span aria-hidden="true">&#9733;</span>
+                <span>{{ leader.credit_score_display }}</span>
             </span>
         </div>
 
-        <div class="p-3 rounded-xl bg-slate-50 border border-slate-100 grid grid-cols-2 gap-2 text-xs">
-            <div>
-                <span class="text-[10px] text-slate-500 font-bold uppercase block">{% trans "Jurisdiction" %}</span>
-                <span class="font-bold text-slate-800 truncate block">{{ leader.ward_label }}</span>
+        <div class="board-podium-person">
+            <div class="board-avatar" aria-hidden="true">
+                {% if leader.has_custom_avatar %}
+                    <img src="{{ leader.avatar_url }}" alt="{{ leader.name }}" width="46" height="46" loading="lazy">
+                {% else %}
+                    <span>{{ leader.initials }}</span>
+                {% endif %}
             </div>
-            <div>
-                <span class="text-[10px] text-slate-500 font-bold uppercase block">{% trans "Solved / Upvotes" %}</span>
-                <span class="font-extrabold text-emerald-700">{{ leader.solved_count }} ({{ leader.upvotes_honored }} ▲)</span>
+            <div class="board-person-info">
+                <h3 class="board-person-name">{{ leader.name }}</h3>
+                <p class="board-person-role">{{ leader.designation }}</p>
             </div>
         </div>
 
-        <div class="flex items-center justify-between text-[11px] pt-1">
-            <span class="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-800 border border-emerald-200 font-bold">
-                {{ leader.badge }}
-            </span>
+        <div class="board-podium-ward" title="{{ leader.ward_label }}">
+            {{ leader.ward_label }}
         </div>
-    </div>
+
+        <div class="board-podium-metrics">
+            <div class="board-metric-cell">
+                <span class="board-metric-val">{{ leader.solved_count }}</span>
+                <span class="board-metric-lbl">{% trans "Issues solved" %}</span>
+            </div>
+            <div class="board-metric-cell">
+                <span class="board-metric-val board-metric-val--secondary">{{ leader.upvotes_honored }}</span>
+                <span class="board-metric-lbl">{% trans "Upvotes honored" %}</span>
+            </div>
+        </div>
+    </article>
     {% endfor %}
 </section>
+{% endif %}
 
-<section class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-6 shadow-xs overflow-hidden space-y-4">
-    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2">
+<section class="board-standings-panel" aria-labelledby="auth-standings-heading">
+    <div class="board-standings-header">
         <div>
-            <h2 class="text-sm font-extrabold text-slate-900">{% trans "Complete Municipal Authority Credit Score Standings" %}</h2>
-            <p class="text-[11px] text-slate-600">{% trans "Ranked by Official Credit Score and Resolved Upvoted Problems" %}</p>
+            <h2 id="auth-standings-heading" class="board-standings-title">{% trans "All authority standings" %}</h2>
+            <p class="board-standings-sub">{% trans "Ranked by credit score and resolved citizen issues" %}</p>
         </div>
-        <a href="{% url 'authority_dashboard' %}" class="px-3 py-1.5 bg-purple-600 hover:bg-purple-700 text-white rounded-xl text-xs font-bold transition">
-            🛡️ {% trans "Open Official Triage Desk" %}
+        <a href="{% url 'authority_dashboard' %}" class="board-cta-btn">
+            <span>{% trans "Official triage desk" %}</span>
+            <span aria-hidden="true">&rarr;</span>
         </a>
     </div>
 
-    <div class="overflow-x-auto">
-        <table class="w-full text-left border-collapse text-xs">
+    <div class="board-table-wrap">
+        <table class="board-table">
             <thead>
-                <tr class="border-b border-slate-200 bg-slate-50 text-[11px] font-extrabold text-slate-600 uppercase tracking-wider">
-                    <th class="py-3 px-3">{% trans "Rank" %}</th>
-                    <th class="py-3 px-3">{% trans "Authority Member" %}</th>
-                    <th class="py-3 px-3">{% trans "Ward & Department" %}</th>
-                    <th class="py-3 px-3 text-center">{% trans "Solved Issues" %}</th>
-                    <th class="py-3 px-3 text-center">{% trans "Citizen Upvotes Honored" %}</th>
-                    <th class="py-3 px-3 text-center">{% trans "Credit Score" %}</th>
-                    <th class="py-3 px-3">{% trans "Public Support Status" %}</th>
+                <tr>
+                    <th>{% trans "Rank" %}</th>
+                    <th>{% trans "Authority Member" %}</th>
+                    <th>{% trans "Jurisdiction" %}</th>
+                    <th class="text-center">{% trans "Solved" %}</th>
+                    <th class="text-center">{% trans "Upvotes" %}</th>
+                    <th class="text-center">{% trans "Score" %}</th>
+                    <th>{% trans "Recognition" %}</th>
                 </tr>
             </thead>
-            <tbody class="divide-y divide-slate-100">
+            <tbody>
                 {% for leader in authority_leaders %}
-                <tr class="hover:bg-slate-50/80 transition">
-                    <td class="py-3 px-3 font-black text-slate-700">#{{ forloop.counter }}</td>
-                    <td class="py-3 px-3">
-                        <div class="flex items-center gap-2.5">
-                            <img src="{{ leader.avatar_url }}" alt="{{ leader.name }}" width="32" height="32" class="w-8 h-8 rounded-lg object-cover">
-                            <div>
-                                <div class="font-extrabold text-slate-900">{{ leader.name }}</div>
-                                <div class="text-[11px] text-slate-600">{{ leader.designation }}</div>
+                <tr>
+                    <td>
+                        <span class="board-rank-num">{{ forloop.counter|stringformat:"02d" }}</span>
+                    </td>
+                    <td>
+                        <div class="board-member-cell">
+                            <div class="board-avatar board-avatar--sm" aria-hidden="true">
+                                {% if leader.has_custom_avatar %}
+                                    <img src="{{ leader.avatar_url }}" alt="{{ leader.name }}" width="34" height="34" loading="lazy">
+                                {% else %}
+                                    <span>{{ leader.initials }}</span>
+                                {% endif %}
+                            </div>
+                            <div class="min-w-0">
+                                <div class="board-cell-primary">{{ leader.name }}</div>
+                                <div class="board-cell-secondary">{{ leader.designation }}</div>
                             </div>
                         </div>
                     </td>
-                    <td class="py-3 px-3">
-                        <div class="font-bold text-slate-800">{{ leader.ward_label }}</div>
-                        <div class="text-[10px] text-slate-500">{{ leader.department }}</div>
+                    <td>
+                        <div class="board-cell-primary">{{ leader.ward_label }}</div>
+                        <div class="board-cell-secondary">{{ leader.department }}</div>
                     </td>
-                    <td class="py-3 px-3 text-center">
-                        <span class="px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 font-extrabold">
-                            {{ leader.solved_count }}
-                        </span>
+                    <td class="text-center">
+                        <span class="board-num-primary">{{ leader.solved_count }}</span>
                     </td>
-                    <td class="py-3 px-3 text-center font-mono-code font-bold text-blue-700">
-                        ▲ {{ leader.upvotes_honored }}
+                    <td class="text-center">
+                        <span class="board-num-upvotes">{{ leader.upvotes_honored }}</span>
                     </td>
-                    <td class="py-3 px-3 text-center">
-                        <span class="px-2.5 py-1 rounded-lg bg-amber-100 text-amber-900 font-mono-code font-black">
-                            ★ {{ leader.credit_score }}
-                        </span>
+                    <td class="text-center">
+                        <span class="board-num-score">{{ leader.credit_score_display }}</span>
                     </td>
-                    <td class="py-3 px-3">
-                        <span class="px-2 py-0.5 rounded-md bg-teal-50 text-teal-800 border border-teal-200 text-[10px] font-bold">
-                            {{ leader.badge }}
-                        </span>
+                    <td>
+                        {% if leader.recognition_tier == 'gold' %}
+                            <span class="board-rec-pill board-rec-pill--gold">
+                                <span aria-hidden="true">&#9733;</span>
+                                <span>{{ leader.recognition_label }}</span>
+                            </span>
+                        {% elif leader.recognition_tier == 'verified' %}
+                            <span class="board-rec-pill board-rec-pill--verified">
+                                <span aria-hidden="true">&#10003;</span>
+                                <span>{{ leader.recognition_label }}</span>
+                            </span>
+                        {% else %}
+                            <span class="board-rec-pill board-rec-pill--neutral">
+                                <span>{{ leader.recognition_label }}</span>
+                            </span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="7" class="text-center py-8 text-xs text-slate-500">
+                        {% trans "No municipal authority records available yet." %}
                     </td>
                 </tr>
                 {% endfor %}

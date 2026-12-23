@@ -313,9 +313,9 @@ function updateLayerButtonsUI(activeKey) {
         const btn = document.getElementById(`btn-layer-${key}`);
         if (btn) {
             if (key === activeKey) {
-                btn.className = 'px-2.5 py-1 rounded-sm bg-white text-teal-700 shadow-sm hover:shadow-md hover:-translate-y-0.5 active:translate-y-0 transition-all duration-150 font-bold cursor-pointer';
+                btn.className = 'select-pill is-selected';
             } else {
-                btn.className = 'px-2.5 py-1 rounded-sm text-slate-700 hover:bg-white/80 hover:text-slate-900 hover:shadow-sm hover:-translate-y-0.5 active:translate-y-0 transition-all duration-150 font-medium cursor-pointer';
+                btn.className = 'select-pill';
             }
         }
     });
@@ -1910,7 +1910,8 @@ document.addEventListener('click', (e) => {
             shell.innerHTML = newShell.innerHTML;
             if (doc.title) document.title = doc.title;
 
-            const finalPath = new URL(finalUrl, window.location.origin).pathname;
+            const finalUrlObj = new URL(finalUrl, window.location.origin);
+            const finalPath = finalUrlObj.pathname;
             document.querySelectorAll('header .nav-links-grid .nav-btn').forEach(btn => {
                 const btnPath = new URL(btn.href, window.location.origin).pathname;
                 btn.classList.toggle('nav-btn-active', btnPath === finalPath);
@@ -1919,6 +1920,12 @@ document.addEventListener('click', (e) => {
             if (pushState) {
                 history.pushState({ spaUrl: finalUrl }, '', finalUrl);
             }
+
+            // Keep all language-switcher `next` inputs synced with current SPA URL
+            const currentFullPath = finalUrlObj.pathname + finalUrlObj.search;
+            document.querySelectorAll('form[data-lang-switch-form] input[name="next"], form[action*="setlang"] input[name="next"]').forEach(inp => {
+                inp.value = currentFullPath;
+            });
 
             window.scrollTo({ top: 0, behavior: 'smooth' });
             modalMap = null;
@@ -1965,6 +1972,16 @@ document.addEventListener('click', (e) => {
 
         window.addEventListener('popstate', () => {
             navigateSmooth(window.location.href, false);
+        });
+
+        // Always sync `next` right before any language switch submission
+        document.querySelectorAll('form[data-lang-switch-form], form[action*="setlang"]').forEach(form => {
+            form.addEventListener('submit', () => {
+                const nextInput = form.querySelector('input[name="next"]');
+                if (nextInput) {
+                    nextInput.value = window.location.pathname + window.location.search;
+                }
+            });
         });
     });
 })();
@@ -2118,11 +2135,11 @@ window.switchNearMeLayer = function (key) {
     const sBtn = document.getElementById('near-me-btn-streets');
     const satBtn = document.getElementById('near-me-btn-satellite');
     if (sBtn) sBtn.className = key === 'streets'
-        ? 'px-2.5 py-1 rounded-sm bg-white text-teal-700 shadow-sm cursor-pointer'
-        : 'px-2.5 py-1 rounded-sm text-slate-700 hover:bg-white/80 cursor-pointer';
+        ? 'select-pill is-selected'
+        : 'select-pill';
     if (satBtn) satBtn.className = key === 'satellite'
-        ? 'px-2.5 py-1 rounded-sm bg-white text-teal-700 shadow-sm cursor-pointer'
-        : 'px-2.5 py-1 rounded-sm text-slate-700 hover:bg-white/80 cursor-pointer';
+        ? 'select-pill is-selected'
+        : 'select-pill';
 };
 
 function haversineKm(lat1, lon1, lat2, lon2) {
