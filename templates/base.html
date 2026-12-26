@@ -28,7 +28,7 @@
     <link rel="stylesheet" href="{% static 'vendor/leaflet/leaflet.css' %}">
 
     <!-- Local Fonts & Professional UI Stylesheet -->
-    <link rel="stylesheet" href="{% static 'css/style.css' %}?v=30">
+    <link rel="stylesheet" href="{% static 'css/style.css' %}?v=34">
     {% block extra_css %}{% endblock %}
 </head>
 <body class="min-h-full bg-slate-50 text-slate-900 transition-colors duration-200 antialiased flex flex-col app-shell-wrapper">
@@ -166,7 +166,7 @@
                 <span>•</span>
                 <span>{% trans "Authorized under Local Government Act 2009 & RTI Framework" %}</span>
             </div>
-            <div class="flex items-center gap-3">
+            <div class="flex items-center gap-3 flex-wrap justify-center">
                 <a href="{% url 'authority_leaderboard' %}" class="text-teal-800 hover:underline font-bold">{% trans "Authority Leaderboard" %}</a>
                 <span>•</span>
                 <a href="{% url 'citizen_leaderboard' %}" class="text-blue-800 hover:underline font-bold">{% trans "Citizen Leaderboard" %}</a>
@@ -362,6 +362,56 @@
         </div>
     </div>
 
+    <!-- Full-Screen Lightbox Image Viewer Modal -->
+    <div id="image-lightbox-modal"
+         class="report-lightbox hidden"
+         role="dialog"
+         aria-modal="true"
+         aria-label="{% trans 'Image Viewer' %}"
+         tabindex="-1">
+        <div class="report-lightbox__topbar">
+            <div class="report-lightbox__meta">
+                <span id="lightbox-counter" class="report-lightbox__counter font-mono-code hidden"></span>
+                <span id="lightbox-caption" class="report-lightbox__caption"></span>
+            </div>
+            <button type="button"
+                    id="lightbox-close-btn"
+                    onclick="closeImageLightbox()"
+                    class="report-lightbox__close"
+                    aria-label="{% trans 'Close image viewer' %}">
+                &times;
+            </button>
+        </div>
+
+        <div id="lightbox-stage" class="report-lightbox__stage">
+            <button type="button"
+                    id="lightbox-prev-btn"
+                    onclick="stepImageLightbox(-1, event)"
+                    class="report-lightbox__nav report-lightbox__nav--prev"
+                    aria-label="{% trans 'Previous image' %}">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="m15 18-6-6 6-6"/>
+                </svg>
+            </button>
+
+            <figure class="report-lightbox__figure">
+                <img id="lightbox-img" src="" alt="" class="report-lightbox__img">
+            </figure>
+
+            <button type="button"
+                    id="lightbox-next-btn"
+                    onclick="stepImageLightbox(1, event)"
+                    class="report-lightbox__nav report-lightbox__nav--next"
+                    aria-label="{% trans 'Next image' %}">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="m9 18 6-6-6-6"/>
+                </svg>
+            </button>
+        </div>
+
+        <div id="lightbox-dots" class="report-lightbox__dots" role="tablist" aria-label="{% trans 'Image indicators' %}"></div>
+    </div>
+
     {% endblock body_shell %}
 
     <!-- 100% Local Offline Libraries (Deferred for non-blocking mobile FCP) -->
@@ -369,7 +419,7 @@
     <script src="{% static 'vendor/exif/exif.min.js' %}" defer></script>
 
     <!-- Master App Script -->
-    <script src="{% static 'js/main.js' %}?v=29" defer></script>
+    <script src="{% static 'js/main.js' %}?v=31" defer></script>
     {% block extra_js %}{% endblock %}
 </body>
 </html>

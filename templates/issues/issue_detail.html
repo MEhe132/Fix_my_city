@@ -4,195 +4,558 @@
 {% block title %}{% trans "Issue" %} #{{ issue.id }}: {{ issue.title }} — {% trans "Fix My City Faridpur" %}{% endblock %}
 
 {% block content %}
-<div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-    
-    <!-- Left Column: Photographic Evidence & Metadata -->
-    <section class="lg:col-span-7 flex flex-col gap-5">
-        
-        <div class="bg-white border border-slate-200 rounded-3xl p-6 shadow-sm space-y-4">
-            <div class="flex flex-wrap justify-between items-center gap-2">
-                <div class="flex items-center gap-2">
-                    <span class="px-3 py-1 rounded-xl text-xs font-black bg-blue-50 text-blue-700 border border-blue-200">
-                        {{ issue.ward.ward_number|default:"Faridpur" }}
-                    </span>
-                    <span class="text-xs font-bold text-slate-600 bg-slate-100 px-2.5 py-1 rounded-xl">
-                        {{ issue.category }}
-                    </span>
-                    <span class="text-xs font-extrabold {% if issue.severity == 'Critical' %}text-rose-700 bg-rose-50 border border-rose-200{% else %}text-amber-800 bg-amber-50 border border-amber-200{% endif %} px-2.5 py-1 rounded-xl">
-                        {{ issue.severity }} {% trans "Priority" %}
-                    </span>
-                </div>
-                
-                <span class="px-3 py-1 rounded-full text-xs font-extrabold uppercase tracking-wider {% if issue.status == 'Resolved' %}bg-emerald-100 text-emerald-800 border border-emerald-300{% elif issue.status == 'In Progress' %}bg-amber-100 text-amber-800 border border-amber-300{% else %}bg-blue-100 text-blue-800 border border-blue-300{% endif %}">
-                    {{ issue.status }}
-                </span>
-            </div>
+<div class="issue-detail-shell">
 
-            <div>
-                <h1 class="text-xl sm:text-2xl font-black text-slate-900 leading-tight">{{ issue.title }}</h1>
-                <p class="text-xs text-slate-600 mt-1 flex flex-wrap items-center gap-1.5">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
-                    <span>{{ issue.address|default:"Faridpur Zilla" }}</span>
-                    <span>•</span>
-                    <span>{% trans "Reported by:" %} <b>{{ issue.reporter_name }}</b> ({{ issue.created_at|date:"M d, Y h:i A" }})</span>
-                </p>
-            </div>
-
-            <!-- Photos -->
-            <div class="space-y-2">
-                <div class="text-xs font-bold text-slate-700">{% trans "Photographic Evidence:" %}</div>
-                <div class="grid grid-cols-1 {% if issue.resolution_proof_photo %}sm:grid-cols-2{% endif %} gap-3">
-                    {% if issue.photo %}
-                    <div class="relative group rounded-2xl overflow-hidden border border-slate-200 shadow-sm">
-                        <img src="{{ issue.photo.url }}" class="w-full h-56 object-cover" alt="{% trans 'Citizen Evidence Photo' %}">
-                        <div class="absolute bottom-2 left-2 bg-slate-900/80 backdrop-blur-sm text-white px-2.5 py-1 rounded-lg text-[10px] font-bold">
-                            {% trans "Citizen Evidence Photo" %}
-                        </div>
-                    </div>
-                    {% endif %}
-
-                    {% if issue.resolution_proof_photo %}
-                    <div class="relative group rounded-2xl overflow-hidden border border-emerald-300 shadow-sm">
-                        <img src="{{ issue.resolution_proof_photo.url }}" class="w-full h-56 object-cover" alt="{% trans 'Municipal Resolution Proof' %}">
-                        <div class="absolute bottom-2 left-2 bg-emerald-700/90 backdrop-blur-sm text-white px-2.5 py-1 rounded-lg text-[10px] font-bold flex items-center gap-1">
-                            ✓ {% trans "Municipal Resolution Proof" %}
-                        </div>
-                    </div>
-                    {% endif %}
-                </div>
-            </div>
-
-            <!-- Description -->
-            <div class="space-y-1 pt-1">
-                <div class="text-xs font-bold text-slate-700">{% trans "Detailed Complaint Narrative:" %}</div>
-                <div class="p-4 rounded-2xl bg-slate-50 border border-slate-100 text-xs text-slate-700 leading-relaxed">
-                    {{ issue.description }}
-                </div>
-            </div>
-
-            {% if issue.resolution_notes %}
-            <div class="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 space-y-1 text-xs">
-                <div class="font-bold text-emerald-800 flex items-center gap-1.5">
-                    <span>✓ {% trans "Municipal Resolution Summary:" %}</span>
-                </div>
-                <div class="text-emerald-900 leading-relaxed">
-                    {{ issue.resolution_notes }}
-                </div>
-            </div>
-            {% endif %}
-
-            <!-- AI / Camera Hardware Verification Card -->
-            <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">
-                <div class="flex justify-between items-center">
-                    <span class="text-xs font-extrabold text-slate-800">{% trans "Tamper-Evident Image Verification" %}</span>
-                    <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold {% if 'Auto-Verified' in issue.verification_status %}bg-emerald-100 text-emerald-800{% else %}bg-blue-100 text-blue-800{% endif %}">
-                        {{ issue.verification_status }}
-                    </span>
-                </div>
-                <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 text-[11px] text-slate-600">
-                    <div><b>{% trans "Hardware Make:" %}</b> {{ issue.camera_make|default:"Optical Sensor" }}</div>
-                    <div><b>{% trans "Camera Model:" %}</b> {{ issue.camera_model|default:"Smartphone Camera" }}</div>
-                    <div><b>{% trans "Authenticity Score:" %}</b> {{ issue.ai_confidence_score|floatformat:2 }} / 1.00</div>
-                    {% if issue.exif_timestamp %}
-                        <div class="col-span-2"><b>{% trans "Hardware Timestamp:" %}</b> {{ issue.exif_timestamp }}</div>
-                    {% endif %}
-                </div>
-            </div>
-
-        </div>
-
-        <!-- Official Status History & Audit Log -->
-        <div class="bg-white border border-slate-200 rounded-3xl p-6 shadow-sm space-y-4">
-            <h2 class="text-sm font-extrabold text-slate-900 flex items-center gap-2">
-                <span>⏱️ {% trans "Lifecycle Triage Timeline & Audit Trail" %}</span>
-            </h2>
-
-            <div class="relative pl-6 border-l-2 border-slate-200 space-y-6">
-                {% for log in history %}
-                <div class="relative">
-                    <div class="absolute -left-[31px] top-0.5 w-4 h-4 rounded-full bg-blue-600 border-2 border-white"></div>
-                    <div class="text-xs font-bold text-slate-800">
-                        {{ log.new_status }}
-                        <span class="font-normal text-slate-500 text-[10px]">({{ log.changed_by.username|default:"System" }})</span>
-                    </div>
-                    <div class="text-[11px] text-slate-600 mt-0.5">{{ log.comment }}</div>
-                    <div class="text-[10px] text-slate-500 mt-1 font-mono-code">{{ log.timestamp|date:"M d, Y h:i A" }}</div>
-                </div>
-                {% empty %}
-                <div class="text-xs text-slate-500">{% trans "Issue registered. Awaiting initial municipal review." %}</div>
-                {% endfor %}
-            </div>
-        </div>
-
-    </section>
-
-    <!-- Right Column: Civic Actions & Map -->
-    <section class="lg:col-span-5 flex flex-col gap-5">
-        
-        <div class="bg-white border border-slate-200 rounded-3xl p-6 shadow-sm space-y-4">
-            <h2 class="text-xs font-extrabold text-slate-500 uppercase tracking-wider">{% trans "Citizen Action Center" %}</h2>
-            
-            <div class="flex items-center justify-between p-4 rounded-2xl bg-blue-50 border border-blue-200">
-                <div>
-                    <div class="text-sm font-extrabold text-blue-900">{% trans "Community Endorsement" %}</div>
-                    <div class="text-xs text-blue-700">{% trans "10+ upvotes triggers municipal escalation" %}</div>
-                </div>
-                <button type="button" onclick="handleUpvote('{{ issue.id }}', this)" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold shadow-md transition flex items-center gap-1.5 cursor-pointer">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
-                    <span class="upvote-text">{{ issue.upvotes_count }} {% trans "Upvotes" %}</span>
-                </button>
-            </div>
-
-            <button type="button" onclick="openCampaignModal('{{ issue.id }}')" class="w-full py-3 bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold text-xs rounded-2xl shadow transition flex items-center justify-center gap-2 cursor-pointer">
-                <span>📢 {% trans "1-Click Civic Dispatch & Councillor Call Notice" %}</span>
-            </button>
-
-            <a href="{% url 'download_petition_pdf' issue.id %}" class="w-full py-3 bg-slate-900 hover:bg-slate-800 text-white font-extrabold text-xs rounded-2xl shadow transition flex items-center justify-center gap-2">
-                <span>📄 {% trans "Download Official Municipal PDF Petition" %}</span>
+    <!-- Top Context & Breadcrumb Bar -->
+    <div class="issue-detail-topbar">
+        <div class="issue-detail-nav">
+            <a href="{% url 'index' %}" class="profile-back-btn">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="m15 18-6-6 6-6"/>
+                    <path d="M9 12h12"/>
+                </svg>
+                <span>{% trans "Back to Civic Portal" %}</span>
             </a>
-            
-            <p class="text-[10px] text-center text-slate-500">
-                {% trans "Formal legal petition framed under Bangladesh Local Government Act 2009 & RTI Act 2009." %}
-            </p>
+
+            <nav class="issue-breadcrumb" aria-label="{% trans 'Breadcrumb' %}">
+                <a href="{% url 'index' %}">{% trans "Civic Portal" %}</a>
+                <span aria-hidden="true">/</span>
+                <a href="{% url 'category_issues' issue.category %}">{{ issue.category }}</a>
+                <span aria-hidden="true">/</span>
+                <span class="issue-breadcrumb-current">{% trans "Issue" %} #{{ issue.id }}</span>
+            </nav>
         </div>
 
-        <!-- Municipal Ward Jurisdiction Details -->
-        <div class="bg-white border border-slate-200 rounded-3xl p-6 shadow-sm space-y-3">
-            <h2 class="text-xs font-extrabold text-slate-500 uppercase tracking-wider">{% trans "Jurisdiction Authority" %}</h2>
-            <div class="space-y-2 text-xs">
-                <div class="flex justify-between">
-                    <span class="text-slate-600">{% trans "Ward:" %}</span>
-                    <span class="font-extrabold text-slate-900">{{ issue.ward.ward_number }} - {{ issue.ward.name }}</span>
+        <div class="flex items-center gap-2 flex-wrap">
+            {% if can_edit_issue %}
+            <button type="button" onclick="openEditReportModal()" class="pro-btn px-3 py-1.5 bg-white hover:bg-teal-50 border border-teal-600/40 text-teal-800 text-xs font-extrabold">
+                <span>✏️ {% trans "Edit Report & Photos" %} ({{ gallery_images|length }}/{{ max_images|default:5 }})</span>
+            </button>
+            {% endif %}
+            <span class="issue-case-chip font-mono-code">
+                <span>{% trans "Issue" %} #{{ issue.id }}</span>
+            </span>
+        </div>
+    </div>
+
+    <!-- Main 65% / 35% Two-Column Responsive Grid -->
+    <div class="issue-detail-grid">
+
+        <!-- Main Column (~65% on Desktop): Complaint Info, Evidence, Narrative, Verification & Timeline -->
+        <section class="issue-main-col" aria-label="{% trans 'Detailed Complaint Narrative:' %}">
+
+            <!-- Primary Complaint Card -->
+            <article class="issue-card">
+
+                <!-- Status & Jurisdiction Badges -->
+                <div class="issue-badge-row">
+                    <div class="issue-badge-group">
+                        <span class="issue-pill issue-pill--ward">
+                            {{ issue.ward.ward_number|default:"Faridpur" }}
+                        </span>
+                        <span class="issue-pill issue-pill--category">
+                            {{ issue.category }}
+                        </span>
+                        <span class="issue-pill {% if issue.severity == 'Critical' %}issue-pill--critical{% elif issue.severity == 'High' %}issue-pill--high{% else %}issue-pill--normal{% endif %}">
+                            {{ issue.severity }} {% trans "Priority" %}
+                        </span>
+                    </div>
+
+                    <span class="issue-status-badge {% if issue.status == 'Resolved' %}issue-status-badge--resolved{% elif issue.status == 'In Progress' %}issue-status-badge--progress{% elif issue.status == 'Rejected' %}issue-status-badge--rejected{% else %}issue-status-badge--open{% endif %}">
+                        {{ issue.status }}
+                    </span>
                 </div>
-                <div class="flex justify-between">
-                    <span class="text-slate-600">{% trans "Municipality:" %}</span>
-                    <span class="font-bold text-slate-800">{{ issue.ward.city_corporation }}</span>
+
+                <!-- Title & Reporter Metadata -->
+                <header class="issue-header-block">
+                    <h1 class="issue-title">{{ issue.title }}</h1>
+                    <div class="issue-meta-strip">
+                        <span class="issue-meta-item">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/>
+                                <circle cx="12" cy="10" r="3"/>
+                            </svg>
+                            <span>{{ issue.address|default:"Faridpur Zilla" }}</span>
+                        </span>
+                        <span class="issue-meta-item">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                <circle cx="12" cy="8" r="4"/>
+                                <path d="M20 21a8 8 0 0 0-16 0"/>
+                            </svg>
+                            <span>{% trans "Reported by:" %} <strong>{{ issue.reporter_name }}</strong> ({{ issue.created_at|date:"M d, Y h:i A" }})</span>
+                        </span>
+                    </div>
+                </header>
+
+                <!-- Photographic Evidence (Single Image | Multi-Image Slideshow | Clean Empty State) -->
+                <div class="issue-section">
+                    <div class="flex items-center justify-between gap-2 flex-wrap">
+                        <h2 class="issue-section-label">{% trans "Photographic Evidence:" %}</h2>
+                        {% if gallery_images %}
+                        <span class="text-xs font-bold text-slate-500 font-mono-code">{{ gallery_images|length }}/{{ max_images|default:5 }} {% trans "images" %}</span>
+                        {% endif %}
+                    </div>
+
+                    {% if gallery_images or issue.resolution_proof_photo %}
+                    <div class="issue-evidence-grid {% if gallery_images and issue.resolution_proof_photo %}issue-evidence-grid--dual{% endif %}">
+                        {% if gallery_images|length > 1 %}
+                        <div class="issue-evidence-frame issue-detail-carousel report-carousel"
+                             data-carousel
+                             data-carousel-index="0"
+                             data-carousel-total="{{ gallery_images|length }}"
+                             data-gallery-urls="{{ gallery_urls_json|force_escape }}"
+                             data-gallery-title="{{ issue.title|force_escape }}"
+                             tabindex="0"
+                             role="region"
+                             aria-roledescription="carousel"
+                             aria-label="{% trans 'Citizen Evidence Photos' %}">
+                            <div class="report-carousel__track" data-carousel-track>
+                                {% for img in gallery_images %}
+                                <div class="report-carousel__slide" data-carousel-slide="{{ forloop.counter0 }}">
+                                    <img src="{{ img.url }}"
+                                         alt="{% trans 'Citizen Evidence Photo' %} {{ forloop.counter }}/{{ gallery_images|length }}"
+                                         loading="lazy"
+                                         decoding="async"
+                                         data-open-lightbox="{{ forloop.counter0 }}">
+                                </div>
+                                {% endfor %}
+                            </div>
+
+                            <span class="report-carousel__counter font-mono-code" data-carousel-counter>1/{{ gallery_images|length }}</span>
+
+                            <button type="button"
+                                    class="report-carousel__zoom"
+                                    data-carousel-zoom
+                                    aria-label="{% trans 'Open larger image viewer' %}"
+                                    title="{% trans 'Open larger image viewer' %}">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <polyline points="15 3 21 3 21 9"/>
+                                    <polyline points="9 21 3 21 3 15"/>
+                                    <line x1="21" y1="3" x2="14" y2="10"/>
+                                    <line x1="3" y1="21" x2="10" y2="14"/>
+                                </svg>
+                            </button>
+
+                            <button type="button"
+                                    class="report-carousel__arrow report-carousel__arrow--prev"
+                                    data-carousel-prev
+                                    aria-label="{% trans 'Previous image' %}">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <path d="m15 18-6-6 6-6"/>
+                                </svg>
+                            </button>
+
+                            <button type="button"
+                                    class="report-carousel__arrow report-carousel__arrow--next"
+                                    data-carousel-next
+                                    aria-label="{% trans 'Next image' %}">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <path d="m9 18 6-6-6-6"/>
+                                </svg>
+                            </button>
+
+                            <div class="report-carousel__dots" role="tablist" aria-label="{% trans 'Image indicators' %}">
+                                {% for img in gallery_images %}
+                                <button type="button"
+                                        class="report-carousel__dot {% if forloop.first %}is-active{% endif %}"
+                                        data-carousel-dot="{{ forloop.counter0 }}"
+                                        aria-label="{% trans 'Show image' %} {{ forloop.counter }}"
+                                        aria-selected="{% if forloop.first %}true{% else %}false{% endif %}">
+                                </button>
+                                {% endfor %}
+                            </div>
+                        </div>
+
+                        {% elif gallery_images|length == 1 %}
+                        <figure class="issue-evidence-frame report-single-media"
+                                style="margin: 0;"
+                                data-gallery-urls="{{ gallery_urls_json|force_escape }}"
+                                data-gallery-title="{{ issue.title|force_escape }}">
+                            <img src="{{ gallery_images.0.url }}" alt="{% trans 'Citizen Evidence Photo' %}" loading="lazy" data-open-lightbox="0">
+                            <button type="button"
+                                    class="report-carousel__zoom"
+                                    data-open-lightbox="0"
+                                    aria-label="{% trans 'Open larger image viewer' %}"
+                                    title="{% trans 'Open larger image viewer' %}">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <polyline points="15 3 21 3 21 9"/>
+                                    <polyline points="9 21 3 21 3 15"/>
+                                    <line x1="21" y1="3" x2="14" y2="10"/>
+                                    <line x1="3" y1="21" x2="10" y2="14"/>
+                                </svg>
+                            </button>
+                            <figcaption class="issue-evidence-caption">
+                                <span>{% trans "Citizen Evidence Photo" %}</span>
+                            </figcaption>
+                        </figure>
+                        {% endif %}
+
+                        {% if issue.resolution_proof_photo %}
+                        <figure class="issue-evidence-frame issue-evidence-frame--resolved report-single-media"
+                                style="margin: 0;"
+                                data-gallery-urls="[&quot;{{ issue.resolution_proof_photo.url|escapejs }}&quot;]"
+                                data-gallery-title="{% trans 'Municipal Resolution Proof' %}: {{ issue.title|force_escape }}">
+                            <img src="{{ issue.resolution_proof_photo.url }}" alt="{% trans 'Municipal Resolution Proof' %}" loading="lazy" data-open-lightbox="0">
+                            <button type="button"
+                                    class="report-carousel__zoom"
+                                    data-open-lightbox="0"
+                                    aria-label="{% trans 'Open larger image viewer' %}"
+                                    title="{% trans 'Open larger image viewer' %}">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <polyline points="15 3 21 3 21 9"/>
+                                    <polyline points="9 21 3 21 3 15"/>
+                                    <line x1="21" y1="3" x2="14" y2="10"/>
+                                    <line x1="3" y1="21" x2="10" y2="14"/>
+                                </svg>
+                            </button>
+                            <figcaption class="issue-evidence-caption issue-evidence-caption--resolved">
+                                <span aria-hidden="true">&#10003;</span>
+                                <span>{% trans "Municipal Resolution Proof" %}</span>
+                            </figcaption>
+                        </figure>
+                        {% endif %}
+                    </div>
+                    {% else %}
+                    <div class="issue-evidence-empty" role="status">
+                        <div class="issue-evidence-empty-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                                <rect width="18" height="14" x="3" y="5" rx="2"/>
+                                <circle cx="9" cy="10" r="1.5"/>
+                                <path d="m21 15-4.5-4.5L9 18"/>
+                            </svg>
+                        </div>
+                        <div style="min-width: 0;">
+                            <p class="issue-evidence-empty-title">{% trans "No photographic evidence attached" %}</p>
+                            <p class="issue-evidence-empty-sub">{% trans "This report was submitted without an image and is tracked via verified GPS coordinates and municipal field inspection." %}</p>
+                        </div>
+                    </div>
+                    {% endif %}
                 </div>
-                <div class="flex justify-between">
-                    <span class="text-slate-600">{% trans "Ward Councillor:" %}</span>
-                    <span class="font-bold text-slate-800">{{ issue.ward.councillor_name }}</span>
+
+                <!-- Detailed Complaint Narrative -->
+                <div class="issue-section">
+                    <h2 class="issue-section-label">{% trans "Detailed Complaint Narrative:" %}</h2>
+                    <div class="issue-narrative-box">
+                        {{ issue.description }}
+                    </div>
                 </div>
-                <div class="flex justify-between">
-                    <span class="text-slate-600">{% trans "Contact Phone:" %}</span>
-                    <span class="font-mono-code text-blue-700 font-bold">{{ issue.ward.contact_phone }}</span>
+
+                <!-- Municipal Resolution Notes (when present) -->
+                {% if issue.resolution_notes %}
+                <div class="issue-resolution-box">
+                    <div class="issue-resolution-title">&#10003; {% trans "Municipal Resolution Summary:" %}</div>
+                    <div class="issue-resolution-text">
+                        {{ issue.resolution_notes }}
+                    </div>
                 </div>
-                <div class="flex justify-between">
-                    <span class="text-slate-600">{% trans "Responsible Dept:" %}</span>
-                    <span class="font-bold text-slate-800">{{ issue.department.name|default:"Civil Engineering" }}</span>
+                {% endif %}
+
+                <!-- Tamper-Evident Image / Hardware Verification Details -->
+                <div class="issue-verify-panel">
+                    <div class="issue-verify-head">
+                        <span class="issue-verify-title">{% trans "Tamper-Evident Image Verification" %}</span>
+                        <span class="issue-verify-badge {% if 'Auto-Verified' in issue.verification_status or 'AI-Verified' in issue.verification_status %}issue-verify-badge--ok{% else %}issue-verify-badge--info{% endif %}">
+                            {{ issue.verification_status }}
+                        </span>
+                    </div>
+
+                    <div class="issue-verify-grid">
+                        <div class="issue-verify-item">
+                            <span class="issue-verify-lbl">{% trans "Hardware Make:" %}</span>
+                            <span class="issue-verify-val">{{ issue.camera_make|default:"Optical Sensor" }}</span>
+                        </div>
+                        <div class="issue-verify-item">
+                            <span class="issue-verify-lbl">{% trans "Camera Model:" %}</span>
+                            <span class="issue-verify-val">{{ issue.camera_model|default:"Smartphone Camera" }}</span>
+                        </div>
+                        <div class="issue-verify-item">
+                            <span class="issue-verify-lbl">{% trans "Authenticity Score:" %}</span>
+                            <span class="issue-verify-val font-mono-code">{{ issue.ai_confidence_score|floatformat:2 }} / 1.00</span>
+                        </div>
+                        {% if issue.exif_timestamp %}
+                        <div class="issue-verify-item">
+                            <span class="issue-verify-lbl">{% trans "Hardware Timestamp:" %}</span>
+                            <span class="issue-verify-val font-mono-code">{{ issue.exif_timestamp }}</span>
+                        </div>
+                        {% endif %}
+                    </div>
                 </div>
+
+            </article>
+
+            <!-- Lifecycle Triage Timeline & Audit Trail -->
+            <section class="issue-card" aria-labelledby="timeline-heading">
+                <div class="issue-card-header">
+                    <h2 id="timeline-heading" class="issue-card-heading">
+                        <span aria-hidden="true">&#9201;&#65039;</span>
+                        <span>{% trans "Lifecycle Triage Timeline & Audit Trail" %}</span>
+                    </h2>
+                </div>
+
+                <div class="issue-timeline">
+                    {% for log in history %}
+                    <div class="issue-timeline-item">
+                        <span class="issue-timeline-dot" aria-hidden="true"></span>
+                        <div class="issue-timeline-status">
+                            <span>{{ log.new_status }}</span>
+                            <span class="issue-timeline-actor">({{ log.changed_by.username|default:"System" }})</span>
+                        </div>
+                        {% if log.comment %}
+                        <div class="issue-timeline-comment">{{ log.comment }}</div>
+                        {% endif %}
+                        <div class="issue-timeline-time font-mono-code">{{ log.timestamp|date:"M d, Y h:i A" }}</div>
+                    </div>
+                    {% empty %}
+                    <div class="issue-timeline-item">
+                        <span class="issue-timeline-dot" aria-hidden="true"></span>
+                        <div class="issue-timeline-comment" style="margin-top: 0;">
+                            {% trans "Issue registered. Awaiting initial municipal review." %}
+                        </div>
+                        <div class="issue-timeline-time font-mono-code">{{ issue.created_at|date:"M d, Y h:i A" }}</div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </section>
+
+        </section>
+
+        <!-- Sidebar Column (~35% on Desktop): Citizen Action Center, Jurisdiction Authority & GPS Map -->
+        <aside class="issue-side-col" aria-label="{% trans 'Citizen Action Center' %}">
+
+            <!-- 1. Citizen Action Center -->
+            <section class="issue-card" aria-labelledby="action-center-heading">
+                <div class="issue-card-header">
+                    <h2 id="action-center-heading" class="issue-card-eyebrow">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                        </svg>
+                        <span>{% trans "Citizen Action Center" %}</span>
+                    </h2>
+                </div>
+
+                <div class="issue-endorse-box issue-endorse-box--stacked">
+                    <div class="issue-endorse-info">
+                        <div class="issue-endorse-title">{% trans "Community Verification & Voting" %}</div>
+                        <div class="issue-endorse-sub">{% trans "10+ upvotes triggers municipal escalation • 1 active vote per citizen" %}</div>
+                    </div>
+
+                    <div class="report-card__voting report-card__voting--detail"
+                         data-vote-widget="{{ issue.id }}"
+                         data-user-vote="{{ user_vote|default:'' }}"
+                         data-upvotes="{{ issue.upvotes_count }}"
+                         data-downvotes="{{ issue.downvotes_count }}">
+                        <button type="button"
+                                class="report-vote-btn report-vote-btn--up {% if user_vote == 'up' %}is-active{% endif %}"
+                                data-vote-btn="up"
+                                onclick="handleVote('{{ issue.id }}', 'up', this, event)"
+                                aria-pressed="{% if user_vote == 'up' %}true{% else %}false{% endif %}"
+                                aria-label="{% trans 'Upvote report' %}">
+                            <span class="report-vote-btn__icon" aria-hidden="true">▲</span>
+                            <span class="report-vote-btn__label">{% trans "Upvote" %}</span>
+                            <span class="report-vote-btn__count upvote-text font-mono-code" data-upvote-count>{{ issue.upvotes_count }}</span>
+                        </button>
+
+                        <button type="button"
+                                class="report-vote-btn report-vote-btn--down {% if user_vote == 'down' %}is-active{% endif %}"
+                                data-vote-btn="down"
+                                onclick="handleVote('{{ issue.id }}', 'down', this, event)"
+                                aria-pressed="{% if user_vote == 'down' %}true{% else %}false{% endif %}"
+                                aria-label="{% trans 'Downvote report' %}">
+                            <span class="report-vote-btn__icon" aria-hidden="true">▼</span>
+                            <span class="report-vote-btn__label">{% trans "Downvote" %}</span>
+                            <span class="report-vote-btn__count downvote-text font-mono-code" data-downvote-count>{{ issue.downvotes_count }}</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="issue-action-stack">
+                    <button type="button" onclick="openCampaignModal('{{ issue.id }}')" class="issue-cta-btn issue-cta-btn--dispatch">
+                        <span aria-hidden="true">&#128226;</span>
+                        <span>{% trans "1-Click Civic Dispatch & Councillor Call Notice" %}</span>
+                    </button>
+
+                    <a href="{% url 'download_petition_pdf' issue.id %}" class="issue-cta-btn issue-cta-btn--petition">
+                        <span aria-hidden="true">&#128196;</span>
+                        <span>{% trans "Download Official Municipal PDF Petition" %}</span>
+                    </a>
+                </div>
+
+                <p class="issue-legal-note">
+                    {% trans "Formal legal petition framed under Bangladesh Local Government Act 2009 & RTI Act 2009." %}
+                </p>
+            </section>
+
+            <!-- 2. Jurisdiction Authority -->
+            <section class="issue-card" aria-labelledby="jurisdiction-heading">
+                <div class="issue-card-header">
+                    <h2 id="jurisdiction-heading" class="issue-card-eyebrow">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M3 21h18"/>
+                            <path d="M5 21V7l7-4 7 4v14"/>
+                            <path d="M9 9h1"/><path d="M14 9h1"/>
+                            <path d="M9 13h1"/><path d="M14 13h1"/>
+                            <path d="M10 21v-4h4v4"/>
+                        </svg>
+                        <span>{% trans "Jurisdiction Authority" %}</span>
+                    </h2>
+                </div>
+
+                <div class="issue-kv-list">
+                    <div class="issue-kv-row">
+                        <span class="issue-kv-label">{% trans "Ward:" %}</span>
+                        <span class="issue-kv-value">
+                            {% if issue.ward %}{{ issue.ward.ward_number }} - {{ issue.ward.name }}{% else %}{% trans "Faridpur Zilla" %}{% endif %}
+                        </span>
+                    </div>
+                    <div class="issue-kv-row">
+                        <span class="issue-kv-label">{% trans "Municipality:" %}</span>
+                        <span class="issue-kv-value">{{ issue.ward.city_corporation|default:"Faridpur Pourashava" }}</span>
+                    </div>
+                    <div class="issue-kv-row">
+                        <span class="issue-kv-label">{% trans "Ward Councillor:" %}</span>
+                        <span class="issue-kv-value">{{ issue.ward.councillor_name|default:"—" }}</span>
+                    </div>
+                    <div class="issue-kv-row">
+                        <span class="issue-kv-label">{% trans "Contact Phone:" %}</span>
+                        {% if issue.ward and issue.ward.contact_phone %}
+                        <a href="tel:{{ issue.ward.contact_phone }}" class="issue-kv-value issue-kv-value--phone font-mono-code">{{ issue.ward.contact_phone }}</a>
+                        {% else %}
+                        <span class="issue-kv-value font-mono-code">—</span>
+                        {% endif %}
+                    </div>
+                    <div class="issue-kv-row">
+                        <span class="issue-kv-label">{% trans "Responsible Dept:" %}</span>
+                        <span class="issue-kv-value">{{ issue.department.name|default:"Civil Engineering" }}</span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 3. Geographic Pinpoint (GPS Map) -->
+            <section class="issue-card" aria-labelledby="gps-map-heading">
+                <div class="issue-card-header">
+                    <h2 id="gps-map-heading" class="issue-card-eyebrow">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/>
+                            <circle cx="12" cy="10" r="3"/>
+                        </svg>
+                        <span>{% trans "Geographic Pinpoint (GPS)" %}</span>
+                    </h2>
+
+                    <button type="button"
+                            class="issue-map-expand-btn"
+                            onclick="openIssueMapModal('{{ issue.id }}', '{{ issue.latitude }}', '{{ issue.longitude }}', '{{ issue.title|escapejs }}', '{{ issue.address|default:'Faridpur Zilla'|escapejs }}', '{{ issue.category|escapejs }}', '{{ issue.upvotes_count }}')">
+                        <span>{% trans "Full Map" %}</span>
+                    </button>
+                </div>
+
+                <div id="detail-map" role="region" aria-label="{% trans 'Geographic Pinpoint (GPS)' %}"></div>
+
+                <div class="issue-map-coords font-mono-code">
+                    <span>Lat: {{ issue.latitude|floatformat:6 }}</span>
+                    <span>Lng: {{ issue.longitude|floatformat:6 }}</span>
+                </div>
+            </section>
+
+        </aside>
+
+    </div>
+
+    {% if can_edit_issue and edit_form %}
+    <!-- Edit Report & Manage Photos Modal (Enforces Max 5 Images Including Existing) -->
+    <div id="edit-report-modal"
+         class="modal-overlay fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 z-50 hidden"
+         role="dialog"
+         aria-modal="true"
+         aria-labelledby="edit-report-heading">
+        <div class="bg-white border border-slate-200 rounded-2xl w-full max-w-lg max-h-[92vh] overflow-y-auto p-5 sm:p-6 shadow-2xl relative space-y-4">
+            <div class="flex justify-between items-center pb-2 border-b border-slate-100">
+                <div>
+                    <h2 id="edit-report-heading" class="text-base font-extrabold text-slate-900">{% trans "Edit Report & Photos" %} — #{{ issue.id }}</h2>
+                    <p class="text-[11px] text-slate-600">{% trans "Maximum 5 images per report, including existing photos" %}</p>
+                </div>
+                <button type="button" onclick="closeEditReportModal()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-600 hover:text-red-600 flex items-center justify-center transition cursor-pointer text-lg" aria-label="{% trans 'Close edit modal' %}">&times;</button>
             </div>
-        </div>
 
-        <!-- Mini GIS Map -->
-        <div class="bg-white border border-slate-200 rounded-3xl p-4 shadow-sm space-y-2">
-            <div class="text-xs font-bold text-slate-700">{% trans "Geographic Pinpoint (GPS)" %}</div>
-            <div id="detail-map" class="h-48 w-full rounded-2xl border border-slate-200 overflow-hidden"></div>
-            <div class="text-[11px] text-slate-500 font-mono-code text-center">
-                Lat: {{ issue.latitude }}, Lng: {{ issue.longitude }}
-            </div>
-        </div>
+            <form id="edit-report-form"
+                  action="{% url 'edit_issue' issue.id %}"
+                  method="POST"
+                  enctype="multipart/form-data"
+                  class="space-y-4"
+                  data-max-images="{{ max_images|default:5 }}">
+                {% csrf_token %}
 
-    </section>
+                <div class="space-y-2.5"
+                     data-multi-uploader="edit"
+                     data-max-images="{{ max_images|default:5 }}"
+                     data-existing-images="{{ gallery_images_json|force_escape }}">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-xs font-extrabold text-slate-800">{% trans "Report Photos" %}</span>
+                        <span id="edit-image-counter" data-uploader-counter class="report-upload-counter font-mono-code">{{ gallery_images|length }}/{{ max_images|default:5 }} {% trans "images" %}</span>
+                    </div>
+
+                    <div data-uploader-dropzone class="border-2 border-dashed border-teal-600/60 rounded-2xl p-4 text-center bg-teal-50/40 hover:bg-teal-50 transition flex flex-col items-center gap-2">
+                        <input type="file" name="photos" id="edit-photo-file-input" data-uploader-input accept="image/*" multiple class="hidden">
+                        <input type="file" id="edit-photo-camera-input" data-uploader-camera accept="image/*" capture="environment" class="hidden">
+                        <div class="text-xs font-extrabold text-slate-900">{% trans "Add or Replace Photos (Up to 5 Total)" %}</div>
+                        <div class="flex flex-wrap items-center justify-center gap-2">
+                            <button type="button" data-trigger-gallery class="pro-btn px-3 py-1.5 bg-teal-700 hover:bg-teal-800 text-white text-xs font-extrabold">
+                                🖼️ {% trans "Select Photos" %}
+                            </button>
+                            <button type="button" data-trigger-camera class="pro-btn px-3 py-1.5 bg-white hover:bg-slate-50 border border-slate-300 text-slate-800 text-xs font-bold">
+                                📷 {% trans "Take Photo" %}
+                            </button>
+                        </div>
+                    </div>
+
+                    <div id="edit-image-error" data-uploader-error class="hidden text-xs font-bold p-3 rounded-xl bg-rose-50 text-rose-800 border border-rose-300" role="alert"></div>
+
+                    <div id="edit-photo-preview-grid" data-uploader-grid class="report-upload-grid" aria-live="polite"></div>
+
+                    <input type="hidden" name="remove_image_ids" id="edit-remove-image-ids" data-remove-ids-input value="">
+                </div>
+
+                <div class="space-y-2.5">
+                    <div>
+                        <label class="text-xs font-bold text-slate-700" for="edit_id_title">{% trans "Headline" %}</label>
+                        <input type="text" name="title" id="edit_id_title" value="{{ issue.title }}" class="w-full mt-1 px-3.5 py-2 rounded-xl border border-slate-300 bg-slate-50 text-xs font-semibold text-slate-900">
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        <div>
+                            <label class="text-xs font-bold text-slate-700" for="edit_id_category">{% trans "Category" %}</label>
+                            {{ edit_form.category }}
+                        </div>
+                        <div>
+                            <label class="text-xs font-bold text-slate-700" for="edit_id_severity">{% trans "Priority" %}</label>
+                            {{ edit_form.severity }}
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="text-xs font-bold text-slate-700" for="edit_id_address">{% trans "Address / Landmark" %}</label>
+                        <input type="text" name="address" id="edit_id_address" value="{{ issue.address }}" class="w-full mt-1 px-3.5 py-2 rounded-xl border border-slate-300 bg-slate-50 text-xs font-medium text-slate-900">
+                    </div>
+
+                    <div>
+                        <label class="text-xs font-bold text-slate-700" for="edit_id_description">{% trans "Description" %} *</label>
+                        <textarea name="description" id="edit_id_description" rows="3" required class="w-full mt-1 px-3.5 py-2 rounded-xl border border-slate-300 bg-slate-50 text-xs font-medium text-slate-900">{{ issue.description }}</textarea>
+                    </div>
+                </div>
+
+                <p id="edit-report-feedback" class="hidden text-xs font-bold p-2.5 rounded-lg"></p>
+
+                <div class="flex items-center justify-end gap-2 pt-1">
+                    <button type="button" onclick="closeEditReportModal()" class="pro-btn px-4 py-2.5 bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-800 text-xs font-bold">
+                        {% trans "Cancel" %}
+                    </button>
+                    <button type="submit" id="save-edit-report-btn" class="pro-btn px-5 py-2.5 bg-teal-700 hover:bg-teal-800 text-white text-xs font-extrabold">
+                        {% trans "Save Changes" %}
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+    {% endif %}
 
 </div>
 {% endblock %}
@@ -200,23 +563,102 @@
 {% block extra_js %}
 <script>
 document.addEventListener('DOMContentLoaded', () => {
-    if (typeof L === 'undefined') return;
-    const lat = parseFloat("{{ issue.latitude|default:'23.6070' }}");
-    const lng = parseFloat("{{ issue.longitude|default:'89.8429' }}");
-    
-    const detailMap = L.map('detail-map', { attributionControl: false }).setView([lat, lng], 15);
-    L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
-        maxZoom: 19
+    const mapEl = document.getElementById('detail-map');
+    if (!mapEl || typeof L === 'undefined') return;
+
+    const rawLat = parseFloat("{{ issue.latitude|default:'23.6070' }}");
+    const rawLng = parseFloat("{{ issue.longitude|default:'89.8429' }}");
+    const lat = Number.isFinite(rawLat) ? rawLat : 23.6070;
+    const lng = Number.isFinite(rawLng) ? rawLng : 89.8429;
+
+    const detailMap = L.map(mapEl, {
+        attributionControl: false,
+        zoomControl: false,
+        scrollWheelZoom: false
+    }).setView([lat, lng], 15);
+
+    L.control.zoom({ position: 'bottomright' }).addTo(detailMap);
+
+    let baseLayer;
+    if (typeof createTileLayer === 'function') {
+        baseLayer = createTileLayer('streets');
+    } else {
+        baseLayer = L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
+            maxZoom: 19,
+            subdomains: 'abcd'
+        });
+    }
+
+    let fallbackApplied = false;
+    baseLayer.on('tileerror', () => {
+        if (fallbackApplied) return;
+        fallbackApplied = true;
+        detailMap.removeLayer(baseLayer);
+        L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
+            maxZoom: 19,
+            subdomains: 'abcd'
+        }).addTo(detailMap);
+    });
+    baseLayer.addTo(detailMap);
+
+    // Subtle location halo + crisp high-contrast pinpoint marker
+    L.circleMarker([lat, lng], {
+        radius: 20,
+        fillColor: '#0f766e',
+        color: '#0f766e',
+        weight: 1,
+        opacity: 0.35,
+        fillOpacity: 0.14,
+        interactive: false
     }).addTo(detailMap);
 
-    L.circleMarker([lat, lng], {
-        radius: 10,
+    const marker = L.circleMarker([lat, lng], {
+        radius: 9,
         fillColor: '#0f766e',
         color: '#ffffff',
-        weight: 2,
+        weight: 3,
         opacity: 1,
-        fillOpacity: 0.9
-    }).addTo(detailMap).bindPopup("<b>{{ issue.title|escapejs }}</b><br>{{ issue.address|escapejs }}").openPopup();
+        fillOpacity: 0.96
+    }).addTo(detailMap);
+
+    const popupHtml = `
+        <div style="font-family: inherit; max-width: 210px;">
+            <div style="font-size: 0.78rem; font-weight: 800; line-height: 1.3;">{{ issue.title|escapejs }}</div>
+            <div style="font-size: 0.7rem; opacity: 0.82; margin-top: 3px;">{{ issue.address|default:'Faridpur Zilla'|escapejs }}</div>
+        </div>
+    `;
+
+    marker.bindPopup(popupHtml, {
+        maxWidth: 220,
+        minWidth: 145,
+        autoPan: true,
+        autoPanPaddingTopLeft: [18, 18],
+        autoPanPaddingBottomRight: [52, 18]
+    });
+
+    const syncDetailMapLayout = (openPinPopup = false) => {
+        detailMap.invalidateSize({ animate: false });
+        if (openPinPopup) {
+            detailMap.setView([lat, lng], detailMap.getZoom(), { animate: false });
+            marker.openPopup();
+        }
+    };
+
+    syncDetailMapLayout(true);
+    [120, 350, 750].forEach((delay, idx) => {
+        setTimeout(() => syncDetailMapLayout(idx === 0), delay);
+    });
+
+    if (typeof ResizeObserver !== 'undefined') {
+        let resizeTimer = null;
+        const ro = new ResizeObserver(() => {
+            clearTimeout(resizeTimer);
+            resizeTimer = setTimeout(() => detailMap.invalidateSize({ animate: false }), 80);
+        });
+        ro.observe(mapEl);
+    } else {
+        window.addEventListener('resize', () => detailMap.invalidateSize({ animate: false }));
+    }
 });
 </script>
 {% endblock %}

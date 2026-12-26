@@ -320,10 +320,36 @@ class PublicAccountabilityAndTriageViewsTest(TestCase):
         self.assertContains(response, "Md. Mofizur Rahman")
 
     def test_authority_dashboard_renders(self):
+        other_ward = Ward.objects.create(
+            ward_number="Ward 20",
+            name="Mohakhali",
+            city_corporation="Dhaka North City Corporation (DNCC)",
+            councillor_name="Md. Nasir",
+        )
+        Issue.objects.create(
+            title="Broken Drain in Ward 20",
+            description="Open manhole on main road.",
+            category="Waterlogging",
+            severity="Medium",
+            ward=other_ward,
+            status="Pending Verification",
+        )
+
         self.client.login(username='ward_officer', password='password123')
         response = self.client.get(reverse('authority_dashboard'))
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "Municipal Authority & Ward Console")
+        self.assertContains(response, "board-laurel-banner")
+        self.assertContains(response, "board-podium-grid")
+        self.assertContains(response, "board-standings-panel")
+        self.assertContains(response, "Sewer Leak on Road 4")
+        self.assertNotContains(response, "Broken Drain in Ward 20")
+
+        # Official can explicitly switch to All Wards (?ward=all) without being forced back to assigned ward
+        all_res = self.client.get(reverse('authority_dashboard'), {'ward': 'all'})
+        self.assertEqual(all_res.status_code, 200)
+        self.assertContains(all_res, "Sewer Leak on Road 4")
+        self.assertContains(all_res, "Broken Drain in Ward 20")
 
     def test_download_pdf_petition_view(self):
         response = self.client.get(reverse('download_petition_pdf', args=[self.issue.id]))
@@ -748,4 +774,499 @@ class Phase3MobileBanglaAndPwaTests(TestCase):
         self.assertContains(res, 'fix-my-city-v3')
 
 
+
+
+
+class ClickableLeaderboardMemberProfilesTest(TestCase):
+    def setUp(self):
+        self.client = Client()
+        self.client.cookies['django_language'] = 'en'
+
+        self.ward1 = Ward.objects.create(
+            ward_number="Ward 01",
+            name="Goalchamot & Mujib Sarak",
+            city_corporation="Faridpur Pourashava",
+            councillor_name="Md. Shamsul Alam",
+            contact_email="ward01@faridpur.gov.bd",
+            contact_phone="01711000001",
+        )
+        self.ward2 = Ward.objects.create(
+            ward_number="Bhanga",
+            name="Bhanga Bazar & Highway Junction",
+            city_corporation="Bhanga Upazila",
+            councillor_name="Md. Shahjahan Mia",
+            contact_email="bhanga@faridpur.gov.bd",
+            contact_phone="01711000004",
+        )
+        self.dept = Department.objects.create(
+            name="Civil Infrastructure & Road Engineering",
+            code="ENG-ROADS",
+        )
+
+        self.official = CustomUser.objects.create_user(
+            username='official_shamsul',
+            first_name='Md. Shamsul',
+            last_name='Alam',
+            email='shamsul@faridpur.gov.bd',
+            phone_number='01711223301',
+            password='Password123!',
+            role='OFFICIAL',
+            assigned_ward=self.ward1,
+            assigned_department=self.dept,
+            designation='Municipal Engineer (Ward 01)',
+            gov_employee_id='FDP-ENG-01',
+            is_official_approved=True,
+            is_verified=True,
+            credit_score=880,
+            authority_prize_title='Faridpur Rapid Response Award',
+        )
+
+        self.citizen_a = CustomUser.objects.create_user(
+            username='citizen_farzana',
+            first_name='Farzana',
+            last_name='Kabir',
+            email='farzana@faridpur.bd',
+            phone_number='01755112233',
+            password='Password123!',
+            role='CITIZEN',
+            is_verified=True,
+            credit_score=540,
+            authority_prize_title='Faridpur Civic Vigilance Award',
+        )
+        self.citizen_b = CustomUser.objects.create_user(
+            username='citizen_viewer',
+            first_name='Tanvir',
+            last_name='Hassan',
+            email='tanvir@faridpur.bd',
+            phone_number='01855112244',
+            password='Password123!',
+            role='CITIZEN',
+            is_verified=True,
+            credit_score=200,
+        )
+
+        self.solved_issue = Issue.objects.create(
+            title="Collapsed Road Culvert at Mujib Sarak",
+            description="Major road hazard resolved by municipal engineering team.",
+            category="Bridge",
+            severity="Critical",
+            ward=self.ward1,
+            department=self.dept,
+            reporter=self.citizen_a,
+            reporter_name="Farzana Kabir",
+            upvotes_count=24,
+            status="Resolved",
+            resolved_by=self.official,
+            resolution_notes="Rebuilt concrete culvert deck.",
+        )
+        self.guest_issue = Issue.objects.create(
+            title="Broken Streetlight at Bhanga Junction",
+            description="Dark highway crossing reported via phone OTP.",
+            category="Streetlight",
+            severity="High",
+            ward=self.ward2,
+            department=self.dept,
+            reporter=None,
+            reporter_name="Rafiq Talukder",
+            reporter_phone="01911223344",
+            upvotes_count=18,
+            status="Resolved",
+        )
+
+    def test_authority_and_citizen_boards_have_clickable_podiums_and_rows(self):
+        auth_res = self.client.get(reverse('authority_leaderboard'))
+        self.assertEqual(auth_res.status_code, 200)
+        off_url = f"{reverse('member_profile', args=[self.official.id])}?from=authority"
+        ward_url = f"{reverse('member_profile', args=[f'ward-{self.ward2.id}'])}?from=authority"
+        self.assertContains(auth_res, off_url)
+        self.assertContains(auth_res, ward_url)
+        self.assertContains(auth_res, 'board-podium-card--clickable')
+        self.assertContains(auth_res, 'board-clickable-row')
+        self.assertContains(auth_res, 'board-member-link')
+
+        cit_res = self.client.get(reverse('citizen_leaderboard'))
+        self.assertEqual(cit_res.status_code, 200)
+        cit_url = f"{reverse('member_profile', args=[self.citizen_a.id])}?from=citizens"
+        guest_url = f"{reverse('member_profile', args=[f'guest-{self.guest_issue.id}'])}?from=citizens"
+        self.assertContains(cit_res, cit_url)
+        self.assertContains(cit_res, guest_url)
+        self.assertContains(cit_res, 'board-podium-card--clickable')
+        self.assertContains(cit_res, 'board-clickable-row')
+
+    def test_clicking_authority_member_displays_actual_data_read_only_and_back_button(self):
+        self.client.force_login(self.citizen_b)
+        url = f"{reverse('member_profile', args=[self.official.id])}?from=authority"
+        res = self.client.get(url)
+        self.assertEqual(res.status_code, 200)
+        self.assertFalse(res.context['is_owner'])
+
+        # Actual official information, rank, solved cases, upvotes, score, awards, activity, back button
+        self.assertContains(res, "Md. Shamsul Alam")
+        self.assertContains(res, "Municipal Authority")
+        self.assertContains(res, "Municipal Engineer")
+        self.assertContains(res, "Ward 01")
+        self.assertContains(res, "Approved &amp; OTP Verified")
+        self.assertContains(res, "Rank #01")
+        self.assertContains(res, "880")
+        self.assertContains(res, "Faridpur Rapid Response Award")
+        self.assertContains(res, "Collapsed Road Culvert at Mujib Sarak")
+        self.assertContains(res, "Back to Leaderboard")
+        self.assertContains(res, f'href="{reverse("authority_leaderboard")}"')
+
+        # Strictly read-only for non-owners (no Edit Profile modal/button, POST forbidden)
+        self.assertNotContains(res, "Edit Profile")
+        self.assertNotContains(res, "Read-Only Profile")
+        self.assertNotContains(res, "edit-profile-modal")
+        self.assertNotContains(res, "Update Profile Details")
+        post_res = self.client.post(url, {'first_name': 'Tampered'})
+        self.assertEqual(post_res.status_code, 403)
+
+    def test_unlinked_ward_councillor_and_guest_citizen_profiles_load_by_unique_id(self):
+        # Unlinked Ward Councillor profile (works even for anonymous visitors)
+        ward_url = f"{reverse('member_profile', args=[f'ward-{self.ward2.id}'])}?from=authority"
+        w_res = self.client.get(ward_url)
+        self.assertEqual(w_res.status_code, 200)
+        self.assertContains(w_res, "Md. Shahjahan Mia")
+        self.assertContains(w_res, "Ward Councillor")
+        self.assertContains(w_res, "Bhanga")
+        self.assertContains(w_res, "Broken Streetlight at Bhanga Junction")
+        self.assertContains(w_res, f'href="{reverse("authority_leaderboard")}"')
+        self.assertNotContains(w_res, "edit-profile-modal")
+
+        # Guest phone-verified citizen reporter profile
+        guest_url = f"{reverse('member_profile', args=[f'guest-{self.guest_issue.id}'])}?from=citizens"
+        g_res = self.client.get(guest_url)
+        self.assertEqual(g_res.status_code, 200)
+        self.assertContains(g_res, "Rafiq Talukder")
+        self.assertContains(g_res, "Phone-Verified Reporter")
+        self.assertContains(g_res, "Phone OTP Verified")
+        self.assertContains(g_res, "Broken Streetlight at Bhanga Junction")
+        self.assertContains(g_res, f'href="{reverse("citizen_leaderboard")}"')
+        self.assertNotContains(g_res, "edit-profile-modal")
+
+    def test_own_profile_remains_editable_from_leaderboard_and_navbar(self):
+        self.client.force_login(self.citizen_a)
+        own_board_url = f"{reverse('member_profile', args=[self.citizen_a.id])}?from=citizens"
+        res = self.client.get(own_board_url)
+        self.assertEqual(res.status_code, 200)
+        self.assertTrue(res.context['is_owner'])
+        self.assertContains(res, "Edit Profile")
+        self.assertContains(res, "edit-profile-modal")
+        self.assertContains(res, "Back to Leaderboard")
+        self.assertContains(res, f'href="{reverse("citizen_leaderboard")}"')
+
+        # Updating own profile succeeds and preserves leaderboard return context
+        update_res = self.client.post(
+            reverse('member_profile', args=[self.citizen_a.id]),
+            {
+                'first_name': 'Farzana',
+                'last_name': 'Rahman',
+                'phone_number': '01755112299',
+                'from_board': 'citizens',
+            },
+            follow=True,
+        )
+        self.assertEqual(update_res.status_code, 200)
+        self.citizen_a.refresh_from_db()
+        self.assertEqual(self.citizen_a.last_name, 'Rahman')
+        self.assertContains(update_res, "Farzana Rahman")
+        self.assertContains(update_res, f'href="{reverse("citizen_leaderboard")}"')
+
+
+class ReportCardsVotingMultiImageAndCarouselTests(TestCase):
+    def setUp(self):
+        self.client = Client()
+        self.client.cookies['django_language'] = 'en'
+
+        self.ward = Ward.objects.create(
+            ward_number="Ward 01",
+            name="Goalchamot & Mujib Sarak",
+            city_corporation="Faridpur Pourashava",
+            councillor_name="Md. Shamsul Alam",
+            center_latitude=23.6070,
+            center_longitude=89.8429,
+        )
+        self.reporter = CustomUser.objects.create_user(
+            username='reporter_citizen',
+            first_name='Mehedi',
+            last_name='Hasan',
+            email='reporter@faridpur.bd',
+            phone_number='01712345678',
+            password='Password123!',
+            role='CITIZEN',
+            is_verified=True,
+        )
+        self.voter = CustomUser.objects.create_user(
+            username='voter_citizen',
+            first_name='Nusrat',
+            last_name='Jahan',
+            email='voter@faridpur.bd',
+            phone_number='01812345678',
+            password='Password123!',
+            role='CITIZEN',
+            is_verified=True,
+        )
+
+    def _make_jpeg(self, name='photo.jpg', color=(110, 125, 135)):
+        bio = io.BytesIO()
+        Image.new('RGB', (160, 120), color=color).save(bio, format='JPEG')
+        return SimpleUploadedFile(name, bio.getvalue(), content_type='image/jpeg')
+
+    def test_card_section_order_and_preserved_actions(self):
+        """
+        Verifies exact card section order:
+        1. image gallery -> 2. status & location -> 3. report ID & priority -> 4. title
+        -> 5. description (+ View details) -> 6. reporter -> 7. address -> 8. voting -> 9. action buttons.
+        """
+        long_desc = (
+            "Severe asphalt collapse along Mujib Sarak near the main hospital gate "
+            "causing daily ambulance delays, water stagnation, and nighttime traffic accidents."
+        )
+        issue = Issue.objects.create(
+            title="Deep Crater Near Hospital Gate",
+            description=long_desc,
+            category="Pothole",
+            severity="Critical",
+            status="In Progress",
+            ward=self.ward,
+            address="Mujib Sarak, Goalchamot, Faridpur",
+            reporter=self.reporter,
+            reporter_name="Mehedi Hasan",
+            upvotes_count=7,
+            downvotes_count=2,
+        )
+
+        res = self.client.get(reverse('category_issues', args=['Pothole']))
+        self.assertEqual(res.status_code, 200)
+        html = res.content.decode('utf-8')
+
+        ordered_markers = [
+            'class="report-card__gallery"',
+            'class="report-card__status-row"',
+            'class="report-card__id-row"',
+            'class="report-card__title"',
+            'class="report-card__desc-block"',
+            'report-card__reporter',
+            'report-card__address',
+            'class="report-card__voting"',
+            'class="report-card__actions"',
+        ]
+        positions = [html.index(marker) for marker in ordered_markers]
+        self.assertEqual(positions, sorted(positions))
+
+        # Verify View details option and preserved Alert, PDF, Map actions
+        self.assertIn('View details', html)
+        self.assertIn('openCampaignModal', html)
+        self.assertIn(reverse('download_petition_pdf', args=[issue.id]), html)
+        self.assertIn('openIssueMapModal', html)
+
+    def test_upvote_downvote_switch_undo_and_cross_page_consistency(self):
+        """
+        Verifies ▲ Upvote and ▼ Downvote toggling, vote switching, undo on repeat click,
+        duplicate prevention across sessions, and consistency between cards and detail pages.
+        """
+        from issues.models import Upvote
+
+        issue = Issue.objects.create(
+            title="Broken Culvert Railing",
+            description="Railing collapsed into canal.",
+            category="Bridge",
+            severity="High",
+            ward=self.ward,
+            reporter=self.reporter,
+            upvotes_count=5,
+            downvotes_count=1,
+        )
+        vote_url = reverse('api_vote_issue', args=[issue.id])
+
+        # Invalid vote_type rejected with 400
+        bad_res = self.client.post(vote_url, {'vote_type': 'sideways'})
+        self.assertEqual(bad_res.status_code, 400)
+
+        self.client.force_login(self.voter)
+
+        # 1. Click ▲ Upvote -> upvotes 5 -> 6, downvotes stays 1
+        r1 = self.client.post(vote_url, {'vote_type': 'up'})
+        self.assertEqual(r1.status_code, 200)
+        d1 = r1.json()
+        self.assertEqual(d1['action'], 'added')
+        self.assertEqual(d1['user_vote'], 'up')
+        self.assertEqual(d1['upvotes'], 6)
+        self.assertEqual(d1['downvotes'], 1)
+        self.assertEqual(Upvote.objects.filter(issue=issue, user=self.voter).count(), 1)
+
+        # Consistent active upvote state across category card and detail page
+        cat_html = self.client.get(reverse('category_issues', args=['Bridge'])).content.decode('utf-8')
+        detail_html = self.client.get(reverse('issue_detail', args=[issue.id])).content.decode('utf-8')
+        self.assertIn('data-user-vote="up"', cat_html)
+        self.assertIn('data-user-vote="up"', detail_html)
+
+        # 2. Switch vote to ▼ Downvote -> removes previous upvote (6 -> 5) and adds downvote (1 -> 2)
+        r2 = self.client.post(vote_url, {'vote_type': 'down'})
+        self.assertEqual(r2.status_code, 200)
+        d2 = r2.json()
+        self.assertEqual(d2['action'], 'switched')
+        self.assertEqual(d2['user_vote'], 'down')
+        self.assertEqual(d2['upvotes'], 5)
+        self.assertEqual(d2['downvotes'], 2)
+        self.assertEqual(Upvote.objects.filter(issue=issue, user=self.voter).count(), 1)
+
+        # Consistent active downvote state on another browser session for the same logged-in user
+        second_browser = Client()
+        second_browser.cookies['django_language'] = 'en'
+        second_browser.force_login(self.voter)
+        detail_2 = second_browser.get(reverse('issue_detail', args=[issue.id])).content.decode('utf-8')
+        self.assertIn('data-user-vote="down"', detail_2)
+
+        # 3. Clicking ▼ Downvote again undoes it -> downvotes 2 -> 1, user_vote -> None
+        r3 = second_browser.post(vote_url, {'vote_type': 'down'})
+        self.assertEqual(r3.status_code, 200)
+        d3 = r3.json()
+        self.assertEqual(d3['action'], 'removed')
+        self.assertIsNone(d3['user_vote'])
+        self.assertEqual(d3['upvotes'], 5)
+        self.assertEqual(d3['downvotes'], 1)
+        self.assertEqual(Upvote.objects.filter(issue=issue, user=self.voter).count(), 0)
+
+    def test_five_image_upload_limit_on_create_and_edit(self):
+        """
+        Enforces max 5 images per report on create and edit (including existing kept images),
+        while allowing image removal and replacement within the 5-image cap.
+        """
+        from issues.models import IssueImage
+
+        self.client.force_login(self.reporter)
+
+        # 1. Attempting to create a report with 6 images must fail with 400
+        six_photos = [self._make_jpeg(f'p{i}.jpg', (100 + i * 5, 110, 120)) for i in range(6)]
+        over_res = self.client.post(
+            reverse('create_issue'),
+            {
+                'category': 'Pothole',
+                'description': 'Six images should be rejected.',
+                'photos': six_photos,
+            },
+            HTTP_X_REQUESTED_WITH='XMLHttpRequest',
+        )
+        self.assertEqual(over_res.status_code, 400)
+        self.assertTrue(over_res.json().get('max_images_exceeded'))
+        self.assertEqual(Issue.objects.count(), 0)
+
+        # 2. Creating a report with 4 images succeeds
+        four_photos = [self._make_jpeg(f'ok{i}.jpg', (90 + i * 8, 115, 125)) for i in range(4)]
+        ok_res = self.client.post(
+            reverse('create_issue'),
+            {
+                'category': 'Pothole',
+                'description': 'Road broken in four spots along Station Road.',
+                'photos': four_photos,
+            },
+            HTTP_X_REQUESTED_WITH='XMLHttpRequest',
+        )
+        self.assertEqual(ok_res.status_code, 200)
+        issue_id = ok_res.json()['issue_id']
+        issue = Issue.objects.get(id=issue_id)
+        self.assertEqual(IssueImage.objects.filter(issue=issue).count(), 4)
+        self.assertTrue(bool(issue.photo))
+
+        # 3. Editing: 4 existing + 2 new = 6 (> 5) must be rejected without modifying images
+        edit_url = reverse('edit_issue', args=[issue.id])
+        two_more = [self._make_jpeg('extra1.jpg'), self._make_jpeg('extra2.jpg')]
+        edit_over = self.client.post(
+            edit_url,
+            {
+                'description': issue.description,
+                'photos': two_more,
+            },
+            HTTP_X_REQUESTED_WITH='XMLHttpRequest',
+        )
+        self.assertEqual(edit_over.status_code, 400)
+        self.assertTrue(edit_over.json().get('max_images_exceeded'))
+        self.assertEqual(IssueImage.objects.filter(issue=issue).count(), 4)
+
+        # 4. Editing: remove 1 existing image + upload 2 new images -> 3 + 2 = 5/5 succeeds!
+        first_img_id = IssueImage.objects.filter(issue=issue).first().id
+        two_valid = [self._make_jpeg('rep1.jpg'), self._make_jpeg('rep2.jpg')]
+        edit_ok = self.client.post(
+            edit_url,
+            {
+                'description': 'Updated description with 5 verified photos.',
+                'remove_image_ids': str(first_img_id),
+                'photos': two_valid,
+            },
+            HTTP_X_REQUESTED_WITH='XMLHttpRequest',
+        )
+        self.assertEqual(edit_ok.status_code, 200)
+        self.assertEqual(edit_ok.json()['image_count'], 5)
+        self.assertEqual(IssueImage.objects.filter(issue=issue).count(), 5)
+
+        # 5. Another user cannot edit this report (403)
+        other_client = Client()
+        other_client.force_login(self.voter)
+        forbidden = other_client.post(
+            edit_url,
+            {'description': 'Unauthorized edit'},
+            HTTP_X_REQUESTED_WITH='XMLHttpRequest',
+        )
+        self.assertEqual(forbidden.status_code, 403)
+
+    def test_slideshow_modes_placeholder_single_and_multi_image_carousel(self):
+        """
+        Verifies:
+        - 0 images: clean placeholder (no broken img, no carousel arrows)
+        - 1 image: normal single image display (no prev/next arrows, no 1/1 counter)
+        - Multiple images (4): carousel with prev/next arrows, indicators, and '1/4' counter
+        """
+        from issues.models import IssueImage
+
+        # Case 0: No images
+        no_img_issue = Issue.objects.create(
+            title="No Image Drainage Issue",
+            description="Blocked storm drain reported via GPS.",
+            category="Waterlogging",
+            ward=self.ward,
+        )
+        res_empty = self.client.get(reverse('category_issues', args=['Waterlogging']))
+        self.assertContains(res_empty, 'report-media-placeholder')
+        self.assertContains(res_empty, 'No photo attached')
+        self.assertNotContains(res_empty, 'data-carousel-prev')
+
+        # Case 1: Single image
+        one_img_issue = Issue.objects.create(
+            title="Single Photo Streetlight",
+            description="One streetlight pole leaning.",
+            category="Streetlight",
+            ward=self.ward,
+        )
+        IssueImage.objects.create(issue=one_img_issue, image=self._make_jpeg('single.jpg'), order=0)
+        res_single = self.client.get(reverse('category_issues', args=['Streetlight']))
+        self.assertContains(res_single, 'report-single-media')
+        self.assertNotContains(res_single, 'data-carousel-prev')
+        self.assertNotContains(res_single, '1/1')
+
+        # Case 2: Multiple images (4 photos -> '1/4' counter + arrows + 4 dots on card AND detail page)
+        multi_issue = Issue.objects.create(
+            title="Four Photo Footpath Obstruction",
+            description="Broken slabs across four consecutive blocks.",
+            category="Footpath",
+            ward=self.ward,
+        )
+        for idx in range(4):
+            IssueImage.objects.create(
+                issue=multi_issue,
+                image=self._make_jpeg(f'multi_{idx}.jpg', (80 + idx * 15, 100, 120)),
+                order=idx,
+            )
+
+        res_multi_card = self.client.get(reverse('category_issues', args=['Footpath']))
+        self.assertContains(res_multi_card, 'data-carousel')
+        self.assertContains(res_multi_card, 'data-carousel-prev')
+        self.assertContains(res_multi_card, 'data-carousel-next')
+        self.assertContains(res_multi_card, '1/4')
+        self.assertContains(res_multi_card, 'data-carousel-dot="3"')
+
+        res_multi_detail = self.client.get(reverse('issue_detail', args=[multi_issue.id]))
+        self.assertContains(res_multi_detail, 'data-carousel')
+        self.assertContains(res_multi_detail, '1/4')
+        self.assertContains(res_multi_detail, 'image-lightbox-modal')
 

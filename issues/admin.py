@@ -1,6 +1,6 @@
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin
-from .models import CustomUser, Ward, Department, Issue, Upvote, StatusHistory
+from .models import CustomUser, Ward, Department, Issue, IssueImage, Upvote, StatusHistory
 
 
 @admin.register(CustomUser)
@@ -63,6 +63,14 @@ class DepartmentAdmin(admin.ModelAdmin):
     search_fields = ['name', 'code']
 
 
+class IssueImageInline(admin.TabularInline):
+    model = IssueImage
+    extra = 1
+    max_num = IssueImage.MAX_IMAGES_PER_ISSUE
+    fields = ['image', 'order', 'created_at']
+    readonly_fields = ['created_at']
+
+
 class StatusHistoryInline(admin.TabularInline):
     model = StatusHistory
     extra = 0
@@ -71,15 +79,16 @@ class StatusHistoryInline(admin.TabularInline):
 
 @admin.register(Issue)
 class IssueAdmin(admin.ModelAdmin):
-    list_display = ['id', 'title', 'category', 'severity', 'ward', 'status', 'verification_status', 'upvotes_count', 'created_at']
+    list_display = ['id', 'title', 'category', 'severity', 'ward', 'status', 'verification_status', 'upvotes_count', 'downvotes_count', 'created_at']
     list_filter = ['status', 'category', 'severity', 'ward', 'verification_status']
     search_fields = ['title', 'description', 'address', 'reporter_name']
-    inlines = [StatusHistoryInline]
+    inlines = [IssueImageInline, StatusHistoryInline]
 
 
 @admin.register(Upvote)
 class UpvoteAdmin(admin.ModelAdmin):
-    list_display = ['issue', 'user', 'session_key', 'created_at']
+    list_display = ['issue', 'vote_type', 'user', 'session_key', 'created_at']
+    list_filter = ['vote_type', 'created_at']
 
 
 @admin.register(StatusHistory)

@@ -12,7 +12,7 @@ A Django civic-infrastructure reporting, verification, and municipal triage plat
 2. **EXIF + Heuristic Photo Verification**:
    * Fast-approves genuine smartphone camera EXIF hardware metadata and extracts GPS coordinates while blocking AI-generated or synthetic digital art uploads.
 3. **Interactive Leaflet GIS Mapping**:
-   * Centered and bounded on Faridpur Zilla (`23.6070°N, 89.8429°E`) with Street/Satellite layers, "Problems Near Me" proximity search, and Nominatim reverse geocoding.
+   * Centered and bounded on Faridpur Zilla (`23.6070°N, 89.8429°E`) with Street/Satellite layers, "Problems Near Me" proximity search, and Nominatim reversVe geocoding.
 4. **Statutory PDF Petitions & Accountability**:
    * ReportLab PDF generator under the Local Government Act 2009 & RTI Act 2009, Ward Accountability Scorecard (`/accountability/`), and Citizen/Authority Credit Score Leaderboards.
 

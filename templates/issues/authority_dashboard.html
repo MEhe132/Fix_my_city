@@ -4,141 +4,282 @@
 {% block title %}{% trans "Municipal Authority Triage Dashboard — Fix My City Faridpur" %}{% endblock %}
 
 {% block content %}
-<section class="bg-gradient-to-r from-slate-900 to-indigo-950 text-white rounded-3xl p-6 shadow-md flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
-    <div>
-        <div class="flex items-center gap-2">
-            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-purple-500/20 text-purple-300 border border-purple-400/30 uppercase tracking-wider">
-                {% trans "Official Municipal Portal" %}
+{% trans "Municipal Authority & Ward Console" as console_banner_title %}
+{% trans "Manage infrastructure work orders, inspect AI-verified community complaints, dispatch engineering crews, and upload verifiable photographic proof of resolution." as console_banner_subtitle %}
+{% include "includes/board_laurel_banner.html" with banner_title=console_banner_title banner_subtitle=console_banner_subtitle %}
+
+<div class="board-section-head">
+    <h2 class="board-section-title">{% trans "Operational triage overview" %}</h2>
+    <span class="board-section-meta">{{ active_scope_label }}</span>
+</div>
+
+<section class="board-podium-grid" aria-label="{% trans 'Operational triage overview' %}">
+    <!-- Card 1: Logged-in Official Standing & Jurisdiction -->
+    <article class="board-podium-card board-podium-card--leader">
+        <div class="board-podium-top">
+            <span class="board-rank-tag">01 &middot; {% trans "Active officer" %}</span>
+            <span class="board-score-pill" title="{% trans 'Credit Score' %}">
+                <span aria-hidden="true">&#9733;</span>
+                <span>{{ official_card.credit_score_display }}</span>
             </span>
-            <span class="text-xs text-slate-300">• {% trans "Faridpur Triage Desk" %}</span>
         </div>
-        <h1 class="text-2xl font-black tracking-tight mt-1">{% trans "Municipal Authority & Ward Console" %}</h1>
-        <p class="text-xs text-slate-300 max-w-2xl mt-1 leading-relaxed">
-            {% trans "Manage infrastructure work orders, inspect AI-verified community complaints, dispatch engineering crews, and upload verifiable photographic proof of resolution." %}
-        </p>
-    </div>
 
-    <div class="bg-white/10 backdrop-blur-md border border-white/10 rounded-2xl p-4 flex items-center gap-3">
-        <div class="w-10 h-10 rounded-xl bg-purple-600 flex items-center justify-center font-bold text-base" aria-hidden="true">
-            🛡️
+        <div class="board-podium-person">
+            <div class="board-avatar" aria-hidden="true">
+                {% if official_card.has_custom_avatar %}
+                    <img src="{{ official_card.avatar_url }}" alt="{{ official_card.name }}" width="46" height="46" loading="lazy">
+                {% else %}
+                    <span>{{ official_card.initials }}</span>
+                {% endif %}
+            </div>
+            <div class="board-person-info">
+                <h3 class="board-person-name">{{ official_card.name }}</h3>
+                <p class="board-person-role">{{ official_card.designation }}</p>
+            </div>
         </div>
-        <div class="text-left">
-            <div class="text-xs font-bold text-white">{{ user.username|default:"Ward Official" }}</div>
-            <div class="text-[11px] text-purple-200">{{ user.designation|default:"Municipal Engineer" }}</div>
-            <div class="text-[10px] text-slate-300 font-mono-code">{{ user.assigned_ward.ward_number|default:"Faridpur Pourashava" }}</div>
+
+        <div class="board-podium-ward" title="{{ official_card.ward_label }}">
+            {{ official_card.ward_label }}
         </div>
-    </div>
+
+        <div class="board-podium-metrics">
+            <div class="board-metric-cell">
+                <span class="board-metric-val">{{ official_card.solved_count }}</span>
+                <span class="board-metric-lbl">{% trans "Issues solved" %}</span>
+            </div>
+            <div class="board-metric-cell">
+                <span class="board-metric-val board-metric-val--secondary">{{ official_card.upvotes_honored }}</span>
+                <span class="board-metric-lbl">{% trans "Upvotes honored" %}</span>
+            </div>
+        </div>
+    </article>
+
+    <!-- Card 2: Incoming Complaints & Escalation Backlog -->
+    <article class="board-podium-card">
+        <div class="board-podium-top">
+            <span class="board-rank-tag">02 &middot; {% trans "Triage queue" %}</span>
+            {% if queue_stats.escalated_count > 0 %}
+                <span class="board-rec-pill board-rec-pill--gold">
+                    <span>{{ queue_stats.escalated_count }} {% trans "escalated" %}</span>
+                </span>
+            {% else %}
+                <span class="board-rec-pill board-rec-pill--neutral">
+                    <span>{{ queue_stats.open_count }} {% trans "awaiting review" %}</span>
+                </span>
+            {% endif %}
+        </div>
+
+        <div class="board-podium-person">
+            <div class="board-avatar" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/>
+                    <rect width="6" height="4" x="9" y="3" rx="1"/>
+                    <path d="M12 11v4"/>
+                    <path d="M12 17h.01"/>
+                </svg>
+            </div>
+            <div class="board-person-info">
+                <h3 class="board-person-name">{% trans "Verification & Review" %}</h3>
+                <p class="board-person-role">{% trans "Optical checks & scheduled inspections" %}</p>
+            </div>
+        </div>
+
+        <div class="board-podium-ward" title="{{ active_scope_label }}">
+            {{ active_scope_label }}
+        </div>
+
+        <div class="board-podium-metrics">
+            <div class="board-metric-cell">
+                <span class="board-metric-val board-metric-val--warn">{{ queue_stats.pending_count }}</span>
+                <span class="board-metric-lbl">{% trans "Pending verification" %}</span>
+            </div>
+            <div class="board-metric-cell">
+                <span class="board-metric-val board-metric-val--secondary">{{ queue_stats.under_review_count }}</span>
+                <span class="board-metric-lbl">{% trans "Under review" %}</span>
+            </div>
+        </div>
+    </article>
+
+    <!-- Card 3: Field Work Orders & Verified Resolutions -->
+    <article class="board-podium-card">
+        <div class="board-podium-top">
+            <span class="board-rank-tag">03 &middot; {% trans "Field execution" %}</span>
+            <span class="board-rec-pill board-rec-pill--verified">
+                <span aria-hidden="true">&#10003;</span>
+                <span>{{ queue_stats.resolution_rate }}% {% trans "resolved" %}</span>
+            </span>
+        </div>
+
+        <div class="board-podium-person">
+            <div class="board-avatar" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                    <path d="m9 12 2 2 4-4"/>
+                </svg>
+            </div>
+            <div class="board-person-info">
+                <h3 class="board-person-name">{% trans "Work Orders & Repairs" %}</h3>
+                <p class="board-person-role">{% trans "Crew dispatch & photographic proof audit" %}</p>
+            </div>
+        </div>
+
+        <div class="board-podium-ward" title="{{ official_card.department }}">
+            {{ official_card.department }}
+        </div>
+
+        <div class="board-podium-metrics">
+            <div class="board-metric-cell">
+                <span class="board-metric-val board-metric-val--secondary">{{ queue_stats.in_progress_count }}</span>
+                <span class="board-metric-lbl">{% trans "In progress" %}</span>
+            </div>
+            <div class="board-metric-cell">
+                <span class="board-metric-val">{{ queue_stats.resolved_count }}</span>
+                <span class="board-metric-lbl">{% trans "Issues resolved" %}</span>
+            </div>
+        </div>
+    </article>
 </section>
 
-<!-- Triage Filters -->
-<section class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm flex flex-wrap justify-between items-center gap-3">
-    <div class="flex items-center gap-3 flex-wrap">
-        <span class="text-xs font-bold text-slate-600 uppercase tracking-wider">{% trans "Filter Queue:" %}</span>
-        
-        <a href="?status=all{% if selected_ward != 'all' %}&ward={{ selected_ward }}{% endif %}" class="select-pill {% if selected_status == 'all' %}is-selected{% endif %}">
-            {% trans "All Statuses" %}
-        </a>
-        <a href="?status=Pending Verification{% if selected_ward != 'all' %}&ward={{ selected_ward }}{% endif %}" class="select-pill {% if selected_status == 'Pending Verification' %}is-selected{% endif %}">
-            ⚠️ {% trans "Pending Verification" %}
-        </a>
-        <a href="?status=In Progress{% if selected_ward != 'all' %}&ward={{ selected_ward }}{% endif %}" class="select-pill {% if selected_status == 'In Progress' %}is-selected{% endif %}">
-            🔨 {% trans "In Progress" %}
-        </a>
-        <a href="?status=Resolved{% if selected_ward != 'all' %}&ward={{ selected_ward }}{% endif %}" class="select-pill {% if selected_status == 'Resolved' %}is-selected{% endif %}">
-            ✓ {% trans "Resolved" %}
+<!-- Structured Triage Queue Panel -->
+<section class="board-standings-panel" aria-labelledby="console-queue-heading">
+    <div class="board-standings-header">
+        <div>
+            <h2 id="console-queue-heading" class="board-standings-title">
+                {% trans "Active civic complaints & triage queue" %} ({{ total_filtered_issues }})
+            </h2>
+            <p class="board-standings-sub">{% trans "Real-time municipal action log with optical verification and status audit" %}</p>
+        </div>
+        <a href="{% url 'authority_leaderboard' %}" class="board-cta-btn">
+            <span>{% trans "Authority standings" %}</span>
+            <span aria-hidden="true">&rarr;</span>
         </a>
     </div>
 
-    <form method="GET" class="flex items-center gap-2">
-        {% if selected_status != 'all' %}<input type="hidden" name="status" value="{{ selected_status }}">{% endif %}
-        <label for="ward-filter-select" class="sr-only">{% trans "Filter by Ward" %}</label>
-        <select id="ward-filter-select" name="ward" class="px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 focus:outline-none cursor-pointer" onchange="this.form.submit()">
-            <option value="all" {% if selected_ward == 'all' %}selected{% endif %}>{% trans "All Wards" %}</option>
-            {% for w in wards %}
-                <option value="{{ w.id }}" {% if selected_ward == w.id|stringformat:"s" %}selected{% endif %}>{{ w.ward_number }} - {{ w.name }}</option>
-            {% endfor %}
-        </select>
-    </form>
-</section>
+    <!-- Integrated Queue Filter Bar -->
+    <div class="board-filter-bar">
+        <div class="board-filter-pills" role="navigation" aria-label="{% trans 'Filter Queue' %}">
+            <span class="board-filter-label">{% trans "Filter Queue:" %}</span>
 
-<!-- Authority Work Order Table -->
-<section class="bg-white border border-slate-200 rounded-3xl p-5 sm:p-6 shadow-sm overflow-hidden space-y-4">
-    <div class="flex justify-between items-center pb-2">
-        <h2 class="text-sm font-extrabold text-slate-900">
-            {% trans "Active Civic Complaints & Triage Queue" %} ({{ issues.count }})
-        </h2>
-        <span class="text-xs text-slate-500 font-semibold">{% trans "Real-Time Municipal Action Log" %}</span>
+            <a href="?status=all&amp;ward={{ selected_ward }}" class="board-filter-pill {% if selected_status == 'all' %}is-active{% endif %}">
+                <span>{% trans "All Statuses" %}</span>
+                <span class="board-filter-count">{{ queue_stats.total_count }}</span>
+            </a>
+            <a href="?status=Pending+Verification&amp;ward={{ selected_ward }}" class="board-filter-pill {% if selected_status == 'Pending Verification' %}is-active{% endif %}">
+                <span>{% trans "Pending Verification" %}</span>
+                <span class="board-filter-count">{{ queue_stats.pending_count }}</span>
+            </a>
+            <a href="?status=Under+Review&amp;ward={{ selected_ward }}" class="board-filter-pill {% if selected_status == 'Under Review' %}is-active{% endif %}">
+                <span>{% trans "Under Review" %}</span>
+                <span class="board-filter-count">{{ queue_stats.under_review_count }}</span>
+            </a>
+            <a href="?status=In+Progress&amp;ward={{ selected_ward }}" class="board-filter-pill {% if selected_status == 'In Progress' %}is-active{% endif %}">
+                <span>{% trans "In Progress" %}</span>
+                <span class="board-filter-count">{{ queue_stats.in_progress_count }}</span>
+            </a>
+            <a href="?status=Resolved&amp;ward={{ selected_ward }}" class="board-filter-pill {% if selected_status == 'Resolved' %}is-active{% endif %}">
+                <span>{% trans "Resolved" %}</span>
+                <span class="board-filter-count">{{ queue_stats.resolved_count }}</span>
+            </a>
+        </div>
+
+        <form method="GET" class="flex items-center gap-2">
+            {% if selected_status != 'all' %}<input type="hidden" name="status" value="{{ selected_status }}">{% endif %}
+            <label for="ward-filter-select" class="sr-only">{% trans "Filter by Ward" %}</label>
+            <select id="ward-filter-select" name="ward" class="board-ward-select" onchange="this.form.submit()">
+                <option value="all" {% if selected_ward == 'all' %}selected{% endif %}>{% trans "All Wards" %}</option>
+                {% for w in wards %}
+                    <option value="{{ w.id }}" {% if selected_ward == w.id|stringformat:"s" %}selected{% endif %}>{{ w.ward_number }} &middot; {{ w.name }}</option>
+                {% endfor %}
+            </select>
+        </form>
     </div>
 
-    <div class="overflow-x-auto">
-        <table class="w-full text-left border-collapse text-xs">
+    <div class="board-table-wrap">
+        <table class="board-table">
             <thead>
-                <tr class="border-b border-slate-200 bg-slate-50 text-[11px] font-extrabold text-slate-600 uppercase tracking-wider">
-                    <th class="py-3 px-3">{% trans "ID" %}</th>
-                    <th class="py-3 px-3">{% trans "Issue Title & Hazard" %}</th>
-                    <th class="py-3 px-3">{% trans "Ward" %}</th>
-                    <th class="py-3 px-3">{% trans "Category / Priority" %}</th>
-                    <th class="py-3 px-3">{% trans "AI / Hardware Check" %}</th>
-                    <th class="py-3 px-3">{% trans "Upvotes" %}</th>
-                    <th class="py-3 px-3">{% trans "Current Status" %}</th>
-                    <th class="py-3 px-3 text-right">{% trans "Triage Actions" %}</th>
+                <tr>
+                    <th>{% trans "ID" %}</th>
+                    <th>{% trans "Civic Complaint" %}</th>
+                    <th>{% trans "Jurisdiction" %}</th>
+                    <th>{% trans "Category & Priority" %}</th>
+                    <th>{% trans "Verification" %}</th>
+                    <th class="text-center">{% trans "Upvotes" %}</th>
+                    <th>{% trans "Status" %}</th>
+                    <th class="text-right">{% trans "Action" %}</th>
                 </tr>
             </thead>
-            <tbody class="divide-y divide-slate-100">
-                {% for issue in issues %}
-                <tr class="hover:bg-slate-50/70 transition">
-                    <td class="py-3 px-3 font-mono-code font-bold text-slate-600">
-                        #{{ issue.id }}
+            <tbody id="console-queue-tbody">
+                {% for issue in issue_rows %}
+                <tr {% if forloop.counter > 20 %}class="console-extra-row hidden"{% endif %}>
+                    <td>
+                        <span class="board-rank-num">#{{ issue.id_display }}</span>
                     </td>
-                    <td class="py-3 px-3 max-w-xs">
-                        <div class="font-extrabold text-slate-900 leading-snug">{{ issue.title }}</div>
-                        <div class="text-[11px] text-slate-500 truncate">{{ issue.address|default:issue.description }}</div>
+                    <td>
+                        <div class="max-w-xs">
+                            <a href="{% url 'issue_detail' issue.id %}" class="board-cell-primary board-cell-link">{{ issue.title }}</a>
+                            <div class="board-cell-secondary truncate" title="{{ issue.subtitle }}">{{ issue.subtitle }}</div>
+                        </div>
                     </td>
-                    <td class="py-3 px-3">
-                        <span class="px-2 py-0.5 rounded-lg text-[10px] font-bold bg-slate-100 text-slate-800">
-                            {{ issue.ward.ward_number|default:"Unassigned" }}
-                        </span>
+                    <td>
+                        <div class="board-cell-primary">{{ issue.ward_label }}</div>
+                        <div class="board-cell-secondary">{{ issue.department_label }}</div>
                     </td>
-                    <td class="py-3 px-3">
-                        <div class="font-bold text-slate-800">{{ issue.category }}</div>
-                        <span class="text-[10px] font-extrabold {% if issue.severity == 'Critical' %}text-rose-700{% elif issue.severity == 'High' %}text-amber-700{% else %}text-slate-600{% endif %}">
-                            {{ issue.severity }}
-                        </span>
+                    <td>
+                        <div class="board-cell-primary">{{ issue.category_label }}</div>
+                        <div class="board-cell-secondary flex items-center gap-1.5">
+                            <span class="board-priority-dot board-priority-dot--{{ issue.severity_key }}" aria-hidden="true"></span>
+                            <span>{{ issue.severity_label }}</span>
+                        </div>
                     </td>
-                    <td class="py-3 px-3">
-                        {% if 'Auto-Verified' in issue.verification_status %}
-                            <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                                ✓ {% trans "Camera EXIF" %}
+                    <td>
+                        {% if issue.verification_tier == 'verified' %}
+                            <span class="board-rec-pill board-rec-pill--verified">
+                                <span aria-hidden="true">&#10003;</span>
+                                <span>{% trans "Camera EXIF" %}</span>
                             </span>
-                        {% elif 'AI-Verified' in issue.verification_status %}
-                            <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-blue-50 text-blue-700 border border-blue-200">
-                                ✓ {% trans "AI Optical" %}
+                        {% elif issue.verification_tier == 'info' %}
+                            <span class="board-rec-pill board-rec-pill--info">
+                                <span aria-hidden="true">&#10003;</span>
+                                <span>{% trans "AI Optical" %}</span>
+                            </span>
+                        {% elif issue.verification_tier == 'danger' %}
+                            <span class="board-rec-pill board-rec-pill--danger">
+                                <span>{{ issue.verification_status }}</span>
                             </span>
                         {% else %}
-                            <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-rose-50 text-rose-700 border border-rose-200">
-                                ⚠️ {{ issue.verification_status }}
+                            <span class="board-rec-pill board-rec-pill--gold">
+                                <span>{{ issue.verification_status }}</span>
                             </span>
                         {% endif %}
                     </td>
-                    <td class="py-3 px-3">
-                        <span class="font-bold text-xs {% if issue.upvotes_count >= 10 %}text-blue-700 font-extrabold{% else %}text-slate-600{% endif %}">
-                            🔥 {{ issue.upvotes_count }}
+                    <td class="text-center">
+                        <span class="board-num-upvotes">{{ issue.upvotes_count }}</span>
+                    </td>
+                    <td>
+                        <span class="board-rec-pill board-rec-pill--{{ issue.status_tier }}">
+                            {% if issue.status_tier == 'verified' %}<span aria-hidden="true">&#10003;</span>{% endif %}
+                            <span>{{ issue.status_label }}</span>
                         </span>
                     </td>
-                    <td class="py-3 px-3">
-                        <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider {% if issue.status == 'Resolved' %}bg-emerald-100 text-emerald-800{% elif issue.status == 'In Progress' %}bg-amber-100 text-amber-800{% elif issue.status == 'Under Review' %}bg-blue-100 text-blue-800{% else %}bg-slate-100 text-slate-700{% endif %}">
-                            {{ issue.status }}
-                        </span>
-                    </td>
-                    <td class="py-3 px-3 text-right">
-                        <button type="button" onclick="openTriageModal('{{ issue.id }}', '{{ issue.title|escapejs }}', '{{ issue.status }}', '{{ issue.ward.ward_number }}')" class="px-3 py-1.5 bg-purple-600 hover:bg-purple-700 text-white font-bold rounded-xl text-xs transition cursor-pointer shadow-sm">
-                            {% trans "Triage / Resolve" %}
-                        </button>
+                    <td class="text-right">
+                        {% if issue.can_triage %}
+                            <button
+                                type="button"
+                                onclick="openTriageModal('{{ issue.id }}', '{{ issue.title|escapejs }}', '{{ issue.status|escapejs }}', '{{ issue.ward_number|escapejs }}', '{{ issue.department_id }}')"
+                                class="board-action-btn">
+                                {% trans "Triage / Resolve" %}
+                            </button>
+                        {% else %}
+                            <a href="{% url 'issue_detail' issue.id %}" class="board-expand-btn">
+                                <span>{% trans "View details" %}</span>
+                                <span aria-hidden="true">&rarr;</span>
+                            </a>
+                        {% endif %}
                     </td>
                 </tr>
                 {% empty %}
                 <tr>
-                    <td colspan="8" class="text-center py-10 text-slate-500 font-semibold">
+                    <td colspan="8" class="text-center py-10 text-xs text-slate-500 font-semibold">
                         {% trans "No civic issues found for the selected filter." %}
                     </td>
                 </tr>
@@ -146,75 +287,95 @@
             </tbody>
         </table>
     </div>
+
+    {% if total_filtered_issues > 20 %}
+    <div class="board-standings-footer">
+        <button
+            type="button"
+            id="toggle-console-rows-btn"
+            class="board-expand-btn"
+            data-expand-label="{% trans 'Show all issues' %} ({{ total_filtered_issues }})"
+            data-collapse-label="{% trans 'Show top 20 only' %}"
+            onclick="(function(btn){var rows=document.querySelectorAll('.console-extra-row');var expanded=btn.getAttribute('data-expanded')==='1';rows.forEach(function(r){r.classList.toggle('hidden',expanded);});btn.setAttribute('data-expanded',expanded?'0':'1');btn.textContent=expanded?btn.getAttribute('data-expand-label'):btn.getAttribute('data-collapse-label');})(this)">
+            {% trans "Show all issues" %} ({{ total_filtered_issues }})
+        </button>
+    </div>
+    {% endif %}
 </section>
 
-<!-- Official Triage Modal -->
-<div id="triage-modal" class="modal-overlay fixed inset-0 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 z-50 hidden">
-    <div class="bg-white border border-slate-200 rounded-3xl w-full max-w-lg p-6 shadow-2xl relative space-y-4">
-        
-        <div class="flex justify-between items-center pb-2 border-b border-slate-100">
+<!-- Official Triage & Resolution Modal -->
+<div id="triage-modal" class="modal-overlay fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 z-50 hidden" role="dialog" aria-modal="true" aria-labelledby="triage-modal-heading">
+    <div class="board-modal-card w-full max-w-lg p-5 sm:p-6 relative space-y-4">
+        <div class="flex justify-between items-start gap-3 pb-3 border-b border-slate-200 dark:border-slate-800">
             <div>
-                <h2 class="text-base font-extrabold text-slate-900">{% trans "Municipal Triage & Resolution Action" %}</h2>
-                <p id="triage-modal-subtitle" class="text-[11px] text-slate-500">{% trans "Updating Issue Status" %}</p>
+                <h2 id="triage-modal-heading" class="board-standings-title">{% trans "Municipal Triage & Resolution Action" %}</h2>
+                <p id="triage-modal-subtitle" class="board-standings-sub">{% trans "Updating Issue Status" %}</p>
             </div>
-            <button type="button" onclick="closeTriageModal()" aria-label="{% trans 'Close triage modal' %}" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 hover:text-red-500 flex items-center justify-center transition cursor-pointer text-lg">&times;</button>
+            <button type="button" onclick="closeTriageModal()" aria-label="{% trans 'Close triage modal' %}" class="pro-btn w-8 h-8 bg-slate-100 hover:bg-rose-600 text-slate-700 hover:text-white border border-slate-200 text-lg leading-none">&times;</button>
         </div>
 
         <form id="triage-form" method="POST" action="" enctype="multipart/form-data" class="space-y-4">
             {% csrf_token %}
-            <input type="hidden" name="next" value="{% url 'authority_dashboard' %}">
+            <input type="hidden" name="next" value="{{ request.get_full_path }}">
 
-            <div class="space-y-1">
-                <label for="triage-status-select" class="text-xs font-bold text-slate-700">{% trans "Update Lifecycle Status *" %}</label>
-                <select name="status" id="triage-status-select" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-bold text-slate-800 focus:outline-none focus:border-purple-600">
-                    <option value="Under Review">🔍 {% trans "Under Review (Inspection Scheduled)" %}</option>
-                    <option value="In Progress">🔨 {% trans "In Progress (Contractor Work Order Dispatched)" %}</option>
-                    <option value="Resolved">✅ {% trans "Resolved (Repairs Finished + Verified)" %}</option>
-                    <option value="Rejected">❌ {% trans "Rejected (Out of Jurisdiction / Invalid)" %}</option>
+            <div class="space-y-1.5">
+                <label for="triage-status-select" class="board-form-label">{% trans "Update Lifecycle Status *" %}</label>
+                <select name="status" id="triage-status-select" class="board-form-input font-bold">
+                    <option value="Under Review">{% trans "Under Review (Inspection Scheduled)" %}</option>
+                    <option value="In Progress">{% trans "In Progress (Contractor Work Order Dispatched)" %}</option>
+                    <option value="Resolved">{% trans "Resolved (Repairs Finished + Verified)" %}</option>
+                    <option value="Rejected">{% trans "Rejected (Out of Jurisdiction / Invalid)" %}</option>
                 </select>
             </div>
 
-            <div class="space-y-1">
-                <label for="triage-dept-select" class="text-xs font-bold text-slate-700">{% trans "Assign Operational Department" %}</label>
-                <select id="triage-dept-select" name="department" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-medium text-slate-800 focus:outline-none focus:border-purple-600">
+            <div class="space-y-1.5">
+                <label for="triage-dept-select" class="board-form-label">{% trans "Assign Operational Department" %}</label>
+                <select id="triage-dept-select" name="department" class="board-form-input">
                     {% for d in departments %}
                         <option value="{{ d.id }}">{{ d.name }}</option>
                     {% endfor %}
                 </select>
             </div>
 
-            <div class="space-y-1">
-                <label for="triage-proof-photo" class="text-xs font-bold text-slate-700">{% trans "Upload Resolution Proof Photograph" %}</label>
-                <input type="file" id="triage-proof-photo" name="resolution_proof_photo" accept="image/*" capture="environment" class="w-full text-xs text-slate-600 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-purple-50 file:text-purple-700 hover:file:bg-purple-100 cursor-pointer">
-                <p class="text-[10px] text-slate-500">{% trans "Photographic proof of completed road, light, or drain repair." %}</p>
+            <div class="space-y-1.5">
+                <label for="triage-proof-photo" class="board-form-label">{% trans "Upload Resolution Proof Photograph" %}</label>
+                <input type="file" id="triage-proof-photo" name="resolution_proof_photo" accept="image/*" capture="environment" class="board-file-input">
+                <p class="text-[11px] text-slate-500">{% trans "Photographic proof of completed road, light, or drain repair." %}</p>
             </div>
 
-            <div class="space-y-1">
-                <label for="triage-notes" class="text-xs font-bold text-slate-700">{% trans "Official Action Notes & Resolution Remarks" %}</label>
-                <textarea id="triage-notes" name="resolution_notes" rows="3" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-medium text-slate-800 focus:outline-none focus:border-purple-600" placeholder="{% trans 'Describe repair work completed...' %}"></textarea>
+            <div class="space-y-1.5">
+                <label for="triage-notes" class="board-form-label">{% trans "Official Action Notes & Resolution Remarks" %}</label>
+                <textarea id="triage-notes" name="resolution_notes" rows="3" class="board-form-input" placeholder="{% trans 'Describe repair work completed...' %}"></textarea>
             </div>
 
-            <div class="pt-2">
-                <button type="submit" class="w-full py-3 bg-purple-600 hover:bg-purple-700 text-white font-extrabold text-xs rounded-xl shadow-lg transition cursor-pointer">
+            <div class="pt-1 flex items-center justify-end gap-2.5">
+                <button type="button" onclick="closeTriageModal()" class="board-expand-btn px-4 py-2.5">
+                    {% trans "Cancel" %}
+                </button>
+                <button type="submit" class="board-cta-btn px-5 py-2.5 cursor-pointer border-0">
                     {% trans "Commit Status Update to Official Audit Log" %}
                 </button>
             </div>
         </form>
-
     </div>
 </div>
 
 <script>
-function openTriageModal(issueId, title, currentStatus, wardNum) {
+function openTriageModal(issueId, title, currentStatus, wardNum, deptId) {
     const modal = document.getElementById('triage-modal');
     const form = document.getElementById('triage-form');
     const subtitle = document.getElementById('triage-modal-subtitle');
     const statusSelect = document.getElementById('triage-status-select');
+    const deptSelect = document.getElementById('triage-dept-select');
 
     form.action = `/issues/${issueId}/update-status/`;
     subtitle.textContent = `#${issueId} (${wardNum}): ${title}`;
     if (statusSelect) {
-        statusSelect.value = currentStatus;
+        const hasOption = Array.from(statusSelect.options).some(function(o) { return o.value === currentStatus; });
+        statusSelect.value = hasOption ? currentStatus : 'Under Review';
+    }
+    if (deptSelect && deptId) {
+        deptSelect.value = deptId;
     }
     modal.classList.remove('hidden');
 }

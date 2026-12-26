@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Fix My City 3.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-23 19:19+0600\n"
+"POT-Creation-Date: 2026-12-23 19:51+0600\n"
 "PO-Revision-Date: 2026-12-17 23:25+0600\n"
 "Last-Translator: Fix My City Team <civic@faridpur.gov.bd>\n"
 "Language-Team: Bangla <bn@li.org>\n"
@@ -299,6 +299,7 @@ msgid "Severity Level"
 msgstr "গুরুত্বের মাত্রা"
 
 #: issues/pdf_generator.py:207 issues/pdf_generator.py:246
+#: templates/issues/authority_dashboard.html:207
 msgid "Status"
 msgstr "অবস্থা"
 
@@ -534,16 +535,16 @@ msgstr "যাচাইকৃত"
 msgid "Active ward"
 msgstr "সক্রিয় ওয়ার্ড"
 
-#: issues/views.py:854
+#: issues/views.py:854 issues/views.py:1123
 msgid "Municipal Engineer"
 msgstr "পৌর প্রকৌশলী"
 
 #: issues/views.py:855 issues/views.py:893 issues/views.py:973
-#: issues/views.py:1033
+#: issues/views.py:1033 issues/views.py:1139
 msgid "Faridpur Pourashava"
 msgstr "ফরিদপুর পৌরসভা"
 
-#: issues/views.py:857
+#: issues/views.py:857 issues/views.py:1132
 msgid "Civil Infrastructure & Road Engineering"
 msgstr "সিভিল অবকাঠামো ও সড়ক প্রকৌশল"
 
@@ -608,74 +609,98 @@ msgstr "স্থানীয় নাগরিক সদস্য"
 msgid "Phone-Verified Reporter"
 msgstr "ফোন-যাচাইকৃত রিপোর্টার"
 
-#: issues/views.py:1158
+#: issues/views.py:1123
+msgid "City Administrator"
+msgstr "সিটি অ্যাডমিনিস্ট্রেটর"
+
+#: issues/views.py:1131
+msgid "Faridpur Pourashava · Citywide Jurisdiction"
+msgstr "ফরিদপুর পৌরসভা · শহরব্যাপী এখতিয়ার"
+
+#: issues/views.py:1140
+msgid "All Faridpur Pourashava Wards"
+msgstr "ফরিদপুর পৌরসভার সকল ওয়ার্ড"
+
+#: issues/views.py:1180
+msgid "Unassigned"
+msgstr "অনির্ধারিত"
+
+#: issues/views.py:1181
+msgid "Unassigned ward"
+msgstr "অনির্ধারিত ওয়ার্ড"
+
+#: issues/views.py:1182
+msgid "Municipal Triage Desk"
+msgstr "পৌর ট্রায়াজ ডেস্ক"
+
+#: issues/views.py:1276
 #, python-format
 msgid "Issue #%(id)s updated to '%(status)s' successfully."
 msgstr "সমস্যা #%(id)s-এর অবস্থা '%(status)s'-এ হালনাগাদ হয়েছে।"
 
-#: issues/views.py:1279 issues/views.py:1336 issues/views.py:1556
+#: issues/views.py:1397 issues/views.py:1454 issues/views.py:1674
 msgid "This account has been blocked or deactivated by an administrator."
 msgstr ""
 
-#: issues/views.py:1284
+#: issues/views.py:1402
 msgid ""
 "This account does not have municipal authority clearance. Please sign in as "
 "Citizen."
 msgstr "এই অ্যাকাউন্টের পৌর কর্তৃপক্ষের অনুমোদন নেই। নাগরিক হিসেবে সাইন ইন করুন।"
 
-#: issues/views.py:1294
+#: issues/views.py:1412
 #, python-format
 msgid ""
 "Please verify your email address before signing in. We sent a verification "
 "link to %(email)s."
 msgstr ""
 
-#: issues/views.py:1319
+#: issues/views.py:1437
 #, python-format
 msgid "Welcome back, %(name)s!"
 msgstr "স্বাগতম, %(name)s!"
 
-#: issues/views.py:1324
+#: issues/views.py:1442
 msgid ""
 "Invalid credentials. Please verify your Gmail/phone/username and password."
 msgstr "ভুল তথ্য। আপনার ইমেইল/ফোন/ইউজারনেম এবং পাসওয়ার্ড যাচাই করুন।"
 
-#: issues/views.py:1332
+#: issues/views.py:1450
 #, python-format
 msgid ""
 "No registered account found matching '%(id)s'. Please create an account "
 "first."
 msgstr "'%(id)s'-এর সাথে মিলে এমন কোনো অ্যাকাউন্ট পাওয়া যায়নি। প্রথমে নিবন্ধন করুন।"
 
-#: issues/views.py:1382
+#: issues/views.py:1500
 #, fuzzy
 #| msgid "This email address is already registered. Please sign in instead."
 msgid "Your email address is already verified. Please sign in below."
 msgstr "এই ইমেইল ঠিকানাটি ইতিমধ্যে নিবন্ধিত। অনুগ্রহ করে সাইন ইন করুন।"
 
-#: issues/views.py:1408
+#: issues/views.py:1526
 msgid ""
 "Could not find a pending account to verify. Please try signing in again."
 msgstr ""
 
-#: issues/views.py:1412
+#: issues/views.py:1530
 #, fuzzy
 #| msgid "This email address is already registered. Please sign in instead."
 msgid "Your email is already verified. You can sign in now."
 msgstr "এই ইমেইল ঠিকানাটি ইতিমধ্যে নিবন্ধিত। অনুগ্রহ করে সাইন ইন করুন।"
 
-#: issues/views.py:1466
+#: issues/views.py:1584
 #, python-format
 msgid ""
 "Account created! %(msg)s Click the link in your email before signing in."
 msgstr ""
 
-#: issues/views.py:1479
+#: issues/views.py:1597
 #, python-format
 msgid "Account registered! %(msg)s"
 msgstr "অ্যাকাউন্ট নিবন্ধিত হয়েছে! %(msg)s"
 
-#: issues/views.py:1521
+#: issues/views.py:1639
 #, fuzzy, python-format
 #| msgid "Municipal Official profile registered! %(msg)s"
 msgid ""
@@ -683,16 +708,16 @@ msgid ""
 "before signing in."
 msgstr "পৌর কর্মকর্তা প্রোফাইল নিবন্ধিত হয়েছে! %(msg)s"
 
-#: issues/views.py:1540
+#: issues/views.py:1658
 msgid "No pending verification found. Please sign in or register."
 msgstr "কোনো অপেক্ষমাণ যাচাইকরণ পাওয়া যায়নি। সাইন ইন বা নিবন্ধন করুন।"
 
-#: issues/views.py:1570
+#: issues/views.py:1688
 #, python-format
 msgid "🎉 Verification successful! Welcome %(name)s."
 msgstr "🎉 যাচাইকরণ সফল! স্বাগতম %(name)s।"
 
-#: issues/views.py:1622
+#: issues/views.py:1740
 msgid "You have been logged out."
 msgstr "আপনি সফলভাবে সাইন আউট করেছেন।"
 
@@ -1142,7 +1167,6 @@ msgid "e.g. Assistant Engineer"
 msgstr ""
 
 #: templates/auth/register_official.html:664
-#: templates/issues/authority_dashboard.html:79
 msgid "Ward"
 msgstr "ওয়ার্ড"
 
@@ -1492,14 +1516,15 @@ msgid "Total Reported"
 msgstr "মোট রিপোর্ট"
 
 #: templates/issues/accountability_board.html:35
-#: templates/issues/authority_dashboard.html:45 templates/issues/index.html:152
-#: templates/issues/profile.html:205
+#: templates/issues/authority_dashboard.html:176
+#: templates/issues/index.html:152 templates/issues/profile.html:205
 msgid "In Progress"
 msgstr "চলমান"
 
 #: templates/issues/accountability_board.html:36
-#: templates/issues/authority_dashboard.html:48 templates/issues/index.html:142
-#: templates/issues/profile.html:90 templates/issues/profile.html:209
+#: templates/issues/authority_dashboard.html:180
+#: templates/issues/index.html:142 templates/issues/profile.html:90
+#: templates/issues/profile.html:209
 msgid "Resolved"
 msgstr "সমাধানকৃত"
 
@@ -1536,19 +1561,11 @@ msgstr "নতুন সমস্যা জানান"
 msgid "Municipal Authority Triage Dashboard — Fix My City Faridpur"
 msgstr "পৌর কর্তৃপক্ষ ড্যাশবোর্ড — ফিক্স মাই সিটি ফরিদপুর"
 
-#: templates/issues/authority_dashboard.html:11
-msgid "Official Municipal Portal"
-msgstr "অফিসিয়াল পৌর পোর্টাল"
-
-#: templates/issues/authority_dashboard.html:13
-msgid "Faridpur Triage Desk"
-msgstr "ফরিদপুর ট্রায়াজ ডেস্ক"
-
-#: templates/issues/authority_dashboard.html:15
+#: templates/issues/authority_dashboard.html:7
 msgid "Municipal Authority & Ward Console"
 msgstr "পৌর কর্তৃপক্ষ ও ওয়ার্ড কনসোল"
 
-#: templates/issues/authority_dashboard.html:17
+#: templates/issues/authority_dashboard.html:8
 msgid ""
 "Manage infrastructure work orders, inspect AI-verified community complaints, "
 "dispatch engineering crews, and upload verifiable photographic proof of "
@@ -1557,142 +1574,245 @@ msgstr ""
 "অবকাঠামো কার্যাদেশ পরিচালনা করুন, যাচাইকৃত অভিযোগ পরিদর্শন করুন, মেরামত দল পাঠান "
 "এবং সমাধানের ছবি আপলোড করুন।"
 
-#: templates/issues/authority_dashboard.html:36
-#, fuzzy
-#| msgid "Filter Triage Queue"
-msgid "Filter Queue:"
+#: templates/issues/authority_dashboard.html:12
+#: templates/issues/authority_dashboard.html:16
+msgid "Operational triage overview"
+msgstr "ট্রায়াজ ও কার্যক্রমের সারসংক্ষেপ"
+
+#: templates/issues/authority_dashboard.html:20
+msgid "Active officer"
+msgstr "দায়িত্বপ্রাপ্ত কর্মকর্তা"
+
+#: templates/issues/authority_dashboard.html:21 templates/issues/index.html:24
+#: templates/issues/leaderboard_authority.html:30
+#: templates/issues/leaderboard_citizens.html:30
+#: templates/issues/profile.html:82
+msgid "Credit Score"
+msgstr "ক্রেডিট স্কোর"
+
+#: templates/issues/authority_dashboard.html:48
+#: templates/issues/leaderboard_authority.html:57
+msgid "Issues solved"
+msgstr "সমাধানকৃত সমস্যা"
+
+#: templates/issues/authority_dashboard.html:52
+#: templates/issues/leaderboard_authority.html:61
+msgid "Upvotes honored"
+msgstr "সম্মানিত আপভোট"
+
+#: templates/issues/authority_dashboard.html:60
+msgid "Triage queue"
+msgstr "ট্রায়াজ সারি"
+
+#: templates/issues/authority_dashboard.html:63
+msgid "escalated"
+msgstr "জরুরি অগ্রাধিকার"
+
+#: templates/issues/authority_dashboard.html:67
+msgid "awaiting review"
+msgstr "পর্যালোচনার অপেক্ষায়"
+
+#: templates/issues/authority_dashboard.html:82
+msgid "Verification & Review"
+msgstr "যাচাইকরণ ও পর্যালোচনা"
+
+#: templates/issues/authority_dashboard.html:83
+msgid "Optical checks & scheduled inspections"
+msgstr "অপটিক্যাল যাচাই ও নির্ধারিত পরিদর্শন"
+
+#: templates/issues/authority_dashboard.html:94
+msgid "Pending verification"
+msgstr "যাচাইয়ের অপেক্ষায়"
+
+#: templates/issues/authority_dashboard.html:98
+msgid "Under review"
+msgstr "পর্যালোচনাধীন"
+
+#: templates/issues/authority_dashboard.html:106
+msgid "Field execution"
+msgstr "মাঠ পর্যায়ের কার্যক্রম"
+
+#: templates/issues/authority_dashboard.html:109
+msgid "resolved"
+msgstr "সমাধানকৃত"
+
+#: templates/issues/authority_dashboard.html:121
+msgid "Work Orders & Repairs"
+msgstr "কার্যাদেশ ও মেরামত"
+
+#: templates/issues/authority_dashboard.html:122
+msgid "Crew dispatch & photographic proof audit"
+msgstr "মেরামত দল প্রেরণ ও ছবির প্রমাণ নিরীক্ষা"
+
+#: templates/issues/authority_dashboard.html:133
+msgid "In progress"
+msgstr "চলমান"
+
+#: templates/issues/authority_dashboard.html:137
+msgid "Issues resolved"
+msgstr "সমাধানকৃত সমস্যা"
+
+#: templates/issues/authority_dashboard.html:148
+msgid "Active civic complaints & triage queue"
+msgstr "সক্রিয় নাগরিক অভিযোগ ও ট্রায়াজ তালিকা"
+
+#: templates/issues/authority_dashboard.html:150
+msgid ""
+"Real-time municipal action log with optical verification and status audit"
+msgstr "অপটিক্যাল যাচাইকরণ ও অবস্থা নিরীক্ষাসহ তাৎক্ষণিক পৌর কার্যক্রম লগ"
+
+#: templates/issues/authority_dashboard.html:153
+msgid "Authority standings"
+msgstr "কর্তৃপক্ষের ক্রমতালিকা"
+
+#: templates/issues/authority_dashboard.html:160
+msgid "Filter Queue"
 msgstr "তালিকা ফিল্টার করুন"
 
-#: templates/issues/authority_dashboard.html:39
+#: templates/issues/authority_dashboard.html:161
+msgid "Filter Queue:"
+msgstr "তালিকা ফিল্টার:"
+
+#: templates/issues/authority_dashboard.html:164
 msgid "All Statuses"
 msgstr "সব অবস্থা"
 
-#: templates/issues/authority_dashboard.html:42
+#: templates/issues/authority_dashboard.html:168
 msgid "Pending Verification"
 msgstr "যাচাইয়ের অপেক্ষায়"
 
-#: templates/issues/authority_dashboard.html:54
+#: templates/issues/authority_dashboard.html:172
+msgid "Under Review"
+msgstr "পর্যালোচনাধীন"
+
+#: templates/issues/authority_dashboard.html:187
 msgid "Filter by Ward"
 msgstr "ওয়ার্ড অনুযায়ী ফিল্টার"
 
-#: templates/issues/authority_dashboard.html:56
+#: templates/issues/authority_dashboard.html:189
 msgid "All Wards"
 msgstr "সব ওয়ার্ড"
 
-#: templates/issues/authority_dashboard.html:68
-msgid "Active Civic Complaints & Triage Queue"
-msgstr "সক্রিয় নাগরিক অভিযোগ তালিকা"
-
-#: templates/issues/authority_dashboard.html:70
-msgid "Real-Time Municipal Action Log"
-msgstr "তাৎক্ষণিক পৌর কার্যক্রম লগ"
-
-#: templates/issues/authority_dashboard.html:77
+#: templates/issues/authority_dashboard.html:201
 msgid "ID"
 msgstr "আইডি"
 
-#: templates/issues/authority_dashboard.html:78
-msgid "Issue Title & Hazard"
-msgstr "সমস্যার শিরোনাম ও বিবরণ"
+#: templates/issues/authority_dashboard.html:202
+msgid "Civic Complaint"
+msgstr "নাগরিক অভিযোগ"
 
-#: templates/issues/authority_dashboard.html:80
-#, fuzzy
-#| msgid "Category breakdown chart"
-msgid "Category / Priority"
-msgstr "ক্যাটাগরি বিশ্লেষণ চার্ট"
+#: templates/issues/authority_dashboard.html:203
+#: templates/issues/leaderboard_authority.html:87
+msgid "Jurisdiction"
+msgstr "এখতিয়ার"
 
-#: templates/issues/authority_dashboard.html:81
-msgid "AI / Hardware Check"
-msgstr "এআই / ক্যামেরা যাচাই"
+#: templates/issues/authority_dashboard.html:204
+msgid "Category & Priority"
+msgstr "ক্যাটাগরি ও অগ্রাধিকার"
 
-#: templates/issues/authority_dashboard.html:82
+#: templates/issues/authority_dashboard.html:205
+msgid "Verification"
+msgstr "যাচাইকরণ"
+
+#: templates/issues/authority_dashboard.html:206
 #: templates/issues/issue_detail.html:142
 #: templates/issues/leaderboard_authority.html:89
 #: templates/issues/leaderboard_citizens.html:89
 msgid "Upvotes"
 msgstr "আপভোট"
 
-#: templates/issues/authority_dashboard.html:83
-#, fuzzy
-#| msgid "Bulk target status"
-msgid "Current Status"
-msgstr "একসাথে পরিবর্তনের অবস্থা"
-
-#: templates/issues/authority_dashboard.html:84
-msgid "Triage Actions"
+#: templates/issues/authority_dashboard.html:208
+msgid "Action"
 msgstr "পদক্ষেপ"
 
-#: templates/issues/authority_dashboard.html:111
+#: templates/issues/authority_dashboard.html:238
 msgid "Camera EXIF"
 msgstr "ক্যামেরা যাচাইকৃত"
 
-#: templates/issues/authority_dashboard.html:115
+#: templates/issues/authority_dashboard.html:243
 msgid "AI Optical"
 msgstr "এআই যাচাইকৃত"
 
-#: templates/issues/authority_dashboard.html:135
+#: templates/issues/authority_dashboard.html:270
 msgid "Triage / Resolve"
 msgstr "পদক্ষেপ / সমাধান"
 
-#: templates/issues/authority_dashboard.html:142
-#, fuzzy
-#| msgid "No issues match the current filters."
-msgid "No civic issues found for the selected filter."
-msgstr "বর্তমান ফিল্টারে কোনো সমস্যা পাওয়া যায়নি।"
+#: templates/issues/authority_dashboard.html:274
+msgid "View details"
+msgstr "বিস্তারিত দেখুন"
 
-#: templates/issues/authority_dashboard.html:157
+#: templates/issues/authority_dashboard.html:283
+msgid "No civic issues found for the selected filter."
+msgstr "নির্বাচিত ফিল্টারে কোনো নাগরিক অভিযোগ পাওয়া যায়নি।"
+
+#: templates/issues/authority_dashboard.html:297
+#: templates/issues/authority_dashboard.html:300
+msgid "Show all issues"
+msgstr "সকল অভিযোগ দেখুন"
+
+#: templates/issues/authority_dashboard.html:298
+#: templates/issues/leaderboard_citizens.html:164
+msgid "Show top 20 only"
+msgstr "শুধু শীর্ষ ২০ জন দেখুন"
+
+#: templates/issues/authority_dashboard.html:311
 msgid "Municipal Triage & Resolution Action"
 msgstr "পৌর পদক্ষেপ ও সমাধান হালনাগাদ"
 
-#: templates/issues/authority_dashboard.html:158
+#: templates/issues/authority_dashboard.html:312
 msgid "Updating Issue Status"
 msgstr "সমস্যার অবস্থা হালনাগাদ"
 
-#: templates/issues/authority_dashboard.html:160
+#: templates/issues/authority_dashboard.html:314
 msgid "Close triage modal"
 msgstr "ট্রায়াজ বক্স বন্ধ করুন"
 
-#: templates/issues/authority_dashboard.html:168
+#: templates/issues/authority_dashboard.html:322
 msgid "Update Lifecycle Status *"
 msgstr "নতুন অবস্থা নির্বাচন করুন *"
 
-#: templates/issues/authority_dashboard.html:170
+#: templates/issues/authority_dashboard.html:324
 msgid "Under Review (Inspection Scheduled)"
 msgstr "পর্যালোচনাধীন (পরিদর্শন নির্ধারিত)"
 
-#: templates/issues/authority_dashboard.html:171
+#: templates/issues/authority_dashboard.html:325
 msgid "In Progress (Contractor Work Order Dispatched)"
 msgstr "চলমান (মেরামত কাজ শুরু হয়েছে)"
 
-#: templates/issues/authority_dashboard.html:172
+#: templates/issues/authority_dashboard.html:326
 msgid "Resolved (Repairs Finished + Verified)"
 msgstr "সমাধানকৃত (মেরামত সম্পন্ন ও যাচাইকৃত)"
 
-#: templates/issues/authority_dashboard.html:173
+#: templates/issues/authority_dashboard.html:327
 msgid "Rejected (Out of Jurisdiction / Invalid)"
 msgstr "বাতিল (এখতিয়ার বহির্ভূত / অকার্যকর)"
 
-#: templates/issues/authority_dashboard.html:178
+#: templates/issues/authority_dashboard.html:332
 msgid "Assign Operational Department"
 msgstr "দায়িত্বপ্রাপ্ত বিভাগ নির্ধারণ"
 
-#: templates/issues/authority_dashboard.html:187
+#: templates/issues/authority_dashboard.html:341
 msgid "Upload Resolution Proof Photograph"
 msgstr "সমাধানের প্রমাণ ছবি আপলোড করুন"
 
-#: templates/issues/authority_dashboard.html:189
+#: templates/issues/authority_dashboard.html:343
 msgid "Photographic proof of completed road, light, or drain repair."
 msgstr "মেরামত সম্পন্ন রাস্তা, বাতি বা ড্রেনের বাস্তব ছবি।"
 
-#: templates/issues/authority_dashboard.html:193
+#: templates/issues/authority_dashboard.html:347
 msgid "Official Action Notes & Resolution Remarks"
 msgstr "দাপ্তরিক মন্তব্য ও মেরামতের বিবরণ"
 
-#: templates/issues/authority_dashboard.html:194
+#: templates/issues/authority_dashboard.html:348
 msgid "Describe repair work completed..."
 msgstr "সম্পন্ন মেরামত কাজের সংক্ষিপ্ত বিবরণ লিখুন..."
 
-#: templates/issues/authority_dashboard.html:199
+#: templates/issues/authority_dashboard.html:353
+#: templates/issues/profile.html:330
+msgid "Cancel"
+msgstr "বাতিল"
+
+#: templates/issues/authority_dashboard.html:356
 msgid "Commit Status Update to Official Audit Log"
 msgstr "অবস্থা হালনাগাদ সংরক্ষণ করুন"
 
@@ -1780,13 +1900,6 @@ msgstr "#১ সেরা অবদানকারী"
 #: templates/issues/index.html:19
 msgid "Top Contributor"
 msgstr "সেরা অবদানকারী"
-
-#: templates/issues/index.html:24
-#: templates/issues/leaderboard_authority.html:30
-#: templates/issues/leaderboard_citizens.html:30
-#: templates/issues/profile.html:82
-msgid "Credit Score"
-msgstr "ক্রেডিট স্কোর"
 
 #: templates/issues/index.html:26
 msgid "Upvotes Earned"
@@ -2108,8 +2221,6 @@ msgid "1-Click Civic Dispatch & Councillor Call Notice"
 msgstr "১-ক্লিকে কাউন্সিলর নোটিশ ও শেয়ার"
 
 #: templates/issues/issue_detail.html:151
-#, fuzzy
-#| msgid "Download Official PDF Petition"
 msgid "Download Official Municipal PDF Petition"
 msgstr "অফিসিয়াল পিডিএফ আবেদন ডাউনলোড"
 
@@ -2147,6 +2258,22 @@ msgstr "দায়িত্বপ্রাপ্ত বিভাগ:"
 #: templates/issues/issue_detail.html:188
 msgid "Geographic Pinpoint (GPS)"
 msgstr "ভৌগোলিক অবস্থান (জিপিএস)"
+
+#: templates/issues/issue_detail.html
+msgid "Breadcrumb"
+msgstr "ব্রেডক্রাম্ব"
+
+#: templates/issues/issue_detail.html
+msgid "Full Map"
+msgstr "পূর্ণ মানচিত্র"
+
+#: templates/issues/issue_detail.html
+msgid "No photographic evidence attached"
+msgstr "কোনো আলোকচিত্র প্রমাণ সংযুক্ত নেই"
+
+#: templates/issues/issue_detail.html
+msgid "This report was submitted without an image and is tracked via verified GPS coordinates and municipal field inspection."
+msgstr "এই অভিযোগটি ছবি ছাড়াই জমা দেওয়া হয়েছে এবং যাচাইকৃত জিপিএস স্থানাঙ্ক ও পৌর মাঠ পরিদর্শনের মাধ্যমে ট্র্যাক করা হচ্ছে।"
 
 #: templates/issues/leaderboard_authority.html:4
 msgid "Authority Leaderboard — Fix My City Faridpur"
@@ -2188,14 +2315,6 @@ msgstr "দ্বিতীয় স্থান"
 msgid "Third place"
 msgstr "তৃতীয় স্থান"
 
-#: templates/issues/leaderboard_authority.html:57
-msgid "Issues solved"
-msgstr "সমাধানকৃত সমস্যা"
-
-#: templates/issues/leaderboard_authority.html:61
-msgid "Upvotes honored"
-msgstr "সম্মানিত আপভোট"
-
 #: templates/issues/leaderboard_authority.html:72
 msgid "All authority standings"
 msgstr "সকল কর্তৃপক্ষের ক্রমতালিকা"
@@ -2211,10 +2330,6 @@ msgstr "অফিশিয়াল ট্রায়াজ ডেস্ক"
 #: templates/issues/leaderboard_authority.html:86
 msgid "Authority Member"
 msgstr "কর্মকর্তা / কাউন্সিলর"
-
-#: templates/issues/leaderboard_authority.html:87
-msgid "Jurisdiction"
-msgstr "এখতিয়ার"
 
 #: templates/issues/leaderboard_authority.html:88
 msgid "Solved"
@@ -2295,10 +2410,6 @@ msgstr "এখনও কোনো নাগরিক অবদান নথি�
 #: templates/issues/leaderboard_citizens.html:166
 msgid "Show all citizens"
 msgstr "সকল নাগরিক দেখুন"
-
-#: templates/issues/leaderboard_citizens.html:164
-msgid "Show top 20 only"
-msgstr "শুধু শীর্ষ ২০ জন দেখুন"
 
 #: templates/issues/profile.html:4 templates/issues/profile.html:13
 msgid "User Profile"
@@ -2444,548 +2555,51 @@ msgstr "অফিসিয়াল পদবি"
 msgid "Save Changes"
 msgstr "পরিবর্তন সংরক্ষণ করুন"
 
-#: templates/issues/profile.html:330
-msgid "Cancel"
-msgstr "বাতিল"
 
-#~ msgid "Public Scorecard"
-#~ msgstr "জনসাধারণের স্কোরকার্ড"
+msgid "Back to Leaderboard"
+msgstr "লিডারবোর্ডে ফিরে যান"
 
-#~ msgid "Updated in Real Time"
-#~ msgstr "তাৎক্ষণিকভাবে হালনাগাদকৃত"
+msgid "Read-Only Profile"
+msgstr "শুধুমাত্র দেখার যোগ্য প্রোফাইল"
 
-#~ msgid "Authority Public Support Rankings"
-#~ msgstr "কর্তৃপক্ষের জনসমর্থন র‍্যাঙ্কিং"
+msgid "Awards & Recognition"
+msgstr "পুরস্কার ও স্বীকৃতি"
 
-#~ msgid "Switch to Citizen Leaderboard"
-#~ msgstr "নাগরিক লিডারবোর্ড দেখুন"
+msgid "Solved Cases"
+msgstr "সমাধানকৃত সমস্যা"
 
-#~ msgid "Authority"
-#~ msgstr "কর্তৃপক্ষ"
+msgid "Upvotes Honored"
+msgstr "সম্মানিত সমর্থন"
 
-#~ msgid "Solved / Upvotes"
-#~ msgstr "সমাধান / আপভোট"
+msgid "Board Rank"
+msgstr "বোর্ড র‍্যাঙ্ক"
 
-#~ msgid "Complete Municipal Authority Credit Score Standings"
-#~ msgstr "সম্পূর্ণ পৌর কর্তৃপক্ষ ক্রেডিট স্কোর তালিকা"
+msgid "Activity History & Solved Cases"
+msgstr "কার্যক্রমের ইতিহাস ও সমাধানকৃত সমস্যা"
 
-#~ msgid "Ward & Department"
-#~ msgstr "ওয়ার্ড ও বিভাগ"
+msgid "Recent Civic Reports & Activity"
+msgstr "সাম্প্রতিক নাগরিক রিপোর্ট ও কার্যক্রম"
 
-#~ msgid "Solved Issues"
-#~ msgstr "সমাধানকৃত সমস্যা"
+msgid "No civic activity recorded yet."
+msgstr "এখনো কোনো নাগরিক কার্যক্রম নথিভুক্ত হয়নি।"
 
-#~ msgid "Citizen Upvotes Honored"
-#~ msgstr "সম্মানিত নাগরিক আপভোট"
+msgid "Official Clearance & ID"
+msgstr "অফিসিয়াল অনুমোদন ও আইডি"
 
-#~ msgid "Local Citizen Champions & Authority Prizes"
-#~ msgstr "সেরা সচেতন নাগরিক ও সম্মাননা"
+msgid "Approved & OTP Verified"
+msgstr "অনুমোদিত ও ওটিপি যাচাইকৃত"
 
-#~ msgid "Switch to Authority Leaderboard"
-#~ msgstr "কর্তৃপক্ষ লিডারবোর্ড দেখুন"
+msgid "Official Approved"
+msgstr "অফিসিয়াল অনুমোদিত"
 
-#~ msgid "Prized Citizen"
-#~ msgstr "সম্মানিত নাগরিক"
+msgid "Ward Council Verified"
+msgstr "ওয়ার্ড কাউন্সিল যাচাইকৃত"
 
-#~ msgid "Problems Posted"
-#~ msgstr "রিপোর্টকৃত সমস্যা"
+msgid "Phone OTP Verified"
+msgstr "ফোন ওটিপি যাচাইকৃত"
 
-#~ msgid "Public Upvotes"
-#~ msgstr "জনসমর্থন আপভোট"
+msgid "Solved civic case"
+msgstr "সমাধানকৃত নাগরিক সমস্যা"
 
-#~ msgid "Prized"
-#~ msgstr "পুরস্কৃত"
-
-#~ msgid "Local Citizen Credit Score & Prize Registry"
-#~ msgstr "স্থানীয় নাগরিক ক্রেডিট স্কোর ও সম্মাননা তালিকা"
-
-#~ msgid "Report Problem & Earn Credit"
-#~ msgstr "সমস্যা জানান ও ক্রেডিট অর্জন করুন"
-
-#~ msgid "Reports Posted"
-#~ msgstr "জমাকৃত রিপোর্ট"
-
-#~ msgid "Local Authority Prize / Recognition"
-#~ msgstr "কর্তৃপক্ষের সম্মাননা / পদক"
-
-#~ msgid "Verified Civic Enrolment"
-#~ msgstr "যাচাইকৃত নাগরিক নিবন্ধন"
-
-#~ msgid "Fast Phone / Email OTP"
-#~ msgstr "দ্রুত ফোন / ইমেইল ওটিপি"
-
-#~ msgid "Register Citizen Profile"
-#~ msgstr "নাগরিক প্রোফাইল নিবন্ধন"
-
-#~ msgid ""
-#~ "Join your local ward community to report broken infrastructure, vote on "
-#~ "priority repairs, and track municipal progress."
-#~ msgstr ""
-#~ "ভাঙা রাস্তাঘাট ও নাগরিক সমস্যা রিপোর্ট করতে এবং মেরামতের অগ্রগতি দেখতে যুক্ত "
-#~ "হোন।"
-
-#~ msgid "Privacy-First Verification (NID Optional)"
-#~ msgstr "গোপনীয়তা-সুরক্ষিত যাচাইকরণ (এনআইডি ঐচ্ছিক)"
-
-#~ msgid ""
-#~ "Only a phone number or email is required to verify your account via OTP. "
-#~ "Providing your National ID (NID) is completely optional; if provided, it "
-#~ "is stored only as an irreversible salted SHA-256 hash."
-#~ msgstr ""
-#~ "ওটিপি যাচাইয়ের জন্য শুধুমাত্র মোবাইল নম্বর বা ইমেইল প্রয়োজন। জাতীয় পরিচয়পত্র "
-#~ "(এনআইডি) সম্পূর্ণ ঐচ্ছিক; প্রদান করলে তা গোপন হ্যাশ হিসেবে সুরক্ষিত থাকে।"
-
-#~ msgid "Mobile Number"
-#~ msgstr "মোবাইল নম্বর"
-
-#~ msgid "Bangladeshi 11-digit mobile number."
-#~ msgstr "বাংলাদেশি ১১ সংখ্যার মোবাইল নম্বর।"
-
-#~ msgid "Gmail / Email Address"
-#~ msgstr "ইমেইল ঠিকানা"
-
-#~ msgid "Used for 6-digit OTP verification & status alerts."
-#~ msgstr "৬ সংখ্যার ওটিপি ও আপডেট পেতে ব্যবহৃত হবে।"
-
-#~ msgid "10 / 13 / 17 Digit NID"
-#~ msgstr "১০ / ১৩ / ১৭ সংখ্যার এনআইডি"
-
-#~ msgid "Optional — leave blank if unavailable"
-#~ msgstr "ঐচ্ছিক — না থাকলে খালি রাখুন"
-
-#~ msgid ""
-#~ "Optional: adds a verified badge while keeping your raw NID private via "
-#~ "cryptographic hashing."
-#~ msgstr "ঐচ্ছিক: আপনার আসল এনআইডি গোপন রেখে যাচাইকৃত ব্যাজ যুক্ত করে।"
-
-#~ msgid "Password *"
-#~ msgstr "পাসওয়ার্ড *"
-
-#~ msgid "Submit & Send Verification OTP"
-#~ msgstr "জমা দিন ও যাচাইকরণ ওটিপি পাঠান"
-
-#~ msgid "Sign In here"
-#~ msgstr "এখানে সাইন ইন করুন"
-
-#~ msgid "Municipal Authority Registration — Fix My City Faridpur"
-#~ msgstr "পৌর কর্তৃপক্ষ নিবন্ধন — ফিক্স মাই সিটি ফরিদপুর"
-
-#~ msgid "Official Municipal Console"
-#~ msgstr "অফিসিয়াল পৌর কনসোল"
-
-#~ msgid ""
-#~ "Authorized registration desk for Ward Councillors, Executive Engineers, "
-#~ "and Zonal Inspectors."
-#~ msgstr "ওয়ার্ড কাউন্সিলর, নির্বাহী প্রকৌশলী ও পরিদর্শকদের অনুমোদিত নিবন্ধন ডেস্ক।"
-
-#~ msgid "Official Access Clearance Required"
-#~ msgstr "অফিসিয়াল অনুমোদন আবশ্যক"
-
-#~ msgid ""
-#~ "Municipal accounts have statutory authority to dispatch work crews, "
-#~ "update issue statuses, and upload resolution proof. Provide a valid "
-#~ "Government Employee ID, Ward Jurisdiction, and Department Access Key."
-#~ msgstr ""
-#~ "পৌর অ্যাকাউন্ট থেকে মেরামত দল পাঠানো ও স্ট্যাটাস আপডেট করা যায়। সঠিক কর্মচারী "
-#~ "আইডি, ওয়ার্ড ও অ্যাক্সেস কী প্রদান করুন।"
-
-#~ msgid "Official Username *"
-#~ msgstr "অফিসিয়াল ইউজারনেম *"
-
-#~ msgid "Official Email Address *"
-#~ msgstr "অফিসিয়াল ইমেইল ঠিকানা *"
-
-#~ msgid "Official Contact Phone *"
-#~ msgstr "অফিসিয়াল মোবাইল নম্বর *"
-
-#~ msgid "Assigned Department *"
-#~ msgstr "নির্ধারিত বিভাগ *"
-
-#~ msgid "Register Municipal Official Account"
-#~ msgstr "পৌর কর্মকর্তা অ্যাকাউন্ট নিবন্ধন করুন"
-
-#~ msgid "Already registered as an official?"
-#~ msgstr "ইতিমধ্যে কর্মকর্তা হিসেবে নিবন্ধিত?"
-
-#~ msgid "Official Sign In here"
-#~ msgstr "অফিসিয়াল সাইন ইন"
-
-#~ msgid "In progress"
-#~ msgstr "চলমান"
-
-#~ msgid "Work crew dispatched"
-#~ msgstr "মেরামত দল পাঠানো হয়েছে"
-
-#~ msgid "Pending dispatch"
-#~ msgstr "দল পাঠানোর অপেক্ষায়"
-
-#~ msgid "Repair verified"
-#~ msgstr "মেরামত যাচাইকৃত"
-
-#~ msgid "Awaiting completion"
-#~ msgstr "সমাধানের অপেক্ষায়"
-
-#~ msgid ""
-#~ "Similar issue already reported within 50 m. Upvote existing report "
-#~ "instead!"
-#~ msgstr ""
-#~ "৫০ মিটারের মধ্যে একই সমস্যা ইতিমধ্যে রিপোর্ট করা হয়েছে। বিদ্যমান রিপোর্টে আপভোট "
-#~ "দিন!"
-
-#, python-format
-#~ msgid ""
-#~ "Similar report #%(id)s already exists within 50 m — please upvote "
-#~ "existing report instead."
-#~ msgstr ""
-#~ "৫০ মিটারের মধ্যে একই ধরনের রিপোর্ট #%(id)s রয়েছে — অনুগ্রহ করে বিদ্যমান "
-#~ "রিপোর্টে আপভোট দিন।"
-
-#~ msgid "Sign in or provide your mobile number to follow status updates."
-#~ msgstr "স্ট্যাটাস আপডেট অনুসরণ করতে সাইন ইন করুন অথবা মোবাইল নম্বর দিন।"
-
-#~ msgid ""
-#~ "Please sign in with your Municipal Official credentials to access the "
-#~ "Official Console."
-#~ msgstr ""
-#~ "অফিসিয়াল কনসোলে প্রবেশ করতে আপনার পৌর কর্মকর্তা অ্যাকাউন্ট দিয়ে সাইন ইন করুন।"
-
-#~ msgid ""
-#~ "Access restricted. You are logged in as a Citizen. Please sign in as a "
-#~ "Municipal Authority."
-#~ msgstr ""
-#~ "প্রবেশ সংরক্ষিত। আপনি নাগরিক হিসেবে লগইন আছেন; পৌর কর্মকর্তা হিসেবে সাইন ইন "
-#~ "করুন।"
-
-#~ msgid "Under Review"
-#~ msgstr "পর্যালোচনাধীন"
-
-#~ msgid "Select at least one issue and a valid target status."
-#~ msgstr "অন্তত একটি সমস্যা এবং সঠিক লক্ষ্য অবস্থা নির্বাচন করুন।"
-
-#, python-format
-#~ msgid "Updated %(count)s issue(s) to '%(status)s'."
-#~ msgstr "%(count)sটি সমস্যার অবস্থা '%(status)s'-এ হালনাগাদ করা হয়েছে।"
-
-#~ msgid "Verified Civic Portal"
-#~ msgstr "যাচাইকৃত নাগরিক পোর্টাল"
-
-#~ msgid "Access Your Account"
-#~ msgstr "আপনার অ্যাকাউন্টে প্রবেশ করুন"
-
-#~ msgid ""
-#~ "Sign in with your verified Email, Phone Number, or Official Municipal ID."
-#~ msgstr ""
-#~ "আপনার যাচাইকৃত ইমেইল, মোবাইল নম্বর অথবা অফিসিয়াল আইডি দিয়ে সাইন ইন করুন।"
-
-#~ msgid "Authentication Mode"
-#~ msgstr "লগইন পদ্ধতি"
-
-#~ msgid "OTP Login"
-#~ msgstr "ওটিপি লগইন"
-
-#~ msgid "Email Address or Bangladeshi Phone Number"
-#~ msgstr "ইমেইল ঠিকানা অথবা বাংলাদেশি মোবাইল নম্বর"
-
-#~ msgid "Forgot password? Use OTP"
-#~ msgstr "পাসওয়ার্ড ভুলে গেছেন? ওটিপি ব্যবহার করুন"
-
-#~ msgid "Don't have an account?"
-#~ msgstr "অ্যাকাউন্ট নেই?"
-
-#~ msgid "Skip to main content"
-#~ msgstr "মূল বিষয়বস্তুতে যান"
-
-#~ msgid "Switch language to Bangla"
-#~ msgstr "বাংলা ভাষায় পরিবর্তন করুন"
-
-#~ msgid "Switch language to English"
-#~ msgstr "ইংরেজি ভাষায় পরিবর্তন করুন"
-
-#~ msgid "Toggle light or dark mode"
-#~ msgstr "লাইট বা ডার্ক মোড পরিবর্তন করুন"
-
-#~ msgid "Footer Links"
-#~ msgstr "ফুটার লিংক"
-
-#~ msgid "Analytics"
-#~ msgstr "পরিসংখ্যান"
-
-#~ msgid "Share & Mobilize Neighbors"
-#~ msgstr "শেয়ার ও প্রতিবেশীদের অবহিত করুন"
-
-#~| msgid "Citizen Registration — Fix My City Faridpur"
-#~ msgid "Civic Infrastructure Analytics — Fix My City Faridpur"
-#~ msgstr "নাগরিক অবকাঠামো পরিসংখ্যান — ফিক্স মাই সিটি ফরিদপুর"
-
-#~| msgid "Faridpur Zilla Civic Infrastructure Map"
-#~ msgid "Faridpur Zilla Open Civic Data"
-#~ msgstr "ফরিদপুর জেলা উন্মুক্ত নাগরিক তথ্য"
-
-#~ msgid "Infrastructure Analytics & Repair Insights"
-#~ msgstr "অবকাঠামো পরিসংখ্যান ও মেরামত বিশ্লেষণ"
-
-#~ msgid ""
-#~ "Explore report density hotspots, category distribution, and average "
-#~ "repair turnaround days per municipal ward."
-#~ msgstr ""
-#~ "রিপোর্টের ঘনত্ব হিটম্যাপ, ক্যাটাগরিভিত্তিক হার এবং প্রতিটি ওয়ার্ডের গড় মেরামত "
-#~ "সময় দেখুন।"
-
-#~ msgid "Avg. Days"
-#~ msgstr "গড় দিন"
-
-#~ msgid "Spatial Heatmap of Reported Hazards"
-#~ msgstr "রিপোর্টকৃত সমস্যার ভৌগোলিক হিটম্যাপ"
-
-#~ msgid "Weighted by upvote intensity and severity across Faridpur Zilla."
-#~ msgstr "ফরিদপুর জেলায় আপভোট ও সমস্যার গুরুত্ব অনুযায়ী হিটম্যাপ।"
-
-#~ msgid "Low"
-#~ msgstr "কম"
-
-#~ msgid "Medium"
-#~ msgstr "মাঝারি"
-
-#~ msgid "Hotspot"
-#~ msgstr "হটস্পট"
-
-#~| msgid "Clustered map of civic issues across Faridpur Zilla"
-#~ msgid "Heatmap of reported issues in Faridpur Zilla"
-#~ msgstr "ফরিদপুর জেলার রিপোর্টকৃত সমস্যার হিটম্যাপ"
-
-#~| msgid "Category"
-#~ msgid "Category Breakdown"
-#~ msgstr "ক্যাটাগরিভিত্তিক বিশ্লেষণ"
-
-#~ msgid "Share of reported infrastructure problems by category."
-#~ msgstr "ক্যাটাগরি অনুযায়ী রিপোর্টকৃত অবকাঠামো সমস্যার অনুপাত।"
-
-#~ msgid "Average Resolution Time per Ward (Days)"
-#~ msgstr "ওয়ার্ডভিত্তিক গড় সমাধান সময় (দিন)"
-
-#~ msgid "Mean turnaround days from citizen submission to verified repair."
-#~ msgstr "রিপোর্ট জমা দেওয়া থেকে যাচাইকৃত মেরামত পর্যন্ত গড় দিন।"
-
-#~ msgid "Average resolution time per ward bar chart"
-#~ msgstr "ওয়ার্ডভিত্তিক গড় সমাধান সময়ের বার চার্ট"
-
-#~ msgid "Average Resolution Time per Ward"
-#~ msgstr "ওয়ার্ডভিত্তিক গড় সমাধান সময়"
-
-#~ msgid ""
-#~ "Triage ward issues across Kanban stages, prioritize overdue repairs (> 14 "
-#~ "days), run bulk updates, and export official CSV reports."
-#~ msgstr ""
-#~ "কানবান বোর্ডে ওয়ার্ডের সমস্যাগুলো পরিচালনা করুন, ১৪ দিনের বেশি বকেয়া কাজ "
-#~ "অগ্রাধিকার দিন, একসাথে স্ট্যাটাস আপডেট করুন এবং সিএসভি রিপোর্ট ডাউনলোড করুন।"
-
-#~ msgid "Overdue (> 14d)"
-#~ msgstr "বকেয়া (> ১৪ দিন)"
-
-#~ msgid "Export CSV"
-#~ msgstr "সিএসভি এক্সপোর্ট"
-
-#~ msgid "Issue Age"
-#~ msgstr "সমস্যার সময়কাল"
-
-#~ msgid "Any Age"
-#~ msgstr "যেকোনো সময়"
-
-#~ msgid "Last 24 Hours"
-#~ msgstr "গত ২৪ ঘণ্টা"
-
-#~ msgid "Last 7 Days"
-#~ msgstr "গত ৭ দিন"
-
-#~ msgid "Overdue (> 14 Days)"
-#~ msgstr "বকেয়া (> ১৪ দিন)"
-
-#~ msgid "Older than 30 Days"
-#~ msgstr "৩০ দিনের বেশি পুরনো"
-
-#~ msgid "Apply"
-#~ msgstr "প্রয়োগ করুন"
-
-#~ msgid "Reset"
-#~ msgstr "রিসেট"
-
-#~ msgid "selected"
-#~ msgstr "টি নির্বাচিত"
-
-#~ msgid "Move to: Under Review"
-#~ msgstr "পরিবর্তন: পর্যালোচনাধীন"
-
-#~ msgid "Move to: In Progress"
-#~ msgstr "পরিবর্তন: চলমান"
-
-#~ msgid "Move to: Resolved"
-#~ msgstr "পরিবর্তন: সমাধানকৃত"
-
-#~ msgid "Move to: Rejected"
-#~ msgstr "পরিবর্তন: বাতিল"
-
-#~ msgid "Optional bulk remarks"
-#~ msgstr "ঐচ্ছিক মন্তব্য"
-
-#~ msgid "Optional bulk action note..."
-#~ msgstr "ঐচ্ছিক মন্তব্য লিখুন..."
-
-#~ msgid "Bulk Update"
-#~ msgstr "একসাথে আপডেট"
-
-#~ msgid "Kanban Status Columns"
-#~ msgstr "কানবান স্ট্যাটাস বোর্ড"
-
-#~ msgid "Select issue"
-#~ msgstr "সমস্যা নির্বাচন করুন"
-
-#~ msgid "Overdue"
-#~ msgstr "বকেয়া"
-
-#~ msgid "No issues in this stage"
-#~ msgstr "এই ধাপে কোনো সমস্যা নেই"
-
-#~ msgid "Faridpur Zilla Civic Infrastructure Portal"
-#~ msgstr "ফরিদপুর জেলা নাগরিক অবকাঠামো পোর্টাল"
-
-#~ msgid "Report broken roads, drains, and lights across Faridpur."
-#~ msgstr "ফরিদপুরের ভাঙা রাস্তা, ড্রেন ও সড়কবাতির সমস্যা জানান।"
-
-#~ msgid ""
-#~ "Snap a photo, pin the spot, and track ward repairs transparently from "
-#~ "verification to resolution."
-#~ msgstr ""
-#~ "ছবি তুলুন, স্থান পিন করুন এবং যাচাই থেকে সমাধান পর্যন্ত ওয়ার্ডের মেরামত কাজ "
-#~ "স্বচ্ছভাবে ট্র্যাক করুন।"
-
-#~ msgid "Report a problem"
-#~ msgstr "সমস্যা রিপোর্ট করুন"
-
-#~ msgid "Live Civic Repair Counter"
-#~ msgstr "লাইভ নাগরিক মেরামত পরিসংখ্যান"
-
-#~ msgid "Filter Issues"
-#~ msgstr "সমস্যা ফিল্টার করুন"
-
-#~ msgid "Search road, ward, or issue"
-#~ msgstr "রাস্তা, ওয়ার্ড বা সমস্যা খুঁজুন"
-
-#~ msgid "e.g. Mujib Sarak, Goalchamot..."
-#~ msgstr "যেমন: মুজিব সড়ক, গোয়ালচামট..."
-
-#~ msgid "Apply filters"
-#~ msgstr "ফিল্টার প্রয়োগ করুন"
-
-#~ msgid "Filter"
-#~ msgstr "ফিল্টার"
-
-#~ msgid "Civic Map and Issue Feed"
-#~ msgstr "নাগরিক মানচিত্র ও সমস্যার তালিকা"
-
-#~ msgid "Switch between issue list and map"
-#~ msgstr "তালিকা ও মানচিত্র পরিবর্তন করুন"
-
-#~ msgid "Issue List"
-#~ msgstr "সমস্যার তালিকা"
-
-#~ msgid "Interactive Map"
-#~ msgstr "মানচিত্র"
-
-#~ msgid "Map Pin Status Legend"
-#~ msgstr "মানচিত্র পিনের রঙের নির্দেশিকা"
-
-#~ msgid "Near Me"
-#~ msgstr "আমার কাছে"
-
-#~ msgid "Clustered map of civic issues across Faridpur Zilla"
-#~ msgstr "ফরিদপুর জেলার নাগরিক সমস্যার ক্লাস্টার মানচিত্র"
-
-#~ msgid "Reported Issues"
-#~ msgstr "রিপোর্টকৃত সমস্যাসমূহ"
-
-#~ msgid "Clear filters"
-#~ msgstr "ফিল্টার মুছুন"
-
-#, python-format
-#~ msgid "Fixed in %(days)sd"
-#~ msgstr "%(days)s দিনে সমাধান"
-
-#, python-format
-#~ msgid "%(days)s days open"
-#~ msgstr "%(days)s দিন খোলা"
-
-#~ msgid "Show issue on map"
-#~ msgstr "মানচিত্রে সমস্যাটি দেখুন"
-
-#~ msgid "Try clearing filters or report a new problem in your ward."
-#~ msgstr "ফিল্টার মুছে আবার চেষ্টা করুন অথবা নতুন সমস্যা রিপোর্ট করুন।"
-
-#~ msgid "Similar issue already reported within 50 m"
-#~ msgstr "৫০ মিটারের মধ্যে একই ধরনের সমস্যা ইতিমধ্যে রিপোর্ট করা হয়েছে"
-
-#~ msgid "Submit separate report anyway"
-#~ msgstr "তবুও আলাদা রিপোর্ট জমা দিন"
-
-#~ msgid "Repair Progress Timeline"
-#~ msgstr "মেরামত অগ্রগতির সময়রেখা"
-
-#, python-format
-#~ msgid "Resolved in %(days)s days"
-#~ msgstr "%(days)s দিনে সমাধানকৃত"
-
-#~ msgid "Issue status milestones"
-#~ msgstr "সমস্যা সমাধানের ধাপসমূহ"
-
-#~ msgid "Before & After Repair Comparison"
-#~ msgstr "মেরামতের আগে ও পরের তুলনা"
-
-#~ msgid "Drag slider to compare"
-#~ msgstr "তুলনা করতে স্লাইডার টানুন"
-
-#~ msgid "Before"
-#~ msgstr "আগে"
-
-#~ msgid "After"
-#~ msgstr "পরে"
-
-#~ msgid "Compare before and after repair photos"
-#~ msgstr "মেরামতের আগে ও পরের ছবি তুলনা করুন"
-
-#~ msgid "Following Updates"
-#~ msgstr "আপডেট অনুসরণ করছেন"
-
-#~ msgid "Follow Issue Updates"
-#~ msgstr "সমস্যার আপডেট অনুসরণ করুন"
-
-#~ msgid "Share & Alert Ward Councillor"
-#~ msgstr "শেয়ার ও ওয়ার্ড কাউন্সিলরকে জানান"
-
-#~ msgid "Layer 3: Formal RTI Act 2009 Escalation"
-#~ msgstr "স্তর ৩: তথ্য অধিকার আইন ২০০৯ আনুষ্ঠানিক পদক্ষেপ"
-
-#~ msgid ""
-#~ "RTI PDF petition auto-generated. Call National Helpline 333 with this "
-#~ "issue ID for statutory follow-up."
-#~ msgstr ""
-#~ "আরটিআই পিডিএফ আবেদন স্বয়ংক্রিয়ভাবে তৈরি হয়েছে। এই আইডি উল্লেখ করে জাতীয় "
-#~ "হেল্পলাইন ৩৩৩-এ কল করুন।"
-
-#~ msgid "Layer 2: Social & Ward Councillor Alert (10–49 Upvotes)"
-#~ msgstr "স্তর ২: সামাজিক ও ওয়ার্ড কাউন্সিলর সতর্কতা (১০–৪৯ আপভোট)"
-
-#~ msgid "Share this report tagging your Ward Councillor to mobilize repairs."
-#~ msgstr ""
-#~ "দ্রুত মেরামতের জন্য আপনার ওয়ার্ড কাউন্সিলরকে ট্যাগ করে এই রিপোর্টটি শেয়ার করুন।"
-
-#~ msgid "Layer 1: Public Visibility (0–9 Upvotes)"
-#~ msgstr "স্তর ১: জনসম্মুখে দৃশ্যমানতা (০–৯ আপভোট)"
-
-#~ msgid ""
-#~ "Endorse and share to reach 10+ upvotes for official Councillor alert."
-#~ msgstr "কাউন্সিলর সতর্কতা চালু করতে সমর্থন দিন ও শেয়ার করে ১০+ আপভোটে পৌঁছান।"
-
-#~ msgid "Share"
-#~ msgstr "শেয়ার"
-
-#~ msgid "Petition"
-#~ msgstr "আবেদন পিডিএফ"
+msgid "View profile"
+msgstr "প্রোফাইল দেখুন"

@@ -1,0 +1,237 @@
+{% load static i18n %}
+{% with gallery=issue.gallery_list %}
+<article class="report-card post-3x5-card" data-issue-id="{{ issue.id }}" data-detail-url="{% url 'issue_detail' issue.id %}">
+
+    <!-- 1. Image Gallery (Single Image | Multi-Image Carousel | Clean Placeholder) -->
+    <div class="report-card__gallery">
+        {% if gallery|length > 1 %}
+        <div class="report-carousel"
+             data-carousel
+             data-carousel-index="0"
+             data-carousel-total="{{ gallery|length }}"
+             data-gallery-urls="{{ issue.gallery_urls_json|force_escape }}"
+             data-gallery-title="{{ issue.title|force_escape }}"
+             tabindex="0"
+             role="region"
+             aria-roledescription="carousel"
+             aria-label="{% trans 'Report photos' %}: {{ issue.title }}">
+
+            <div class="report-carousel__track" data-carousel-track>
+                {% for img in gallery %}
+                <div class="report-carousel__slide" data-carousel-slide="{{ forloop.counter0 }}">
+                    <img src="{{ img.url }}"
+                         alt="{{ issue.title }} ({% trans 'Photo' %} {{ forloop.counter }}/{{ gallery|length }})"
+                         loading="lazy"
+                         decoding="async"
+                         data-open-lightbox="{{ forloop.counter0 }}">
+                </div>
+                {% endfor %}
+            </div>
+
+            <span class="report-carousel__counter font-mono-code" data-carousel-counter aria-live="polite">1/{{ gallery|length }}</span>
+
+            <button type="button"
+                    class="report-carousel__zoom"
+                    data-carousel-zoom
+                    aria-label="{% trans 'Open larger image viewer' %}"
+                    title="{% trans 'Open larger image viewer' %}">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <polyline points="15 3 21 3 21 9"/>
+                    <polyline points="9 21 3 21 3 15"/>
+                    <line x1="21" y1="3" x2="14" y2="10"/>
+                    <line x1="3" y1="21" x2="10" y2="14"/>
+                </svg>
+            </button>
+
+            <button type="button"
+                    class="report-carousel__arrow report-carousel__arrow--prev"
+                    data-carousel-prev
+                    aria-label="{% trans 'Previous image' %}">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="m15 18-6-6 6-6"/>
+                </svg>
+            </button>
+
+            <button type="button"
+                    class="report-carousel__arrow report-carousel__arrow--next"
+                    data-carousel-next
+                    aria-label="{% trans 'Next image' %}">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="m9 18 6-6-6-6"/>
+                </svg>
+            </button>
+
+            <div class="report-carousel__dots" role="tablist" aria-label="{% trans 'Image indicators' %}">
+                {% for img in gallery %}
+                <button type="button"
+                        class="report-carousel__dot {% if forloop.first %}is-active{% endif %}"
+                        data-carousel-dot="{{ forloop.counter0 }}"
+                        aria-label="{% trans 'Show image' %} {{ forloop.counter }}"
+                        aria-selected="{% if forloop.first %}true{% else %}false{% endif %}">
+                </button>
+                {% endfor %}
+            </div>
+        </div>
+
+        {% elif gallery|length == 1 %}
+        <div class="report-single-media"
+             data-gallery-urls="{{ issue.gallery_urls_json|force_escape }}"
+             data-gallery-title="{{ issue.title|force_escape }}">
+            <img src="{{ gallery.0.url }}"
+                 alt="{{ issue.title }}"
+                 loading="lazy"
+                 decoding="async"
+                 data-open-lightbox="0">
+            <button type="button"
+                    class="report-carousel__zoom"
+                    data-open-lightbox="0"
+                    aria-label="{% trans 'Open larger image viewer' %}"
+                    title="{% trans 'Open larger image viewer' %}">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <polyline points="15 3 21 3 21 9"/>
+                    <polyline points="9 21 3 21 3 15"/>
+                    <line x1="21" y1="3" x2="14" y2="10"/>
+                    <line x1="3" y1="21" x2="10" y2="14"/>
+                </svg>
+            </button>
+        </div>
+
+        {% else %}
+        <a href="{% url 'issue_detail' issue.id %}" class="report-media-placeholder" aria-label="{{ issue.title }} — {% trans 'No photo attached' %}">
+            <span class="report-media-placeholder__icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <rect width="18" height="14" x="3" y="5" rx="2"/>
+                    <circle cx="9" cy="10" r="1.5"/>
+                    <path d="m21 15-4.5-4.5L9 18"/>
+                </svg>
+            </span>
+            <span class="report-media-placeholder__title">{% trans "No photo attached" %}</span>
+            <span class="report-media-placeholder__sub">{% trans "GPS-pinned civic report" %}</span>
+        </a>
+        {% endif %}
+    </div>
+
+    <!-- Structured Card Body -->
+    <div class="report-card__body">
+
+        <!-- 2. Status and Location -->
+        <div class="report-card__status-row">
+            <span class="report-card__status-badge {% if issue.status == 'Resolved' %}report-status--resolved{% elif issue.status == 'In Progress' %}report-status--progress{% elif issue.status == 'Under Review' %}report-status--review{% elif issue.status == 'Rejected' %}report-status--rejected{% else %}report-status--pending{% endif %}">
+                {{ issue.status }}
+            </span>
+            <span class="report-card__location-badge font-mono-code" title="{{ issue.ward.name|default:'Faridpur Zilla' }}">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+                    <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/>
+                    <circle cx="12" cy="10" r="3"/>
+                </svg>
+                <span>{{ issue.ward.ward_number|default:"Faridpur" }}</span>
+            </span>
+        </div>
+
+        <!-- 3. Report ID and Priority -->
+        <div class="report-card__id-row">
+            <span class="report-card__id font-mono-code">#{{ issue.id }}</span>
+            <span class="report-card__priority {% if issue.severity == 'Critical' %}report-priority--critical{% elif issue.severity == 'High' %}report-priority--high{% elif issue.severity == 'Low' %}report-priority--low{% else %}report-priority--medium{% endif %}">
+                {{ issue.severity }} {% trans "Priority" %}
+            </span>
+        </div>
+
+        <!-- 4. Title -->
+        <h3 class="report-card__title">
+            <a href="{% url 'issue_detail' issue.id %}" class="report-card__title-link">
+                {{ issue.title }}
+            </a>
+        </h3>
+
+        <!-- 5. Description + Intentional Line Limit with "View details" -->
+        <div class="report-card__desc-block">
+            <p class="report-card__desc" data-report-desc>{{ issue.description }}</p>
+            <a href="{% url 'issue_detail' issue.id %}"
+               class="report-card__view-more {% if issue.description|length <= 105 %}is-auto-check{% endif %}"
+               data-view-details-link>
+                <span>{% trans "View details" %}</span>
+                <span aria-hidden="true">&rarr;</span>
+            </a>
+        </div>
+
+        <!-- 6. Reporter & 7. Address -->
+        <div class="report-card__info-stack">
+            <!-- 6. Reporter -->
+            <div class="report-card__info-row report-card__reporter">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <circle cx="12" cy="8" r="4"/>
+                    <path d="M20 21a8 8 0 0 0-16 0"/>
+                </svg>
+                <span class="report-card__info-lbl">{% trans "By:" %}</span>
+                <strong class="report-card__info-val">{{ issue.reporter_name|default:"Verified Citizen" }}</strong>
+            </div>
+
+            <!-- 7. Address -->
+            <div class="report-card__info-row report-card__address">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/>
+                    <circle cx="12" cy="10" r="3"/>
+                </svg>
+                <span class="report-card__address-val">{{ issue.address|default:"Faridpur Zilla" }}</span>
+            </div>
+        </div>
+
+        <!-- 8. Voting (▲ Upvote & ▼ Downvote) -->
+        <div class="report-card__voting"
+             data-vote-widget="{{ issue.id }}"
+             data-user-vote="{{ issue.user_vote|default:'' }}"
+             data-upvotes="{{ issue.upvotes_count }}"
+             data-downvotes="{{ issue.downvotes_count }}">
+            <button type="button"
+                    class="report-vote-btn report-vote-btn--up {% if issue.user_vote == 'up' %}is-active{% endif %}"
+                    data-vote-btn="up"
+                    onclick="handleVote('{{ issue.id }}', 'up', this, event)"
+                    aria-pressed="{% if issue.user_vote == 'up' %}true{% else %}false{% endif %}"
+                    aria-label="{% trans 'Upvote report' %}">
+                <span class="report-vote-btn__icon" aria-hidden="true">▲</span>
+                <span class="report-vote-btn__label">{% trans "Upvote" %}</span>
+                <span class="report-vote-btn__count upvote-text font-mono-code" data-upvote-count>{{ issue.upvotes_count }}</span>
+            </button>
+
+            <button type="button"
+                    class="report-vote-btn report-vote-btn--down {% if issue.user_vote == 'down' %}is-active{% endif %}"
+                    data-vote-btn="down"
+                    onclick="handleVote('{{ issue.id }}', 'down', this, event)"
+                    aria-pressed="{% if issue.user_vote == 'down' %}true{% else %}false{% endif %}"
+                    aria-label="{% trans 'Downvote report' %}">
+                <span class="report-vote-btn__icon" aria-hidden="true">▼</span>
+                <span class="report-vote-btn__label">{% trans "Downvote" %}</span>
+                <span class="report-vote-btn__count downvote-text font-mono-code" data-downvote-count>{{ issue.downvotes_count }}</span>
+            </button>
+        </div>
+
+        <!-- 9. Action Buttons (Alert, PDF, Map) -->
+        <div class="report-card__actions">
+            <button type="button"
+                    class="report-action-btn"
+                    onclick="event.stopPropagation(); openCampaignModal('{{ issue.id }}')"
+                    title="{% trans 'Call Authority & Mobilize' %}">
+                <span aria-hidden="true">📢</span>
+                <span>{% trans "Alert" %}</span>
+            </button>
+
+            <a href="{% url 'download_petition_pdf' issue.id %}"
+               class="report-action-btn"
+               onclick="event.stopPropagation();"
+               title="{% trans 'Download Statutory RTI PDF' %}">
+                <span aria-hidden="true">📄</span>
+                <span>{% trans "PDF" %}</span>
+            </a>
+
+            <button type="button"
+                    class="report-action-btn report-action-btn--map"
+                    onclick="event.stopPropagation(); openIssueMapModal('{{ issue.id }}', '{{ issue.latitude }}', '{{ issue.longitude }}', '{{ issue.title|escapejs }}', '{{ issue.address|default:'Faridpur Zilla'|escapejs }}', '{{ issue.category|escapejs }}', '{{ issue.upvotes_count }}')"
+                    title="{% trans 'Inspect on GIS Map' %}">
+                <span aria-hidden="true">📍</span>
+                <span>{% trans "Map" %}</span>
+            </button>
+        </div>
+
+    </div>
+</article>
+{% endwith %}

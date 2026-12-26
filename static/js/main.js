@@ -35,12 +35,17 @@ document.addEventListener('DOMContentLoaded', () => {
     initThemeManager();
     initSmartNavbar();
     initNavButtonEffects();
+    initLeaderboardProfileLinks();
     initPromoSlideshow();
     initMainMap();
     initModalMap();
     fetchMapMarkersFromDjango();
     setupPhotoPreviewAndAIVerifier();
     initReportFormHandler();
+    initEditReportFormHandler();
+    initReportCarousels();
+    initReportCardTruncation();
+    initImageLightbox();
     initOfflinePwaManager();
 });
 
@@ -815,137 +820,450 @@ function compressImageFile(file, maxBytes = 390 * 1024) {
 }
 
 function setupPhotoPreviewAndAIVerifier() {
-    const photoInput = document.getElementById('photo-file-input');
-    const preview = document.getElementById('photo-preview');
-    const compStatus = document.getElementById('compression-status');
-    const badge = document.getElementById('ai-verification-badge');
-    const badgeText = document.getElementById('ai-badge-text');
-    const badgeScore = document.getElementById('ai-badge-score');
-    const submitBtn = document.getElementById('submit-report-btn');
+    document.querySelectorAll('[data-multi-uploader]').forEach((uploaderEl) => {
+        initMultiUploaderInstance(uploaderEl);
+    });
+}
 
-    if (!photoInput || photoInput.dataset.bound === '1') return;
-    photoInput.dataset.bound = '1';
+function initMultiUploaderInstance(uploaderEl) {
+    if (!uploaderEl || uploaderEl.dataset.bound === '1') return;
+    uploaderEl.dataset.bound = '1';
 
-    photoInput.addEventListener('change', async (e) => {
-        const rawFile = e.target.files && e.target.files[0];
-        if (!rawFile) return;
-
-        window._modalPinSetFromExif = false;
-        tryExtractClientExifGps(rawFile);
-
-        const origSize = rawFile.size;
-        if (compStatus) {
-            compStatus.classList.remove('hidden');
-            compStatus.textContent = isBanglaUI()
-                ? 'ছবি সংকুচিত করা হচ্ছে (< ৪০০ KB)...'
-                : 'Compressing photo (< 400 KB)...';
-        }
-
-        const processedFile = await compressImageFile(rawFile, 390 * 1024);
-        window._compressedReportFile = processedFile;
-
+    const maxImages = parseInt(uploaderEl.dataset.maxImages || '5', 10) || 5;
+    let initialExisting = [];
+    if (uploaderEl.dataset.existingImages) {
         try {
-            if (typeof DataTransfer !== 'undefined') {
-                const dt = new DataTransfer();
-                dt.items.add(processedFile);
-                photoInput.files = dt.files;
-            }
+            const parsed = JSON.parse(uploaderEl.dataset.existingImages);
+            if (Array.isArray(parsed)) initialExisting = parsed;
+        } catch (_e) {}
+    }
+
+    const state = {
+        mode: uploaderEl.dataset.multiUploader || 'create',
+        maxImages,
+        existingImages: initialExisting.map((img) => ({ ...img, removed: false })),
+        newItems: [],
+        nextUid: 1,
+    };
+    uploaderEl._uploaderState = state;
+
+    const fileInput = uploaderEl.querySelector('[data-uploader-input]');
+    const camInput = uploaderEl.querySelector('[data-uploader-camera]');
+    const dropzone = uploaderEl.querySelector('[data-uploader-dropzone]');
+    const galleryBtn = uploaderEl.querySelector('[data-trigger-gallery]');
+    const cameraBtn = uploaderEl.querySelector('[data-trigger-camera]');
+    const counterEl = uploaderEl.querySelector('[data-uploader-counter]');
+    const errorEl = uploaderEl.querySelector('[data-uploader-error]');
+    const gridEl = uploaderEl.querySelector('[data-uploader-grid]');
+    const removeIdsInput = uploaderEl.querySelector('[data-remove-ids-input]');
+
+    const compStatus = uploaderEl.querySelector('#compression-status');
+    const badge = uploaderEl.querySelector('#ai-verification-badge');
+    const badgeText = uploaderEl.querySelector('#ai-badge-text');
+    const badgeScore = uploaderEl.querySelector('#ai-badge-score');
+    const formEl = uploaderEl.closest('form');
+    const submitBtn = formEl ? formEl.querySelector('button[type="submit"]') : null;
+
+    function getActiveExisting() {
+        return state.existingImages.filter((it) => !it.removed);
+    }
+
+    function getTotalCount() {
+        return getActiveExisting().length + state.newItems.length;
+    }
+
+    function setError(msg) {
+        if (!errorEl) return;
+        if (!msg) {
+            errorEl.textContent = '';
+            errorEl.classList.add('hidden');
+        } else {
+            errorEl.textContent = msg;
+            errorEl.classList.remove('hidden');
+        }
+    }
+
+    function syncSubmitButtonState() {
+        if (!submitBtn) return;
+        const hasFlagged = state.newItems.some((it) => it.aiFlagged);
+        const overLimit = getTotalCount() > state.maxImages;
+        if (hasFlagged || overLimit) {
+            submitBtn.disabled = true;
+            submitBtn.classList.add('opacity-50', 'cursor-not-allowed');
+        } else {
+            submitBtn.disabled = false;
+            submitBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+        }
+    }
+
+    function syncFileInput() {
+        if (!fileInput || typeof DataTransfer === 'undefined') return;
+        try {
+            const dt = new DataTransfer();
+            state.newItems.forEach((it) => {
+                if (it.file) dt.items.add(it.file);
+            });
+            fileInput.files = dt.files;
         } catch (_err) {}
+    }
 
-        if (preview) {
-            const reader = new FileReader();
-            reader.onload = (ev) => {
-                preview.src = ev.target.result;
-                preview.classList.remove('hidden');
-            };
-            reader.readAsDataURL(processedFile);
+    function syncRemovedExistingInput() {
+        if (!removeIdsInput) return;
+        const removed = state.existingImages.filter((it) => it.removed).map((it) => String(it.id));
+        removeIdsInput.value = removed.join(',');
+    }
+
+    function renderUploaderUI() {
+        const activeExisting = getActiveExisting();
+        const total = activeExisting.length + state.newItems.length;
+        const atLimit = total >= state.maxImages;
+
+        if (counterEl) {
+            counterEl.textContent = `${total}/${state.maxImages} images`;
+            counterEl.classList.toggle('is-full', atLimit);
         }
 
-        if (compStatus) {
-            compStatus.textContent = isBanglaUI()
-                ? `✓ ছবি প্রস্তুত: ${formatBytes(origSize)} → ${formatBytes(processedFile.size)}`
-                : `✓ Photo ready: ${formatBytes(origSize)} → ${formatBytes(processedFile.size)}`;
+        if (dropzone) {
+            dropzone.classList.toggle('is-limit-reached', atLimit);
         }
+        [galleryBtn, cameraBtn].forEach((btn) => {
+            if (!btn) return;
+            btn.classList.toggle('opacity-60', atLimit);
+            btn.setAttribute('aria-disabled', atLimit ? 'true' : 'false');
+        });
 
-        if (!navigator.onLine) {
-            if (badge) {
-                badge.classList.remove('hidden');
-                badge.className = 'text-xs p-3 rounded-xl font-bold flex items-center justify-between bg-amber-50 text-amber-800 border border-amber-200';
-                badgeText.textContent = isBanglaUI()
-                    ? 'অফলাইন মোড: ইন্টারনেট ফিরলে ছবি যাচাই ও আপলোড হবে।'
-                    : 'Offline mode: Photo will verify and upload when internet returns.';
-                badgeScore.textContent = 'OFFLINE';
-            }
+        syncRemovedExistingInput();
+        syncFileInput();
+        syncSubmitButtonState();
+
+        if (!gridEl) return;
+
+        if (total === 0) {
+            gridEl.innerHTML = '';
+            gridEl.classList.add('hidden');
+            if (badge) badge.classList.add('hidden');
+            if (compStatus) compStatus.classList.add('hidden');
             return;
         }
 
-        // Send original (if small) or compressed file to backend AI & EXIF verification API
-        const formData = new FormData();
-        formData.append('photo', processedFile);
+        gridEl.classList.remove('hidden');
+        const allPreviewUrls = [
+            ...activeExisting.map((it) => it.url),
+            ...state.newItems.map((it) => it.previewUrl),
+        ];
 
-        if (badge) {
-            badge.classList.remove('hidden');
-            badge.className = 'text-xs p-3 rounded-xl font-bold flex items-center justify-between bg-blue-50 text-blue-800 border border-blue-200';
-            badgeText.textContent = isBanglaUI() ? 'ছবির সত্যতা যাচাই করা হচ্ছে...' : 'Verifying photo authenticity...';
-            badgeScore.textContent = 'SCAN';
+        const cardsHtml = [];
+        let displayIdx = 0;
+
+        activeExisting.forEach((item) => {
+            const previewIdx = displayIdx;
+            displayIdx += 1;
+            cardsHtml.push(`
+                <div class="report-upload-thumb" data-existing-id="${String(item.id)}">
+                    <img src="${item.url}" alt="Photo ${displayIdx}" data-preview-idx="${previewIdx}">
+                    <span class="report-upload-thumb__index font-mono-code">${displayIdx}/${state.maxImages}</span>
+                    <span class="report-upload-thumb__tag report-upload-thumb__tag--existing">
+                        ${isBanglaUI() ? 'বিদ্যমান' : 'Saved'}
+                    </span>
+                    <button type="button"
+                            class="report-upload-thumb__remove"
+                            data-remove-existing="${String(item.id)}"
+                            aria-label="${isBanglaUI() ? 'ছবি মুছুন' : 'Remove image'} ${displayIdx}"
+                            title="${isBanglaUI() ? 'ছবি মুছুন' : 'Remove image'}">&times;</button>
+                </div>
+            `);
+        });
+
+        state.newItems.forEach((item) => {
+            const previewIdx = displayIdx;
+            displayIdx += 1;
+            let tagClass = 'report-upload-thumb__tag--ok';
+            let tagLabel = formatBytes(item.file.size);
+            if (item.aiFlagged) {
+                tagClass = 'report-upload-thumb__tag--err';
+                tagLabel = '⚠️ AI';
+            } else if (item.verifying) {
+                tagClass = 'report-upload-thumb__tag--scan';
+                tagLabel = isBanglaUI() ? 'যাচাই...' : 'Scan...';
+            } else if (item.verifiedLabel) {
+                tagLabel = item.verifiedLabel;
+            }
+            cardsHtml.push(`
+                <div class="report-upload-thumb ${item.aiFlagged ? 'is-flagged' : ''}" data-new-uid="${item.uid}">
+                    <img src="${item.previewUrl}" alt="Photo ${displayIdx}" data-preview-idx="${previewIdx}">
+                    <span class="report-upload-thumb__index font-mono-code">${displayIdx}/${state.maxImages}</span>
+                    <span class="report-upload-thumb__tag ${tagClass}">${tagLabel}</span>
+                    <button type="button"
+                            class="report-upload-thumb__remove"
+                            data-remove-new="${item.uid}"
+                            aria-label="${isBanglaUI() ? 'ছবি মুছুন' : 'Remove image'} ${displayIdx}"
+                            title="${isBanglaUI() ? 'ছবি মুছুন' : 'Remove image'}">&times;</button>
+                </div>
+            `);
+        });
+
+        gridEl.innerHTML = cardsHtml.join('');
+
+        // Bind preview click -> larger viewer & remove buttons
+        gridEl.querySelectorAll('img[data-preview-idx]').forEach((imgEl) => {
+            imgEl.addEventListener('click', (ev) => {
+                ev.preventDefault();
+                ev.stopPropagation();
+                const idx = parseInt(imgEl.getAttribute('data-preview-idx') || '0', 10) || 0;
+                if (typeof window.openImageLightbox === 'function') {
+                    window.openImageLightbox(allPreviewUrls, idx, isBanglaUI() ? 'সংযুক্ত ছবি প্রিভিউ' : 'Selected Image Preview');
+                }
+            });
+        });
+
+        gridEl.querySelectorAll('[data-remove-existing]').forEach((btn) => {
+            btn.addEventListener('click', (ev) => {
+                ev.preventDefault();
+                ev.stopPropagation();
+                const targetId = btn.getAttribute('data-remove-existing');
+                const found = state.existingImages.find((it) => String(it.id) === String(targetId));
+                if (found) found.removed = true;
+                setError('');
+                renderUploaderUI();
+            });
+        });
+
+        gridEl.querySelectorAll('[data-remove-new]').forEach((btn) => {
+            btn.addEventListener('click', (ev) => {
+                ev.preventDefault();
+                ev.stopPropagation();
+                const uid = parseInt(btn.getAttribute('data-remove-new') || '0', 10);
+                const idx = state.newItems.findIndex((it) => it.uid === uid);
+                if (idx !== -1) {
+                    const [removed] = state.newItems.splice(idx, 1);
+                    if (removed && removed.previewUrl) {
+                        URL.revokeObjectURL(removed.previewUrl);
+                    }
+                }
+                window._compressedReportFile = state.newItems[0] ? state.newItems[0].file : null;
+                setError('');
+                renderUploaderUI();
+            });
+        });
+    }
+
+    async function handleIncomingFiles(rawFileList) {
+        const incoming = Array.from(rawFileList || []).filter((f) => f && f.size > 0);
+        if (!incoming.length) return;
+
+        // Validate image MIME types
+        const nonImage = incoming.find((f) => f.type && !f.type.startsWith('image/'));
+        if (nonImage) {
+            setError(
+                isBanglaUI()
+                    ? 'শুধুমাত্র বৈধ ছবি (JPG, PNG, WebP) নির্বাচন করুন।'
+                    : 'Only valid image files (JPG, PNG, WebP) are allowed.'
+            );
+            return;
         }
 
-        fetch('/api/verify-image/', {
-            method: 'POST',
-            headers: { 'X-CSRFToken': getCSRFToken() },
-            body: formData
-        })
-        .then(res => res.json())
-        .then(data => {
-            if (!badge) return;
-            if (data.success) {
-                if (data.verification_status && data.verification_status.includes('Auto-Verified')) {
-                    badge.className = 'text-xs p-3 rounded-xl font-bold flex items-center justify-between bg-emerald-50 text-emerald-800 border border-emerald-300';
-                    badgeText.innerHTML = isBanglaUI()
-                        ? `✅ আসল ক্যামেরার ছবি যাচাইকৃত: <b>${data.camera_make} ${data.camera_model}</b>`
-                        : `✅ Camera Hardware Verified: <b>${data.camera_make} ${data.camera_model}</b>`;
-                    badgeScore.textContent = '99%';
-                } else {
-                    badge.className = 'text-xs p-3 rounded-xl font-bold flex items-center justify-between bg-blue-50 text-blue-800 border border-blue-300';
-                    badgeText.textContent = isBanglaUI()
-                        ? '✓ এআই যাচাই সম্পন্ন (আসল ছবি)'
-                        : '✓ Passed AI Screening (Genuine Photo)';
-                    badgeScore.textContent = 'OK';
-                }
+        const currentTotal = getTotalCount();
+        const availableSlots = state.maxImages - currentTotal;
 
-                if (data.lat && data.lng) {
-                    window._modalPinSetFromExif = true;
-                    if (!modalMap) initModalMap();
-                    if (modalMap) setModalPin(data.lat, data.lng);
-                }
+        if (availableSlots <= 0) {
+            setError(
+                isBanglaUI()
+                    ? `প্রতি রিপোর্টে সর্বোচ্চ ${state.maxImages}টি ছবি দেওয়া যাবে (${state.maxImages}/${state.maxImages})। নতুন ছবি যোগ করতে আগে একটি মুছুন।`
+                    : `Maximum ${state.maxImages} images allowed per report (${state.maxImages}/${state.maxImages} images). Remove an image before adding another.`
+            );
+            return;
+        }
 
-                if (submitBtn) {
-                    submitBtn.disabled = false;
-                    submitBtn.classList.remove('opacity-50', 'cursor-not-allowed');
-                }
-            } else {
-                badge.className = 'text-xs p-3 rounded-xl font-bold flex items-center justify-between bg-rose-50 text-rose-800 border border-rose-300';
-                badgeText.textContent = data.alert_message || (isBanglaUI()
-                    ? '⚠️ এআই বা নকল ছবি শনাক্ত হয়েছে। অনুগ্রহ করে আসল ছবি তুলুন।'
-                    : '⚠️ AI-generated image detected. Please take a real photo.');
-                badgeScore.textContent = 'AI';
+        let filesToProcess = incoming;
+        if (incoming.length > availableSlots) {
+            filesToProcess = incoming.slice(0, availableSlots);
+            setError(
+                isBanglaUI()
+                    ? `প্রতি রিপোর্টে সর্বোচ্চ ${state.maxImages}টি ছবি অনুমোদিত। প্রথম ${availableSlots}টি ছবি রাখা হয়েছে, বাকি ছবিগুলো বাতিল করা হয়েছে।`
+                    : `Maximum ${state.maxImages} images allowed per report. Kept ${availableSlots} image(s) and blocked ${incoming.length - availableSlots} extra file(s).`
+            );
+        } else {
+            setError('');
+        }
 
-                if (submitBtn) {
-                    submitBtn.disabled = true;
-                    submitBtn.classList.add('opacity-50', 'cursor-not-allowed');
-                }
+        if (compStatus) {
+            compStatus.classList.remove('hidden');
+            compStatus.textContent = isBanglaUI()
+                ? 'ছবি সংকুচিত ও প্রস্তুত করা হচ্ছে (< ৪০০ KB)...'
+                : 'Compressing & preparing image(s) (< 400 KB)...';
+        }
+
+        for (const rawFile of filesToProcess) {
+            if (state.mode === 'create' && !window._modalPinSetFromExif) {
+                tryExtractClientExifGps(rawFile);
             }
-        })
-        .catch(() => {
-            if (badge) {
-                badge.className = 'text-xs p-3 rounded-xl font-bold flex items-center justify-between bg-amber-50 text-amber-800 border border-amber-200';
-                badgeText.textContent = isBanglaUI()
-                    ? 'আপলোডের জন্য প্রস্তুত'
-                    : 'Ready for upload';
-                badgeScore.textContent = 'OK';
+
+            const processedFile = await compressImageFile(rawFile, 390 * 1024);
+            const previewUrl = URL.createObjectURL(processedFile);
+            const item = {
+                uid: state.nextUid++,
+                file: processedFile,
+                origSize: rawFile.size,
+                previewUrl,
+                verifying: navigator.onLine,
+                aiFlagged: false,
+                verifiedLabel: '',
+            };
+            state.newItems.push(item);
+            window._compressedReportFile = state.newItems[0] ? state.newItems[0].file : null;
+            renderUploaderUI();
+
+            if (!navigator.onLine) {
+                item.verifying = false;
+                item.verifiedLabel = 'Offline';
+                if (badge) {
+                    badge.classList.remove('hidden');
+                    badge.className = 'text-xs p-3 rounded-xl font-bold flex items-center justify-between bg-amber-50 text-amber-800 border border-amber-200';
+                    if (badgeText) {
+                        badgeText.textContent = isBanglaUI()
+                            ? 'অফলাইন মোড: ইন্টারনেট ফিরলে ছবি যাচাই ও আপলোড হবে।'
+                            : 'Offline mode: Photos will verify and upload when internet returns.';
+                    }
+                    if (badgeScore) badgeScore.textContent = 'OFFLINE';
+                }
+                renderUploaderUI();
+                continue;
+            }
+
+            // Live AI & EXIF pre-flight verification
+            const fd = new FormData();
+            fd.append('photo', processedFile);
+
+            fetch('/api/verify-image/', {
+                method: 'POST',
+                headers: { 'X-CSRFToken': getCSRFToken() },
+                body: fd,
+            })
+                .then((res) => res.json())
+                .then((data) => {
+                    item.verifying = false;
+                    if (data.success) {
+                        item.aiFlagged = false;
+                        item.verifiedLabel = `✓ ${formatBytes(processedFile.size)}`;
+
+                        if (badge && badgeText && badgeScore) {
+                            badge.classList.remove('hidden');
+                            if (data.verification_status && data.verification_status.includes('Auto-Verified')) {
+                                badge.className = 'text-xs p-3 rounded-xl font-bold flex items-center justify-between bg-emerald-50 text-emerald-800 border border-emerald-300';
+                                badgeText.innerHTML = isBanglaUI()
+                                    ? `✅ আসল ক্যামেরার ছবি যাচাইকৃত: <b>${data.camera_make} ${data.camera_model}</b>`
+                                    : `✅ Camera Hardware Verified: <b>${data.camera_make} ${data.camera_model}</b>`;
+                                badgeScore.textContent = '99%';
+                            } else {
+                                badge.className = 'text-xs p-3 rounded-xl font-bold flex items-center justify-between bg-blue-50 text-blue-800 border border-blue-300';
+                                badgeText.textContent = isBanglaUI()
+                                    ? '✓ এআই যাচাই সম্পন্ন (আসল ছবি)'
+                                    : '✓ Passed AI Screening (Genuine Photo)';
+                                badgeScore.textContent = 'OK';
+                            }
+                        }
+
+                        if (state.mode === 'create' && data.lat && data.lng && !window._modalPinSetFromExif) {
+                            window._modalPinSetFromExif = true;
+                            if (!modalMap) initModalMap();
+                            if (modalMap) setModalPin(data.lat, data.lng);
+                        }
+                    } else {
+                        item.aiFlagged = true;
+                        setError(
+                            data.alert_message ||
+                                (isBanglaUI()
+                                    ? '⚠️ এআই বা নকল ছবি শনাক্ত হয়েছে। জমা দেওয়ার আগে চিহ্নিত ছবিটি মুছে ফেলুন।'
+                                    : '⚠️ AI-generated image detected. Remove the flagged image before submitting.')
+                        );
+                    }
+                    renderUploaderUI();
+                })
+                .catch(() => {
+                    item.verifying = false;
+                    item.verifiedLabel = formatBytes(processedFile.size);
+                    renderUploaderUI();
+                });
+        }
+
+        if (compStatus) {
+            const totalNow = getTotalCount();
+            compStatus.textContent = isBanglaUI()
+                ? `✓ ${totalNow}/${state.maxImages}টি ছবি আপলোডের জন্য প্রস্তুত`
+                : `✓ ${totalNow}/${state.maxImages} image(s) compressed & ready`;
+        }
+    }
+
+    function guardTriggerClick(inputToOpen, ev) {
+        if (ev) ev.stopPropagation();
+        if (getTotalCount() >= state.maxImages) {
+            setError(
+                isBanglaUI()
+                    ? `সর্বোচ্চ ${state.maxImages}টি ছবি ইতিমধ্যে নির্বাচিত (${state.maxImages}/${state.maxImages})। নতুন ছবি নিতে আগে একটি মুছুন।`
+                    : `Maximum ${state.maxImages} images already selected (${state.maxImages}/${state.maxImages} images). Remove an image first.`
+            );
+            return;
+        }
+        if (inputToOpen) {
+            inputToOpen.value = '';
+            inputToOpen.click();
+        }
+    }
+
+    if (galleryBtn) {
+        galleryBtn.addEventListener('click', (ev) => guardTriggerClick(fileInput, ev));
+    }
+    if (cameraBtn) {
+        cameraBtn.addEventListener('click', (ev) => guardTriggerClick(camInput || fileInput, ev));
+    }
+
+    if (dropzone) {
+        dropzone.addEventListener('dragover', (ev) => {
+            ev.preventDefault();
+            dropzone.classList.add('ring-2', 'ring-teal-500');
+        });
+        dropzone.addEventListener('dragleave', () => {
+            dropzone.classList.remove('ring-2', 'ring-teal-500');
+        });
+        dropzone.addEventListener('drop', (ev) => {
+            ev.preventDefault();
+            dropzone.classList.remove('ring-2', 'ring-teal-500');
+            if (ev.dataTransfer && ev.dataTransfer.files && ev.dataTransfer.files.length) {
+                handleIncomingFiles(ev.dataTransfer.files);
             }
         });
-    });
+    }
+
+    if (fileInput) {
+        fileInput.addEventListener('change', (ev) => {
+            if (ev.target.files && ev.target.files.length) {
+                handleIncomingFiles(ev.target.files);
+            }
+        });
+    }
+    if (camInput) {
+        camInput.addEventListener('change', (ev) => {
+            if (ev.target.files && ev.target.files.length) {
+                handleIncomingFiles(ev.target.files);
+                camInput.value = '';
+            }
+        });
+    }
+
+    uploaderEl._resetUploader = function () {
+        state.newItems.forEach((it) => {
+            if (it.previewUrl) URL.revokeObjectURL(it.previewUrl);
+        });
+        state.newItems = [];
+        state.existingImages.forEach((it) => {
+            it.removed = false;
+        });
+        window._compressedReportFile = null;
+        setError('');
+        renderUploaderUI();
+    };
+
+    renderUploaderUI();
 }
 
 /* ==========================================================================
@@ -1115,20 +1433,27 @@ function openReportOutboxDB() {
     });
 }
 
-async function queueOfflineReport(form, photoFile) {
+async function queueOfflineReport(form, photoFiles) {
     const db = await openReportOutboxDB();
     const fd = new FormData(form);
     const fields = {};
     fd.forEach((val, key) => {
-        if (key !== 'photo' && typeof val === 'string') {
+        if (key !== 'photo' && key !== 'photos' && typeof val === 'string') {
             fields[key] = val;
         }
     });
+    const normalizedFiles = Array.isArray(photoFiles)
+        ? photoFiles.slice(0, 5)
+        : (photoFiles ? [photoFiles] : []);
     const record = {
         actionUrl: form.getAttribute('action') || '/create/',
         fields,
-        photoBlob: photoFile || null,
-        photoName: photoFile ? photoFile.name : 'offline_report.jpg',
+        photoBlobs: normalizedFiles.map((f) => ({
+            blob: f,
+            name: f.name || 'offline_report.jpg',
+        })),
+        photoBlob: normalizedFiles[0] || null,
+        photoName: normalizedFiles[0] ? normalizedFiles[0].name : 'offline_report.jpg',
         queuedAt: Date.now()
     };
     await new Promise((resolve, reject) => {
@@ -1197,8 +1522,14 @@ window.syncOfflineReports = async function() {
         for (const item of items) {
             const fd = new FormData();
             Object.entries(item.fields || {}).forEach(([k, v]) => fd.append(k, v));
-            if (item.photoBlob) {
-                fd.append('photo', item.photoBlob, item.photoName || 'offline_report.jpg');
+            if (Array.isArray(item.photoBlobs) && item.photoBlobs.length > 0) {
+                item.photoBlobs.slice(0, 5).forEach((entry) => {
+                    if (entry && entry.blob) {
+                        fd.append('photos', entry.blob, entry.name || 'offline_report.jpg');
+                    }
+                });
+            } else if (item.photoBlob) {
+                fd.append('photos', item.photoBlob, item.photoName || 'offline_report.jpg');
             }
             const res = await fetch(item.actionUrl || '/create/', {
                 method: 'POST',
@@ -1273,11 +1604,39 @@ function initReportFormHandler() {
             return;
         }
 
+        const maxImages = parseInt(form.dataset.maxImages || '5', 10) || 5;
+        const uploaderEl = form.querySelector('[data-multi-uploader]');
+        const uploaderState = uploaderEl && uploaderEl._uploaderState;
         const photoInput = document.getElementById('photo-file-input');
-        const rawPhoto = window._compressedReportFile || (photoInput && photoInput.files && photoInput.files[0]) || null;
+
+        let selectedFiles = [];
+        if (uploaderState) {
+            if (uploaderState.newItems.some((it) => it.aiFlagged)) {
+                showReportFeedback(
+                    isBanglaUI()
+                        ? 'জমা দেওয়ার আগে এআই-চিহ্নিত ছবিটি মুছে ফেলুন।'
+                        : 'Please remove the AI-flagged image before submitting.',
+                    'error'
+                );
+                return;
+            }
+            selectedFiles = uploaderState.newItems.map((it) => it.file).filter(Boolean);
+        } else if (photoInput && photoInput.files && photoInput.files.length) {
+            selectedFiles = Array.from(photoInput.files);
+        }
+
+        if (selectedFiles.length > maxImages) {
+            showReportFeedback(
+                isBanglaUI()
+                    ? `প্রতি রিপোর্টে সর্বোচ্চ ${maxImages}টি ছবি আপলোড করা যাবে।`
+                    : `You can upload a maximum of ${maxImages} images per report.`,
+                'error'
+            );
+            return;
+        }
 
         if (!navigator.onLine) {
-            await queueOfflineReport(form, rawPhoto);
+            await queueOfflineReport(form, selectedFiles);
             showReportFeedback(
                 isBanglaUI()
                     ? '✓ অফলাইনে সংরক্ষিত হয়েছে! ইন্টারনেট ফিরলে স্বয়ংক্রিয়ভাবে জমা হবে।'
@@ -1286,16 +1645,20 @@ function initReportFormHandler() {
             );
             setTimeout(() => {
                 form.reset();
-                window._compressedReportFile = null;
+                if (uploaderEl && typeof uploaderEl._resetUploader === 'function') {
+                    uploaderEl._resetUploader();
+                }
                 window.closeReportModal();
             }, 1300);
             return;
         }
 
         const fd = new FormData(form);
-        if (rawPhoto) {
-            fd.set('photo', rawPhoto, rawPhoto.name || 'report.jpg');
-        }
+        fd.delete('photos');
+        fd.delete('photo');
+        selectedFiles.forEach((f, idx) => {
+            fd.append('photos', f, f.name || `report_${idx + 1}.jpg`);
+        });
 
         const progressWrap = document.getElementById('upload-progress-wrap');
         const progressBar = document.getElementById('upload-progress-bar');
@@ -1328,6 +1691,7 @@ function initReportFormHandler() {
             if (xhr.status >= 200 && xhr.status < 300 && resp.status === 'success') {
                 if (progressBar) progressBar.style.width = '100%';
                 if (progressPct) progressPct.textContent = '100%';
+                if (typeof window.invalidateSpaCache === 'function') window.invalidateSpaCache();
                 showReportFeedback(resp.message || (isBanglaUI() ? 'রিপোর্ট সফলভাবে জমা হয়েছে!' : 'Report submitted!'), 'ok');
                 window.location.href = resp.redirect_url || '/';
             } else {
@@ -1342,7 +1706,7 @@ function initReportFormHandler() {
         xhr.onerror = async () => {
             if (submitBtn) submitBtn.disabled = false;
             if (progressWrap) progressWrap.classList.add('hidden');
-            await queueOfflineReport(form, rawPhoto);
+            await queueOfflineReport(form, selectedFiles);
             showReportFeedback(
                 isBanglaUI()
                     ? 'নেটওয়ার্ক বিচ্ছিন্ন হয়েছে — রিপোর্টটি অফলাইনে সংরক্ষিত হয়েছে এবং পরে আপলোড হবে।'
@@ -1352,6 +1716,105 @@ function initReportFormHandler() {
         };
 
         xhr.send(fd);
+    });
+}
+
+window.openEditReportModal = function() {
+    const modal = document.getElementById('edit-report-modal');
+    if (!modal) return;
+    setupPhotoPreviewAndAIVerifier();
+    initEditReportFormHandler();
+    modal.classList.remove('hidden');
+};
+
+window.closeEditReportModal = function() {
+    const modal = document.getElementById('edit-report-modal');
+    if (modal) modal.classList.add('hidden');
+};
+
+function initEditReportFormHandler() {
+    const form = document.getElementById('edit-report-form');
+    if (!form || form.dataset.bound === '1') return;
+    form.dataset.bound = '1';
+
+    const feedbackEl = document.getElementById('edit-report-feedback');
+    const saveBtn = document.getElementById('save-edit-report-btn');
+
+    function setEditFeedback(msg, isError) {
+        if (!feedbackEl) return;
+        feedbackEl.classList.remove('hidden');
+        feedbackEl.textContent = msg;
+        feedbackEl.className = isError
+            ? 'text-xs font-bold p-2.5 rounded-lg bg-rose-50 text-rose-800 border border-rose-200'
+            : 'text-xs font-bold p-2.5 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200';
+    }
+
+    form.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const maxImages = parseInt(form.dataset.maxImages || '5', 10) || 5;
+        const uploaderEl = form.querySelector('[data-multi-uploader]');
+        const state = uploaderEl && uploaderEl._uploaderState;
+
+        if (state) {
+            const keptCount = state.existingImages.filter((it) => !it.removed).length;
+            const totalCount = keptCount + state.newItems.length;
+            if (totalCount > maxImages) {
+                setEditFeedback(
+                    isBanglaUI()
+                        ? `সর্বোচ্চ ${maxImages}টি ছবি অনুমোদিত (বিদ্যমান ও নতুন মিলিয়ে)।`
+                        : `Maximum ${maxImages} images allowed per report (including existing images).`,
+                    true
+                );
+                return;
+            }
+            if (state.newItems.some((it) => it.aiFlagged)) {
+                setEditFeedback(
+                    isBanglaUI()
+                        ? 'সংরক্ষণের আগে এআই-চিহ্নিত ছবিটি মুছে ফেলুন।'
+                        : 'Please remove the AI-flagged image before saving.',
+                    true
+                );
+                return;
+            }
+        }
+
+        const fd = new FormData(form);
+        fd.delete('photos');
+        fd.delete('photo');
+        if (state) {
+            state.newItems.forEach((it, idx) => {
+                if (it.file) fd.append('photos', it.file, it.file.name || `edit_${idx + 1}.jpg`);
+            });
+        }
+
+        if (saveBtn) saveBtn.disabled = true;
+
+        fetch(form.getAttribute('action'), {
+            method: 'POST',
+            headers: {
+                'X-Requested-With': 'XMLHttpRequest',
+                'X-CSRFToken': getCSRFToken(),
+            },
+            body: fd,
+        })
+            .then((res) => res.json().then((data) => ({ ok: res.ok, data })))
+            .then(({ ok, data }) => {
+                if (ok && data.status === 'success') {
+                    if (typeof window.invalidateSpaCache === 'function') window.invalidateSpaCache();
+                    setEditFeedback(data.message || 'Saved!', false);
+                    window.location.href = data.redirect_url || window.location.href;
+                } else {
+                    if (saveBtn) saveBtn.disabled = false;
+                    setEditFeedback(data.message || 'Failed to update report.', true);
+                }
+            })
+            .catch(() => {
+                if (saveBtn) saveBtn.disabled = false;
+                setEditFeedback(
+                    isBanglaUI() ? 'সংরক্ষণ ব্যর্থ হয়েছে। আবার চেষ্টা করুন।' : 'Network error while saving changes.',
+                    true
+                );
+            });
     });
 }
 
@@ -1407,34 +1870,476 @@ window.copyCampaignText = function() {
 };
 
 /* ==========================================================================
-   6. AJAX Upvote with Threshold Escalation Check
+   6. Optimistic Upvote & Downvote System (Switch, Undo, Sync & Rollback)
+      + Image Slideshow Carousel + Full-Screen Lightbox Viewer
    ========================================================================== */
-window.handleUpvote = function(issueId, btnElement) {
-    fetch(`/api/upvote/${issueId}/`, {
+const _voteInFlight = new Set();
+
+function showVoteToast(message, tone = 'error') {
+    let toast = document.getElementById('fmc-vote-toast');
+    if (!toast) {
+        toast = document.createElement('div');
+        toast.id = 'fmc-vote-toast';
+        toast.setAttribute('role', 'status');
+        toast.setAttribute('aria-live', 'polite');
+        document.body.appendChild(toast);
+    }
+    toast.className = `fmc-vote-toast ${tone === 'error' ? 'fmc-vote-toast--error' : 'fmc-vote-toast--ok'}`;
+    toast.textContent = message;
+    clearTimeout(toast._hideTimer);
+    toast._hideTimer = setTimeout(() => {
+        toast.classList.add('is-hiding');
+    }, 3200);
+}
+
+function syncVoteWidgetsDOM(issueId, userVote, upvotes, downvotes) {
+    const cleanVote = userVote || '';
+    const upVal = Math.max(0, Number(upvotes) || 0);
+    const downVal = Math.max(0, Number(downvotes) || 0);
+
+    document.querySelectorAll(`[data-vote-widget="${issueId}"]`).forEach((widget) => {
+        widget.dataset.userVote = cleanVote;
+        widget.dataset.upvotes = String(upVal);
+        widget.dataset.downvotes = String(downVal);
+
+        const upCountEl = widget.querySelector('[data-upvote-count]');
+        const downCountEl = widget.querySelector('[data-downvote-count]');
+        if (upCountEl) upCountEl.textContent = String(upVal);
+        if (downCountEl) downCountEl.textContent = String(downVal);
+
+        const upBtn = widget.querySelector('[data-vote-btn="up"]');
+        const downBtn = widget.querySelector('[data-vote-btn="down"]');
+        if (upBtn) {
+            const isUp = cleanVote === 'up';
+            upBtn.classList.toggle('is-active', isUp);
+            upBtn.setAttribute('aria-pressed', isUp ? 'true' : 'false');
+        }
+        if (downBtn) {
+            const isDown = cleanVote === 'down';
+            downBtn.classList.toggle('is-active', isDown);
+            downBtn.setAttribute('aria-pressed', isDown ? 'true' : 'false');
+        }
+    });
+}
+
+window.handleVote = function(issueId, voteType, btnElement, evt) {
+    if (evt) {
+        evt.preventDefault();
+        evt.stopPropagation();
+    }
+    const key = String(issueId);
+    if (_voteInFlight.has(key)) return;
+
+    const normalizedType = voteType === 'down' ? 'down' : 'up';
+    const widget = (btnElement && btnElement.closest('[data-vote-widget]'))
+        || document.querySelector(`[data-vote-widget="${key}"]`);
+
+    const prevVote = widget ? (widget.dataset.userVote || '') : '';
+    const prevUp = widget ? (parseInt(widget.dataset.upvotes || '0', 10) || 0) : 0;
+    const prevDown = widget ? (parseInt(widget.dataset.downvotes || '0', 10) || 0) : 0;
+
+    // Compute optimistic state immediately
+    let nextVote = '';
+    let nextUp = prevUp;
+    let nextDown = prevDown;
+
+    if (prevVote === normalizedType) {
+        // Clicking active vote again undoes it
+        nextVote = '';
+        if (normalizedType === 'up') nextUp = Math.max(0, prevUp - 1);
+        else nextDown = Math.max(0, prevDown - 1);
+    } else if (prevVote && prevVote !== normalizedType) {
+        // Switching vote removes previous vote and applies new vote
+        nextVote = normalizedType;
+        if (normalizedType === 'up') {
+            nextDown = Math.max(0, prevDown - 1);
+            nextUp = prevUp + 1;
+        } else {
+            nextUp = Math.max(0, prevUp - 1);
+            nextDown = prevDown + 1;
+        }
+    } else {
+        // Brand-new vote
+        nextVote = normalizedType;
+        if (normalizedType === 'up') nextUp = prevUp + 1;
+        else nextDown = prevDown + 1;
+    }
+
+    syncVoteWidgetsDOM(key, nextVote, nextUp, nextDown);
+    if (btnElement) {
+        btnElement.classList.remove('upvote-pop');
+        void btnElement.offsetWidth;
+        btnElement.classList.add('upvote-pop');
+    }
+
+    _voteInFlight.add(key);
+
+    fetch(`/api/issues/${encodeURIComponent(key)}/vote/`, {
         method: 'POST',
         headers: {
             'X-CSRFToken': getCSRFToken(),
-            'Content-Type': 'application/json'
-        }
+            'Content-Type': 'application/json',
+            'X-Requested-With': 'XMLHttpRequest',
+        },
+        body: JSON.stringify({ vote_type: normalizedType }),
     })
-    .then(res => res.json())
-    .then(data => {
-        if (data.status === 'success') {
-            const textSpan = btnElement.querySelector('.upvote-text');
-            if (textSpan) textSpan.textContent = `${data.upvotes} Upvotes`;
-            btnElement.classList.add('bg-blue-600', 'text-white');
-            fetchMapMarkersFromDjango();
-
-            if (data.threshold_notified) {
-                // Reload to reflect priority escalation banner
-                location.reload();
+        .then((res) =>
+            res
+                .json()
+                .catch(() => ({}))
+                .then((data) => ({ ok: res.ok, status: res.status, data }))
+        )
+        .then(({ ok, data }) => {
+            if (!ok || data.status !== 'success') {
+                // Rollback to exact previous counts and vote state
+                syncVoteWidgetsDOM(key, prevVote, prevUp, prevDown);
+                showVoteToast(
+                    data.message ||
+                        (isBanglaUI()
+                            ? 'ভোট সংরক্ষণ করা যায়নি। পূর্বের অবস্থায় ফিরিয়ে আনা হয়েছে।'
+                            : 'Could not save vote. Restored previous state.'),
+                    'error'
+                );
+                return;
             }
-        } else if (data.status === 'already_voted') {
-            alert(data.message);
-        }
-    })
-    .catch(err => console.error('Upvote error:', err));
+
+            syncVoteWidgetsDOM(key, data.user_vote || '', data.upvotes, data.downvotes);
+            if (typeof window.invalidateSpaCache === 'function') window.invalidateSpaCache();
+            if (typeof fetchMapMarkersFromDjango === 'function') fetchMapMarkersFromDjango();
+        })
+        .catch(() => {
+            // Network failure: restore previous state cleanly
+            syncVoteWidgetsDOM(key, prevVote, prevUp, prevDown);
+            showVoteToast(
+                isBanglaUI()
+                    ? 'নেটওয়ার্ক ত্রুটি — ভোট পূর্বের অবস্থায় ফিরিয়ে আনা হয়েছে।'
+                    : 'Network error — restored previous vote state.',
+                'error'
+            );
+        })
+        .finally(() => {
+            _voteInFlight.delete(key);
+        });
 };
+
+window.handleUpvote = function(issueId, btnElement, evt) {
+    return window.handleVote(issueId, 'up', btnElement, evt);
+};
+
+/* ---------- Report Card Truncation ("View details" visibility) ---------- */
+function checkReportCardClamping() {
+    document.querySelectorAll('.report-card').forEach((card) => {
+        const desc = card.querySelector('[data-report-desc]');
+        const moreLink = card.querySelector('[data-view-details-link]');
+        if (!desc || !moreLink) return;
+        const isClamped = desc.scrollHeight > desc.clientHeight + 2;
+        const isLongText = (desc.textContent || '').trim().length > 105;
+        if (isClamped || isLongText) {
+            moreLink.classList.remove('is-auto-check', 'is-hidden-more');
+        } else if (moreLink.classList.contains('is-auto-check')) {
+            moreLink.classList.add('is-hidden-more');
+        }
+    });
+}
+
+function initReportCardTruncation() {
+    checkReportCardClamping();
+    if (!window._reportClampResizeBound) {
+        window._reportClampResizeBound = true;
+        let resizeTimer = null;
+        window.addEventListener('resize', () => {
+            clearTimeout(resizeTimer);
+            resizeTimer = setTimeout(checkReportCardClamping, 120);
+        });
+    }
+}
+
+/* ---------- Report Image Carousels & Single-Media Lightbox Triggers ---------- */
+function parseGalleryUrls(container) {
+    if (!container) return [];
+    const raw = container.getAttribute('data-gallery-urls') || '';
+    if (raw) {
+        try {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed) && parsed.length) return parsed;
+        } catch (_e) {}
+    }
+    return Array.from(container.querySelectorAll('img'))
+        .map((img) => img.getAttribute('src'))
+        .filter(Boolean);
+}
+
+function initReportCarousels() {
+    document.querySelectorAll('[data-carousel]').forEach((carousel) => {
+        if (carousel.dataset.carouselBound === '1') return;
+        carousel.dataset.carouselBound = '1';
+
+        const track = carousel.querySelector('[data-carousel-track]');
+        const slides = carousel.querySelectorAll('[data-carousel-slide]');
+        const prevBtn = carousel.querySelector('[data-carousel-prev]');
+        const nextBtn = carousel.querySelector('[data-carousel-next]');
+        const zoomBtn = carousel.querySelector('[data-carousel-zoom]');
+        const counterEl = carousel.querySelector('[data-carousel-counter]');
+        const dots = carousel.querySelectorAll('[data-carousel-dot]');
+        const total = slides.length;
+        if (!track || total <= 1) return;
+
+        let current = parseInt(carousel.dataset.carouselIndex || '0', 10) || 0;
+        let swipedRecently = false;
+
+        function goTo(index) {
+            current = ((index % total) + total) % total;
+            carousel.dataset.carouselIndex = String(current);
+            track.style.transform = `translate3d(-${current * 100}%, 0, 0)`;
+            if (counterEl) counterEl.textContent = `${current + 1}/${total}`;
+            dots.forEach((dot, idx) => {
+                const active = idx === current;
+                dot.classList.toggle('is-active', active);
+                dot.setAttribute('aria-selected', active ? 'true' : 'false');
+            });
+        }
+
+        if (prevBtn) {
+            prevBtn.addEventListener('click', (ev) => {
+                ev.preventDefault();
+                ev.stopPropagation();
+                goTo(current - 1);
+            });
+        }
+
+        if (nextBtn) {
+            nextBtn.addEventListener('click', (ev) => {
+                ev.preventDefault();
+                ev.stopPropagation();
+                goTo(current + 1);
+            });
+        }
+
+        dots.forEach((dot) => {
+            dot.addEventListener('click', (ev) => {
+                ev.preventDefault();
+                ev.stopPropagation();
+                const targetIdx = parseInt(dot.getAttribute('data-carousel-dot') || '0', 10) || 0;
+                goTo(targetIdx);
+            });
+        });
+
+        if (zoomBtn) {
+            zoomBtn.addEventListener('click', (ev) => {
+                ev.preventDefault();
+                ev.stopPropagation();
+                const urls = parseGalleryUrls(carousel);
+                const title = carousel.getAttribute('data-gallery-title') || '';
+                window.openImageLightbox(urls, current, title);
+            });
+        }
+
+        carousel.querySelectorAll('[data-open-lightbox]').forEach((el) => {
+            el.addEventListener('click', (ev) => {
+                ev.preventDefault();
+                ev.stopPropagation();
+                if (swipedRecently) return;
+                const urls = parseGalleryUrls(carousel);
+                const title = carousel.getAttribute('data-gallery-title') || '';
+                const idx = parseInt(el.getAttribute('data-open-lightbox') || String(current), 10);
+                window.openImageLightbox(urls, Number.isFinite(idx) ? idx : current, title);
+            });
+        });
+
+        // Keyboard navigation when carousel or its controls are focused
+        carousel.addEventListener('keydown', (ev) => {
+            if (ev.key === 'ArrowLeft') {
+                ev.preventDefault();
+                ev.stopPropagation();
+                goTo(current - 1);
+            } else if (ev.key === 'ArrowRight') {
+                ev.preventDefault();
+                ev.stopPropagation();
+                goTo(current + 1);
+            } else if ((ev.key === 'Enter' || ev.key === ' ') && ev.target === carousel) {
+                ev.preventDefault();
+                ev.stopPropagation();
+                const urls = parseGalleryUrls(carousel);
+                const title = carousel.getAttribute('data-gallery-title') || '';
+                window.openImageLightbox(urls, current, title);
+            }
+        });
+
+        // Touch swipe support on mobile
+        let touchStartX = 0;
+        let touchStartY = 0;
+        let touchActive = false;
+
+        carousel.addEventListener('touchstart', (ev) => {
+            if (!ev.touches || ev.touches.length !== 1) return;
+            touchStartX = ev.touches[0].clientX;
+            touchStartY = ev.touches[0].clientY;
+            touchActive = true;
+        }, { passive: true });
+
+        carousel.addEventListener('touchend', (ev) => {
+            if (!touchActive || !ev.changedTouches || !ev.changedTouches.length) return;
+            touchActive = false;
+            const dx = ev.changedTouches[0].clientX - touchStartX;
+            const dy = ev.changedTouches[0].clientY - touchStartY;
+            if (Math.abs(dx) > 34 && Math.abs(dx) > Math.abs(dy)) {
+                swipedRecently = true;
+                setTimeout(() => { swipedRecently = false; }, 280);
+                if (dx < 0) goTo(current + 1);
+                else goTo(current - 1);
+            }
+        }, { passive: true });
+
+        goTo(current);
+    });
+
+    // Single-image containers -> open larger viewer on click
+    document.querySelectorAll('.report-single-media').forEach((mediaBox) => {
+        if (mediaBox.dataset.lightboxBound === '1') return;
+        mediaBox.dataset.lightboxBound = '1';
+        mediaBox.querySelectorAll('[data-open-lightbox]').forEach((el) => {
+            el.addEventListener('click', (ev) => {
+                ev.preventDefault();
+                ev.stopPropagation();
+                const urls = parseGalleryUrls(mediaBox);
+                const title = mediaBox.getAttribute('data-gallery-title') || '';
+                const idx = parseInt(el.getAttribute('data-open-lightbox') || '0', 10) || 0;
+                window.openImageLightbox(urls, idx, title);
+            });
+        });
+    });
+}
+
+/* ---------- Full-Screen Larger Image Viewer (Lightbox) ---------- */
+const _lightboxState = {
+    urls: [],
+    index: 0,
+    caption: '',
+    lastFocused: null,
+};
+
+function renderLightboxState() {
+    const modal = document.getElementById('image-lightbox-modal');
+    const imgEl = document.getElementById('lightbox-img');
+    const counterEl = document.getElementById('lightbox-counter');
+    const captionEl = document.getElementById('lightbox-caption');
+    const prevBtn = document.getElementById('lightbox-prev-btn');
+    const nextBtn = document.getElementById('lightbox-next-btn');
+    const dotsWrap = document.getElementById('lightbox-dots');
+    if (!modal || !imgEl) return;
+
+    const total = _lightboxState.urls.length;
+    if (!total) return;
+
+    const idx = ((_lightboxState.index % total) + total) % total;
+    _lightboxState.index = idx;
+
+    imgEl.src = _lightboxState.urls[idx];
+    imgEl.alt = _lightboxState.caption
+        ? `${_lightboxState.caption} (${idx + 1}/${total})`
+        : `Image ${idx + 1} of ${total}`;
+
+    if (counterEl) {
+        counterEl.textContent = `${idx + 1}/${total}`;
+        counterEl.classList.toggle('hidden', total <= 1);
+    }
+    if (captionEl) captionEl.textContent = _lightboxState.caption || '';
+
+    const multi = total > 1;
+    if (prevBtn) prevBtn.classList.toggle('hidden', !multi);
+    if (nextBtn) nextBtn.classList.toggle('hidden', !multi);
+
+    if (dotsWrap) {
+        if (!multi) {
+            dotsWrap.innerHTML = '';
+            dotsWrap.classList.add('hidden');
+        } else {
+            dotsWrap.classList.remove('hidden');
+            dotsWrap.innerHTML = _lightboxState.urls
+                .map(
+                    (_, i) =>
+                        `<button type="button" class="report-lightbox__dot ${i === idx ? 'is-active' : ''}" data-lightbox-dot="${i}" aria-label="Image ${i + 1}"></button>`
+                )
+                .join('');
+            dotsWrap.querySelectorAll('[data-lightbox-dot]').forEach((dot) => {
+                dot.addEventListener('click', (ev) => {
+                    ev.preventDefault();
+                    ev.stopPropagation();
+                    _lightboxState.index = parseInt(dot.getAttribute('data-lightbox-dot') || '0', 10) || 0;
+                    renderLightboxState();
+                });
+            });
+        }
+    }
+}
+
+window.openImageLightbox = function(urls, startIndex = 0, caption = '') {
+    const cleanUrls = Array.isArray(urls) ? urls.filter(Boolean) : [];
+    if (!cleanUrls.length) return;
+    const modal = document.getElementById('image-lightbox-modal');
+    if (!modal) return;
+
+    _lightboxState.lastFocused = document.activeElement;
+    _lightboxState.urls = cleanUrls;
+    _lightboxState.index = startIndex || 0;
+    _lightboxState.caption = caption || '';
+
+    modal.classList.remove('hidden');
+    document.body.style.overflow = 'hidden';
+    renderLightboxState();
+    modal.focus({ preventScroll: true });
+};
+
+window.closeImageLightbox = function() {
+    const modal = document.getElementById('image-lightbox-modal');
+    if (!modal || modal.classList.contains('hidden')) return;
+    modal.classList.add('hidden');
+    document.body.style.overflow = '';
+    if (_lightboxState.lastFocused && typeof _lightboxState.lastFocused.focus === 'function') {
+        _lightboxState.lastFocused.focus({ preventScroll: true });
+    }
+};
+
+window.stepImageLightbox = function(delta, evt) {
+    if (evt) {
+        evt.preventDefault();
+        evt.stopPropagation();
+    }
+    if (_lightboxState.urls.length <= 1) return;
+    _lightboxState.index += delta;
+    renderLightboxState();
+};
+
+function initImageLightbox() {
+    const modal = document.getElementById('image-lightbox-modal');
+    const stage = document.getElementById('lightbox-stage');
+    if (!modal || modal.dataset.bound === '1') return;
+    modal.dataset.bound = '1';
+
+    modal.addEventListener('click', (ev) => {
+        if (ev.target === modal || ev.target === stage) {
+            window.closeImageLightbox();
+        }
+    });
+
+    if (stage) {
+        let startX = 0;
+        let startY = 0;
+        stage.addEventListener('touchstart', (ev) => {
+            if (!ev.touches || ev.touches.length !== 1) return;
+            startX = ev.touches[0].clientX;
+            startY = ev.touches[0].clientY;
+        }, { passive: true });
+        stage.addEventListener('touchend', (ev) => {
+            if (!ev.changedTouches || !ev.changedTouches.length) return;
+            const dx = ev.changedTouches[0].clientX - startX;
+            const dy = ev.changedTouches[0].clientY - startY;
+            if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) {
+                window.stepImageLightbox(dx < 0 ? 1 : -1);
+            }
+        }, { passive: true });
+    }
+}
 
 /* ==========================================================================
    7. Smart Scroll Navbar (Hide on Scroll Down • Reappear on Scroll Up)
@@ -1624,10 +2529,30 @@ window.closeCertificateModal = function() {
    8. Global Modal Keyboard & Backdrop Click Dismissal
    ========================================================================== */
 document.addEventListener('keydown', (e) => {
+    const lightbox = document.getElementById('image-lightbox-modal');
+    if (lightbox && !lightbox.classList.contains('hidden')) {
+        if (e.key === 'Escape') {
+            e.preventDefault();
+            window.closeImageLightbox();
+            return;
+        }
+        if (e.key === 'ArrowLeft') {
+            e.preventDefault();
+            window.stepImageLightbox(-1);
+            return;
+        }
+        if (e.key === 'ArrowRight') {
+            e.preventDefault();
+            window.stepImageLightbox(1);
+            return;
+        }
+    }
+
     if (e.key === 'Escape') {
         if (typeof closeSettingsModal === 'function') closeSettingsModal();
         if (typeof closeIssueMapModal === 'function') closeIssueMapModal();
         if (typeof closeReportModal === 'function') closeReportModal();
+        if (typeof closeEditReportModal === 'function') closeEditReportModal();
         if (typeof closeCampaignModal === 'function') closeCampaignModal();
         if (typeof closeCertificateModal === 'function') closeCertificateModal();
         if (typeof closeMobileNav === 'function') closeMobileNav();
@@ -1636,7 +2561,7 @@ document.addEventListener('keydown', (e) => {
 
 // Click outside modal content or mobile drawer to dismiss
 document.addEventListener('click', (e) => {
-    ['settings-modal', 'issue-map-modal', 'report-modal', 'campaign-modal', 'certificate-modal'].forEach(modalId => {
+    ['settings-modal', 'issue-map-modal', 'report-modal', 'edit-report-modal', 'campaign-modal', 'certificate-modal'].forEach(modalId => {
         const modal = document.getElementById(modalId);
         if (modal && !modal.classList.contains('hidden') && e.target === modal) {
             modal.classList.add('hidden');
@@ -1892,6 +2817,9 @@ document.addEventListener('click', (e) => {
    ========================================================================== */
 (function () {
     const pageCache = new Map();
+    window.invalidateSpaCache = function () {
+        pageCache.clear();
+    };
 
     async function navigateSmooth(url, pushState = true) {
         const shell = document.getElementById('page-content-shell');
@@ -1936,6 +2864,10 @@ document.addEventListener('click', (e) => {
             if (typeof window.initKpiPieChart === 'function') window.initKpiPieChart();
             setupPhotoPreviewAndAIVerifier();
             initReportFormHandler();
+            initEditReportFormHandler();
+            initReportCarousels();
+            initReportCardTruncation();
+            initImageLightbox();
         };
 
         if (pageCache.has(url)) {
@@ -2216,10 +3148,25 @@ window.openNearMeModal = function () {
                             </div>
                             <a href="/issues/${it.id}/" class="block text-xs font-extrabold text-slate-900 hover:text-teal-700 line-clamp-2">${it.title}</a>
                             <div class="text-[11px] text-slate-500 truncate">📍 ${it.address || it.ward}</div>
-                            <div class="flex items-center justify-between pt-1">
-                                <button type="button" onclick="handleUpvote('${it.id}', this)" class="pro-btn px-2.5 py-1 bg-teal-600 hover:bg-teal-700 text-white text-[11px]">
-                                    ▲ <span class="upvote-text">${it.upvotes} Upvotes</span>
-                                </button>
+                            <div class="flex items-center justify-between gap-2 pt-1">
+                                <div class="flex items-center gap-1.5"
+                                     data-vote-widget="${it.id}"
+                                     data-user-vote="${it.user_vote || ''}"
+                                     data-upvotes="${it.upvotes || 0}"
+                                     data-downvotes="${it.downvotes || 0}">
+                                    <button type="button"
+                                            data-vote-btn="up"
+                                            onclick="handleVote('${it.id}', 'up', this, event)"
+                                            class="report-vote-btn report-vote-btn--up report-vote-btn--compact ${it.user_vote === 'up' ? 'is-active' : ''}">
+                                        ▲ <span class="upvote-text font-mono-code" data-upvote-count>${it.upvotes || 0}</span>
+                                    </button>
+                                    <button type="button"
+                                            data-vote-btn="down"
+                                            onclick="handleVote('${it.id}', 'down', this, event)"
+                                            class="report-vote-btn report-vote-btn--down report-vote-btn--compact ${it.user_vote === 'down' ? 'is-active' : ''}">
+                                        ▼ <span class="downvote-text font-mono-code" data-downvote-count>${it.downvotes || 0}</span>
+                                    </button>
+                                </div>
                                 <a href="/issues/${it.id}/" class="text-[11px] font-bold text-teal-700 hover:underline">View Post &rarr;</a>
                             </div>
                         </div>
@@ -2243,3 +3190,36 @@ window.closeNearMeModal = function () {
     const modal = document.getElementById('near-me-modal');
     if (modal) modal.classList.add('hidden');
 };
+
+/* ==========================================================================
+   Leaderboard Clickable Member Rows & Keyboard Accessibility
+   ========================================================================== */
+function initLeaderboardProfileLinks() {
+    document.addEventListener('click', (e) => {
+        const row = e.target.closest('.board-clickable-row[data-profile-url]');
+        if (!row) return;
+        if (e.target.closest('a, button, input, select, textarea')) return;
+
+        const selection = window.getSelection ? window.getSelection().toString().trim() : '';
+        if (selection.length > 0) return;
+
+        const url = row.getAttribute('data-profile-url');
+        if (!url) return;
+
+        if (e.metaKey || e.ctrlKey) {
+            window.open(url, '_blank', 'noopener');
+        } else {
+            window.location.href = url;
+        }
+    });
+
+    document.addEventListener('keydown', (e) => {
+        if (e.key !== 'Enter' && e.key !== ' ') return;
+        const row = e.target.closest('.board-clickable-row[data-profile-url]');
+        if (!row || e.target !== row) return;
+        const url = row.getAttribute('data-profile-url');
+        if (!url) return;
+        e.preventDefault();
+        window.location.href = url;
+    });
+}

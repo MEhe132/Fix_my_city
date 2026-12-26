@@ -16,7 +16,7 @@
 
 <section class="board-podium-grid" aria-label="{% trans 'Top contributing citizens' %}">
     {% for citizen in citizen_leaders|slice:":3" %}
-    <article class="board-podium-card {% if forloop.first %}board-podium-card--leader{% endif %}">
+    <article class="board-podium-card board-podium-card--clickable {% if forloop.first %}board-podium-card--leader{% endif %}" data-profile-url="{{ citizen.profile_url }}">
         <div class="board-podium-top">
             <span class="board-rank-tag">
                 {% if forloop.counter == 1 %}
@@ -33,7 +33,7 @@
             </span>
         </div>
 
-        <div class="board-podium-person">
+        <a href="{{ citizen.profile_url }}" class="board-podium-person board-podium-link" aria-label="{% trans 'View profile' %}: {{ citizen.name }}">
             <div class="board-avatar" aria-hidden="true">
                 {% if citizen.has_custom_avatar %}
                     <img src="{{ citizen.avatar_url }}" alt="{{ citizen.name }}" width="46" height="46" loading="lazy">
@@ -45,7 +45,7 @@
                 <h3 class="board-person-name">{{ citizen.name }}</h3>
                 <p class="board-person-role">{{ citizen.role_label }}</p>
             </div>
-        </div>
+        </a>
 
         <div class="board-podium-ward" title="{{ citizen.ward_label }}">
             {{ citizen.ward_label }}
@@ -93,12 +93,12 @@
             </thead>
             <tbody id="citizen-standings-tbody">
                 {% for citizen in citizen_leaders %}
-                <tr {% if forloop.counter > 20 %}class="citizen-extra-row hidden"{% endif %}>
+                <tr class="board-clickable-row{% if forloop.counter > 20 %} citizen-extra-row hidden{% endif %}" data-profile-url="{{ citizen.profile_url }}" tabindex="0" role="link" aria-label="{% trans 'View profile' %}: {{ citizen.name }}">
                     <td>
                         <span class="board-rank-num">{{ forloop.counter|stringformat:"02d" }}</span>
                     </td>
                     <td>
-                        <div class="board-member-cell">
+                        <a href="{{ citizen.profile_url }}" class="board-member-cell board-member-link">
                             <div class="board-avatar board-avatar--sm" aria-hidden="true">
                                 {% if citizen.has_custom_avatar %}
                                     <img src="{{ citizen.avatar_url }}" alt="{{ citizen.name }}" width="34" height="34" loading="lazy">
@@ -110,7 +110,7 @@
                                 <div class="board-cell-primary">{{ citizen.name }}</div>
                                 <div class="board-cell-secondary">{{ citizen.role_label }}</div>
                             </div>
-                        </div>
+                        </a>
                     </td>
                     <td>
                         <div class="board-cell-primary">{{ citizen.ward_label }}</div>

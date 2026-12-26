@@ -266,23 +266,44 @@
             </button>
         </div>
 
-        <form id="report-form" action="{% url 'create_issue' %}" method="POST" enctype="multipart/form-data" class="space-y-4" data-authenticated="{% if user.is_authenticated %}1{% else %}0{% endif %}" data-verified-phone="{{ verified_reporter_phone }}">
+        <form id="report-form" action="{% url 'create_issue' %}" method="POST" enctype="multipart/form-data" class="space-y-4" data-authenticated="{% if user.is_authenticated %}1{% else %}0{% endif %}" data-verified-phone="{{ verified_reporter_phone }}" data-max-images="{{ max_images|default:5 }}">
             {% csrf_token %}
 
-            <!-- STEP 1: Take Photo -->
-            <div id="report-step-1" class="space-y-3">
-                <label for="photo-file-input" id="photo-dropzone" class="border-2 border-dashed border-teal-600/60 rounded-2xl p-6 text-center bg-teal-50/40 hover:bg-teal-50 transition cursor-pointer flex flex-col items-center gap-2.5 block">
-                    <input type="file" name="photo" id="photo-file-input" accept="image/*" capture="environment" class="hidden">
-                    <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="text-teal-700" aria-hidden="true">
+            <!-- STEP 1: Take / Upload Up to 5 Photos -->
+            <div id="report-step-1" class="space-y-3" data-multi-uploader="create" data-max-images="{{ max_images|default:5 }}">
+                <div class="flex items-center justify-between gap-2">
+                    <span class="text-xs font-extrabold text-slate-800">{% trans "Photographic Evidence (Up to 5)" %}</span>
+                    <span id="create-image-counter" data-uploader-counter class="report-upload-counter font-mono-code">0/5 {% trans "images" %}</span>
+                </div>
+
+                <div id="photo-dropzone" data-uploader-dropzone class="border-2 border-dashed border-teal-600/60 rounded-2xl p-5 text-center bg-teal-50/40 hover:bg-teal-50 transition flex flex-col items-center gap-2.5">
+                    <input type="file" name="photos" id="photo-file-input" data-uploader-input accept="image/*" multiple class="hidden">
+                    <input type="file" id="photo-camera-input" data-uploader-camera accept="image/*" capture="environment" class="hidden">
+
+                    <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="text-teal-700" aria-hidden="true">
                         <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
                         <circle cx="12" cy="13" r="4"/>
                     </svg>
                     <div>
-                        <div class="text-sm font-extrabold text-slate-900">{% trans "Tap to Take On-Site Photo" %}</div>
-                        <div class="text-[11px] text-slate-600 mt-0.5">{% trans "Auto-compressed under 400 KB for fast upload on mobile data" %}</div>
+                        <div class="text-sm font-extrabold text-slate-900">{% trans "Add On-Site Photos (Max 5)" %}</div>
+                        <div class="text-[11px] text-slate-600 mt-0.5">{% trans "Auto-compressed under 400 KB • Preview and remove before submitting" %}</div>
                     </div>
-                    <img id="photo-preview" class="w-full h-44 object-cover rounded-xl hidden border border-slate-200 mt-2" alt="{% trans 'Photo Preview' %}">
-                </label>
+
+                    <div class="flex flex-wrap items-center justify-center gap-2 pt-1">
+                        <button type="button" data-trigger-gallery class="pro-btn px-3.5 py-2 bg-teal-700 hover:bg-teal-800 text-white text-xs font-extrabold">
+                            🖼️ {% trans "Select Photos" %}
+                        </button>
+                        <button type="button" data-trigger-camera class="pro-btn px-3.5 py-2 bg-white hover:bg-slate-50 border border-slate-300 text-slate-800 text-xs font-bold">
+                            📷 {% trans "Take Photo" %}
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Clear Error Banner for >5 Limit or Invalid/AI Image -->
+                <div id="create-image-error" data-uploader-error class="hidden text-xs font-bold p-3 rounded-xl bg-rose-50 text-rose-800 border border-rose-300" role="alert"></div>
+
+                <!-- Live Multi-Image Thumbnail Preview Grid with Remove Buttons -->
+                <div id="create-photo-preview-grid" data-uploader-grid class="report-upload-grid hidden" aria-live="polite"></div>
 
                 <div id="compression-status" class="hidden text-[11px] font-bold text-teal-800 bg-teal-50 border border-teal-200 px-3 py-2 rounded-lg"></div>
 

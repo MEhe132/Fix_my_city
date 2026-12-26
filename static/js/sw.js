@@ -117,8 +117,14 @@ async function replayOutboxInSW() {
     for (const item of items) {
         const fd = new FormData();
         Object.entries(item.fields || {}).forEach(([k, v]) => fd.append(k, v));
-        if (item.photoBlob) {
-            fd.append('photo', item.photoBlob, item.photoName || 'offline_report.jpg');
+        if (Array.isArray(item.photoBlobs) && item.photoBlobs.length > 0) {
+            item.photoBlobs.slice(0, 5).forEach((entry) => {
+                if (entry && entry.blob) {
+                    fd.append('photos', entry.blob, entry.name || 'offline_report.jpg');
+                }
+            });
+        } else if (item.photoBlob) {
+            fd.append('photos', item.photoBlob, item.photoName || 'offline_report.jpg');
         }
         try {
             const res = await fetch(item.actionUrl || '/create/', {

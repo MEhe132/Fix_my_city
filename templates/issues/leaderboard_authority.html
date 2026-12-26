@@ -16,7 +16,7 @@
 
 <section class="board-podium-grid" aria-label="{% trans 'Top performing authorities' %}">
     {% for leader in authority_leaders|slice:":3" %}
-    <article class="board-podium-card {% if forloop.first %}board-podium-card--leader{% endif %}">
+    <article class="board-podium-card board-podium-card--clickable {% if forloop.first %}board-podium-card--leader{% endif %}" data-profile-url="{{ leader.profile_url }}">
         <div class="board-podium-top">
             <span class="board-rank-tag">
                 {% if forloop.counter == 1 %}
@@ -33,7 +33,7 @@
             </span>
         </div>
 
-        <div class="board-podium-person">
+        <a href="{{ leader.profile_url }}" class="board-podium-person board-podium-link" aria-label="{% trans 'View profile' %}: {{ leader.name }}">
             <div class="board-avatar" aria-hidden="true">
                 {% if leader.has_custom_avatar %}
                     <img src="{{ leader.avatar_url }}" alt="{{ leader.name }}" width="46" height="46" loading="lazy">
@@ -45,7 +45,7 @@
                 <h3 class="board-person-name">{{ leader.name }}</h3>
                 <p class="board-person-role">{{ leader.designation }}</p>
             </div>
-        </div>
+        </a>
 
         <div class="board-podium-ward" title="{{ leader.ward_label }}">
             {{ leader.ward_label }}
@@ -93,12 +93,12 @@
             </thead>
             <tbody>
                 {% for leader in authority_leaders %}
-                <tr>
+                <tr class="board-clickable-row" data-profile-url="{{ leader.profile_url }}" tabindex="0" role="link" aria-label="{% trans 'View profile' %}: {{ leader.name }}">
                     <td>
                         <span class="board-rank-num">{{ forloop.counter|stringformat:"02d" }}</span>
                     </td>
                     <td>
-                        <div class="board-member-cell">
+                        <a href="{{ leader.profile_url }}" class="board-member-cell board-member-link">
                             <div class="board-avatar board-avatar--sm" aria-hidden="true">
                                 {% if leader.has_custom_avatar %}
                                     <img src="{{ leader.avatar_url }}" alt="{{ leader.name }}" width="34" height="34" loading="lazy">
@@ -110,7 +110,7 @@
                                 <div class="board-cell-primary">{{ leader.name }}</div>
                                 <div class="board-cell-secondary">{{ leader.designation }}</div>
                             </div>
-                        </div>
+                        </a>
                     </td>
                     <td>
                         <div class="board-cell-primary">{{ leader.ward_label }}</div>

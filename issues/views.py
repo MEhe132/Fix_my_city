@@ -5,6 +5,8 @@ formal PDF petitions, municipal authority dashboard, and public ward accountabil
 """
 
 from datetime import timedelta
+import json
+from PIL import Image as PilImage, UnidentifiedImageError
 from django.conf import settings
 from django.db import IntegrityError, transaction
 from django.shortcuts import render, redirect, get_object_or_404
@@ -19,7 +21,7 @@ from django.utils.http import url_has_allowed_host_and_scheme
 from django.utils.translation import gettext as _, gettext_lazy
 from django.views.decorators.csrf import csrf_protect
 from django.views.decorators.http import require_POST
-from .models import Issue, Ward, Department, Upvote, StatusHistory, CustomUser, OTPRecord, hash_nid
+from .models import Issue, IssueImage, Ward, Department, Upvote, StatusHistory, CustomUser, OTPRecord, hash_nid
 from .forms import (
     IssueForm, MunicipalTriageForm, CitizenRegistrationForm,
     OfficialRegistrationForm, LoginForm, OTPVerifyForm, UserProfileUpdateForm
@@ -243,25 +245,81 @@ def _build_top_contributors(limit=6):
     return result
 
 
+def _get_user_votes_map(request, issue_ids):
+    """
+    Returns {issue_id: 'up' | 'down'} for the current authenticated user or session.
+    Ensures report cards, detail pages, and map modals render consistent active vote states.
+    """
+    ids = [int(i) for i in issue_ids if i is not None]
+    if not ids:
+        return {}
+
+    user = request.user if request.user.is_authenticated else None
+    session_key = request.session.session_key
+
+    if user and session_key:
+        rows = Upvote.objects.filter(
+            Q(issue_id__in=ids) & (Q(user=user) | Q(session_key=session_key))
+        ).values('issue_id', 'user_id', 'vote_type')
+    elif user:
+        rows = Upvote.objects.filter(issue_id__in=ids, user=user).values('issue_id', 'user_id', 'vote_type')
+    elif session_key:
+        rows = Upvote.objects.filter(issue_id__in=ids, session_key=session_key).values('issue_id', 'user_id', 'vote_type')
+    else:
+        return {}
+
+    votes_map = {}
+    for row in rows:
+        iid = row['issue_id']
+        # Prefer explicit user-bound vote row over session fallback
+        if iid not in votes_map or (user and row['user_id'] == user.id):
+            votes_map[iid] = row['vote_type'] or 'up'
+    return votes_map
+
+
+def _can_user_edit_issue(request, issue):
+    """Checks whether the current user or OTP-verified guest reporter owns this report."""
+    if request.user.is_authenticated:
+        return bool(request.user.is_superuser or (issue.reporter_id and issue.reporter_id == request.user.id))
+    verified_phone = request.session.get('verified_reporter_phone', '')
+    if verified_phone and issue.reporter_id is None and issue.reporter_phone and issue.reporter_phone == verified_phone:
+        return True
+    return False
+
+
+def _attach_card_presentation_data(request, issues_iterable):
+    """Attaches gallery_list, gallery_urls_json, and user_vote to an iterable of Issue instances."""
+    issues_list = list(issues_iterable)
+    votes_map = _get_user_votes_map(request, [iss.id for iss in issues_list])
+    for iss in issues_list:
+        gallery = iss.gallery_images
+        iss.gallery_list = gallery
+        iss.gallery_urls_json = json.dumps([g['url'] for g in gallery])
+        iss.user_vote = votes_map.get(iss.id, '')
+    return issues_list
+
+
 def category_issues_view(request, category_key):
     """
     Dedicated page for a specific problem category (e.g., Road, Bridge, Streetlight).
-    Displays all reported posts in that category as 3-column 3:5 cards.
+    Displays all reported posts in that category as responsive, structured report cards.
     """
     cat_meta = next(
         ({'key': k, 'title': t, 'subtitle': s, 'image': f'img/categories/{img}'}
          for k, t, s, img in CATEGORY_CARDS if k == category_key),
         {'key': category_key, 'title': category_key, 'subtitle': 'Civic infrastructure reports', 'image': 'img/categories/other.jpg'}
     )
-    issues = Issue.objects.select_related('ward', 'department', 'reporter').filter(
+    qs = Issue.objects.select_related('ward', 'department', 'reporter').prefetch_related('images').filter(
         category=category_key
     ).order_by('-upvotes_count', '-created_at')
+    issues_list = _attach_card_presentation_data(request, qs)
+    open_count = sum(1 for iss in issues_list if iss.status not in ('Resolved', 'Rejected'))
 
     return render(request, 'issues/category_issues.html', {
         'category': cat_meta,
-        'issues': issues,
-        'total_count': issues.count(),
-        'open_count': issues.exclude(status__in=['Resolved', 'Rejected']).count(),
+        'issues': issues_list,
+        'total_count': len(issues_list),
+        'open_count': open_count,
     })
 
 
@@ -275,7 +333,7 @@ def index_view(request):
     search_query = request.GET.get('search', '').strip()
     sort_by = request.GET.get('sort', 'upvotes')
 
-    issues = Issue.objects.select_related('ward', 'department').all()
+    issues = Issue.objects.select_related('ward', 'department').prefetch_related('images').all()
 
     if ward_filter and ward_filter != 'all':
         issues = issues.filter(ward__id=ward_filter)
@@ -339,6 +397,7 @@ def index_view(request):
         'search_query': search_query,
         'sort_by': sort_by,
         'form': form,
+        'max_images': Issue.MAX_IMAGES,
         'verified_reporter_phone': request.session.get('verified_reporter_phone', ''),
     }
     return render(request, 'issues/index.html', context)
@@ -347,9 +406,12 @@ def index_view(request):
 def issue_detail_view(request, issue_id):
     """
     Dedicated SEO-Indexable public page for an individual civic issue.
-    Shows timeline, evidence photo, verification badge, and citizen action buttons.
+    Shows timeline, evidence slideshow, verification badge, and citizen action buttons.
     """
-    issue = get_object_or_404(Issue.objects.select_related('ward', 'department', 'reporter'), id=issue_id)
+    issue = get_object_or_404(
+        Issue.objects.select_related('ward', 'department', 'reporter').prefetch_related('images'),
+        id=issue_id,
+    )
     history = issue.status_logs.select_related('changed_by').all().order_by('timestamp')
     campaign = generate_social_campaign_data(issue, request)
     triage_form = MunicipalTriageForm(initial={
@@ -357,9 +419,22 @@ def issue_detail_view(request, issue_id):
         'department': issue.department,
         'resolution_notes': issue.resolution_notes
     })
+    gallery = issue.gallery_images
+    issue.gallery_list = gallery
+    issue.gallery_urls_json = json.dumps([g['url'] for g in gallery])
+    user_vote = _get_user_votes_map(request, [issue.id]).get(issue.id, '')
+    issue.user_vote = user_vote
+    can_edit_issue = _can_user_edit_issue(request, issue)
 
     context = {
         'issue': issue,
+        'gallery_images': gallery,
+        'gallery_images_json': json.dumps(gallery),
+        'gallery_urls_json': issue.gallery_urls_json,
+        'user_vote': user_vote,
+        'can_edit_issue': can_edit_issue,
+        'edit_form': IssueForm(instance=issue) if can_edit_issue else None,
+        'max_images': Issue.MAX_IMAGES,
         'history': history,
         'campaign': campaign,
         'triage_form': triage_form,
@@ -436,11 +511,61 @@ def verify_report_otp_api(request):
     return JsonResponse({'status': 'error', 'message': res['message']}, status=400)
 
 
+def _collect_uploaded_images(request):
+    """
+    Collects uploaded image files from both `photos` (multi-file input) and `photo` (legacy single-file input),
+    preserving upload order without duplicates.
+    """
+    collected = []
+    seen_ids = set()
+    for field_name in ('photos', 'photo'):
+        for f in request.FILES.getlist(field_name):
+            if f and getattr(f, 'size', 0) > 0 and id(f) not in seen_ids:
+                seen_ids.add(id(f))
+                collected.append(f)
+    return collected
+
+
+def _validate_uploaded_images(files):
+    """
+    Verifies every uploaded file is a valid image and passes the civic AI/EXIF verification pipeline.
+    Returns (verifications_list, error_dict_or_None).
+    """
+    verifications = []
+    for f in files:
+        try:
+            if hasattr(f, 'seek'):
+                f.seek(0)
+            img = PilImage.open(f)
+            img.verify()
+            if hasattr(f, 'seek'):
+                f.seek(0)
+        except (UnidentifiedImageError, OSError, ValueError):
+            return None, {
+                'ai_flagged': False,
+                'message': _('Invalid image file uploaded. Please select valid JPG, PNG, or WebP images.'),
+            }
+
+        verification = verify_civic_image(f)
+        if hasattr(f, 'seek'):
+            f.seek(0)
+
+        if not verification['is_genuine']:
+            error_msg = verification.get(
+                'alert_message',
+                _("⚠️ Image detected as AI-generated or digital art. Please upload a genuine on-site photograph.")
+            )
+            return None, {'ai_flagged': True, 'message': error_msg}
+        verifications.append(verification)
+
+    return verifications, None
+
+
 @require_POST
 @csrf_protect
 def create_issue_view(request):
     """
-    Processes 3-Step Mobile Issue Submission:
+    Processes 3-Step Mobile Issue Submission (up to 5 images per report):
     Allows either an authenticated user OR phone-number OTP verification (no full account needed).
     """
     verified_phone = request.session.get('verified_reporter_phone', '')
@@ -464,74 +589,105 @@ def create_issue_view(request):
             messages.error(request, msg)
             return redirect('index')
 
-    form = IssueForm(request.POST, request.FILES)
-    photo_file = request.FILES.get('photo')
+    uploaded_files = _collect_uploaded_images(request)
+    if len(uploaded_files) > Issue.MAX_IMAGES:
+        msg = _('You can upload a maximum of %(max)s images per report.') % {'max': Issue.MAX_IMAGES}
+        if request.headers.get('x-requested-with') == 'XMLHttpRequest':
+            return JsonResponse({
+                'status': 'error',
+                'max_images_exceeded': True,
+                'max_images': Issue.MAX_IMAGES,
+                'message': msg,
+            }, status=400)
+        messages.error(request, msg)
+        return redirect('index')
+
+    form = IssueForm(request.POST)
 
     if form.is_valid():
-        issue = form.save(commit=False)
+        verifications, err = _validate_uploaded_images(uploaded_files)
+        if err:
+            if request.headers.get('x-requested-with') == 'XMLHttpRequest':
+                return JsonResponse({
+                    'status': 'error',
+                    'ai_flagged': err.get('ai_flagged', False),
+                    'message': err['message'],
+                }, status=400)
+            messages.error(request, err['message'])
+            return redirect('index')
 
-        # Link logged-in reporter or phone-OTP verified reporter
-        if request.user.is_authenticated:
-            issue.reporter = request.user
-            if not issue.reporter_name or issue.reporter_name == 'Anonymous Citizen':
-                issue.reporter_name = request.user.get_full_name() or request.user.username
-            if not issue.reporter_phone and request.user.phone_number:
-                issue.reporter_phone = request.user.phone_number
-        elif verified_phone:
-            issue.reporter_phone = verified_phone
+        with transaction.atomic():
+            issue = form.save(commit=False)
 
-        # 1. Combine AI Verification & Hardware EXIF Pipeline
-        if photo_file:
-            verification = verify_civic_image(photo_file)
+            # Link logged-in reporter or phone-OTP verified reporter
+            if request.user.is_authenticated:
+                issue.reporter = request.user
+                if not issue.reporter_name or issue.reporter_name == 'Anonymous Citizen':
+                    issue.reporter_name = request.user.get_full_name() or request.user.username
+                if not issue.reporter_phone and request.user.phone_number:
+                    issue.reporter_phone = request.user.phone_number
+            elif verified_phone:
+                issue.reporter_phone = verified_phone
 
-            if not verification['is_genuine']:
-                error_msg = verification.get(
-                    'alert_message',
-                    _("⚠️ Image detected as AI-generated or digital art. Please upload a genuine on-site photograph.")
+            # Apply AI Verification & Hardware EXIF metadata from primary photo
+            if verifications:
+                primary_ver = verifications[0]
+                issue.verification_status = primary_ver['verification_status']
+                issue.ai_confidence_score = primary_ver['confidence_score']
+                issue.camera_make = primary_ver['camera_make']
+                issue.camera_model = primary_ver['camera_model']
+                issue.exif_timestamp = primary_ver['exif_timestamp']
+
+                gps_ver = next((v for v in verifications if v.get('lat') and v.get('lng')), None)
+                if gps_ver and (not issue.latitude or issue.latitude in (23.8103, 23.6070)):
+                    issue.latitude = gps_ver['lat']
+                    issue.longitude = gps_ver['lng']
+
+            # Faridpur Sadar center default fallback
+            if not issue.latitude or not issue.longitude:
+                issue.latitude = 23.6070
+                issue.longitude = 89.8429
+
+            # Auto-assign nearest ward if omitted in quick 3-step flow
+            if not issue.ward_id:
+                issue.ward = _find_nearest_ward(issue.latitude, issue.longitude)
+
+            issue.save()
+
+            created_images = []
+            for idx, img_file in enumerate(uploaded_files):
+                if hasattr(img_file, 'seek'):
+                    img_file.seek(0)
+                created_images.append(
+                    IssueImage.objects.create(issue=issue, image=img_file, order=idx)
                 )
-                if request.headers.get('x-requested-with') == 'XMLHttpRequest':
-                    return JsonResponse({'status': 'error', 'ai_flagged': True, 'message': error_msg}, status=400)
-                messages.error(request, error_msg)
-                return redirect('index')
 
-            issue.verification_status = verification['verification_status']
-            issue.ai_confidence_score = verification['confidence_score']
-            issue.camera_make = verification['camera_make']
-            issue.camera_model = verification['camera_model']
-            issue.exif_timestamp = verification['exif_timestamp']
+            if created_images:
+                issue.photo.name = created_images[0].image.name
+                issue.save(update_fields=['photo'])
 
-            if verification['lat'] and verification['lng'] and (not issue.latitude or issue.latitude in (23.8103, 23.6070)):
-                issue.latitude = verification['lat']
-                issue.longitude = verification['lng']
+            if request.user.is_authenticated:
+                request.user.credit_score = (request.user.credit_score or 100) + 35
+                if not request.user.authority_prize_title:
+                    ward_tag = issue.ward.ward_number if issue.ward else "Municipal"
+                    request.user.authority_prize_title = f"Prized by {ward_tag} Authority • Active Civic Reporter"
+                request.user.save(update_fields=['credit_score', 'authority_prize_title'])
 
-        # Faridpur Sadar center default fallback
-        if not issue.latitude or not issue.longitude:
-            issue.latitude = 23.6070
-            issue.longitude = 89.8429
-
-        # Auto-assign nearest ward if omitted in quick 3-step flow
-        if not issue.ward_id:
-            issue.ward = _find_nearest_ward(issue.latitude, issue.longitude)
-
-        issue.save()
-
-        if request.user.is_authenticated:
-            request.user.credit_score = (request.user.credit_score or 100) + 35
-            if not request.user.authority_prize_title:
-                ward_tag = issue.ward.ward_number if issue.ward else "Municipal"
-                request.user.authority_prize_title = f"Prized by {ward_tag} Authority • Active Civic Reporter"
-            request.user.save(update_fields=['credit_score', 'authority_prize_title'])
-
-        StatusHistory.objects.create(
-            issue=issue,
-            changed_by=request.user if request.user.is_authenticated else None,
-            old_status='Created',
-            new_status=issue.status,
-            comment=f"Report logged by {issue.reporter_name}. Verification: {issue.verification_status}."
-        )
+            StatusHistory.objects.create(
+                issue=issue,
+                changed_by=request.user if request.user.is_authenticated else None,
+                old_status='Created',
+                new_status=issue.status,
+                comment=f"Report logged by {issue.reporter_name} ({len(created_images)}/{Issue.MAX_IMAGES} photo(s)). Verification: {issue.verification_status}."
+            )
 
         if request.headers.get('x-requested-with') == 'XMLHttpRequest':
-            return JsonResponse({'status': 'success', 'issue_id': issue.id, 'redirect_url': f'/issues/{issue.id}/'})
+            return JsonResponse({
+                'status': 'success',
+                'issue_id': issue.id,
+                'image_count': len(uploaded_files),
+                'redirect_url': f'/issues/{issue.id}/',
+            })
 
         messages.success(request, _("Issue #%(id)s registered successfully!") % {'id': issue.id})
         return redirect('issue_detail', issue_id=issue.id)
@@ -541,6 +697,166 @@ def create_issue_view(request):
         return JsonResponse({'status': 'error', 'errors': errors, 'message': _('Please enter a category and short note.')}, status=400)
     messages.error(request, _("Please check the form inputs."))
     return redirect('index')
+
+
+@require_POST
+@csrf_protect
+def edit_issue_view(request, issue_id):
+    """
+    Allows the report owner (or administrator) to update report details and manage photos,
+    strictly enforcing the maximum of 5 images per report (including existing kept images).
+    """
+    issue = get_object_or_404(Issue.objects.prefetch_related('images'), id=issue_id)
+    is_ajax = request.headers.get('x-requested-with') == 'XMLHttpRequest'
+
+    if not _can_user_edit_issue(request, issue):
+        msg = _('You do not have permission to edit this report.')
+        if is_ajax:
+            return JsonResponse({'status': 'error', 'message': msg}, status=403)
+        return HttpResponseForbidden(msg)
+
+    raw_remove = request.POST.getlist('remove_image_ids')
+    remove_ids = set()
+    for val in raw_remove:
+        for token in str(val or '').split(','):
+            cleaned = token.strip()
+            if cleaned:
+                remove_ids.add(cleaned)
+
+    existing_gallery = issue.gallery_images
+    kept_existing = [item for item in existing_gallery if str(item['id']) not in remove_ids]
+    new_files = _collect_uploaded_images(request)
+
+    if len(kept_existing) + len(new_files) > Issue.MAX_IMAGES:
+        msg = _('You can upload a maximum of %(max)s images per report (%(kept)s existing + %(new)s new selected).') % {
+            'max': Issue.MAX_IMAGES,
+            'kept': len(kept_existing),
+            'new': len(new_files),
+        }
+        if is_ajax:
+            return JsonResponse({
+                'status': 'error',
+                'max_images_exceeded': True,
+                'max_images': Issue.MAX_IMAGES,
+                'message': msg,
+            }, status=400)
+        messages.error(request, msg)
+        return redirect('issue_detail', issue_id=issue.id)
+
+    verifications, err = _validate_uploaded_images(new_files)
+    if err:
+        if is_ajax:
+            return JsonResponse({
+                'status': 'error',
+                'ai_flagged': err.get('ai_flagged', False),
+                'message': err['message'],
+            }, status=400)
+        messages.error(request, err['message'])
+        return redirect('issue_detail', issue_id=issue.id)
+
+    if 'description' in request.POST:
+        new_desc = (request.POST.get('description') or '').strip()
+        if not new_desc:
+            msg = _('Description cannot be empty.')
+            if is_ajax:
+                return JsonResponse({'status': 'error', 'message': msg}, status=400)
+            messages.error(request, msg)
+            return redirect('issue_detail', issue_id=issue.id)
+    else:
+        new_desc = None
+
+    with transaction.atomic():
+        if new_desc is not None:
+            issue.description = new_desc
+
+        if 'title' in request.POST:
+            new_title = (request.POST.get('title') or '').strip()
+            if new_title:
+                issue.title = new_title
+
+        valid_categories = {c[0] for c in Issue.CATEGORY_CHOICES}
+        if request.POST.get('category') in valid_categories:
+            issue.category = request.POST['category']
+
+        valid_severities = {s[0] for s in Issue.SEVERITY_CHOICES}
+        if request.POST.get('severity') in valid_severities:
+            issue.severity = request.POST['severity']
+
+        if 'address' in request.POST:
+            issue.address = (request.POST.get('address') or '').strip()
+
+        raw_ward = (request.POST.get('ward') or '').strip()
+        if raw_ward.isdigit():
+            ward_obj = Ward.objects.filter(id=int(raw_ward)).first()
+            if ward_obj:
+                issue.ward = ward_obj
+
+        has_db_images = issue.images.exists()
+        if not has_db_images and issue.photo:
+            if 'legacy-primary' in remove_ids:
+                issue.photo = None
+            elif new_files:
+                migrated = IssueImage(issue=issue, order=0)
+                migrated.image.name = issue.photo.name
+                migrated.save()
+                has_db_images = True
+
+        numeric_remove_ids = [int(rid) for rid in remove_ids if rid.isdigit()]
+        if numeric_remove_ids:
+            IssueImage.objects.filter(issue=issue, id__in=numeric_remove_ids).delete()
+
+        current_count = issue.images.count()
+        for offset, img_file in enumerate(new_files):
+            if hasattr(img_file, 'seek'):
+                img_file.seek(0)
+            IssueImage.objects.create(issue=issue, image=img_file, order=current_count + offset)
+
+        if has_db_images or new_files or numeric_remove_ids:
+            remaining = list(IssueImage.objects.filter(issue=issue).order_by('order', 'id'))
+            for idx, img_obj in enumerate(remaining):
+                if img_obj.order != idx:
+                    img_obj.order = idx
+                    img_obj.save(update_fields=['order'])
+            if remaining:
+                issue.photo.name = remaining[0].image.name
+            else:
+                issue.photo = None
+
+        if verifications and not issue.camera_make:
+            primary_ver = verifications[0]
+            issue.verification_status = primary_ver['verification_status']
+            issue.ai_confidence_score = primary_ver['confidence_score']
+            issue.camera_make = primary_ver['camera_make']
+            issue.camera_model = primary_ver['camera_model']
+            issue.exif_timestamp = primary_ver['exif_timestamp']
+
+        issue.save()
+
+        # Clear prefetch cache so gallery_images reflects updated rows
+        if hasattr(issue, '_prefetched_objects_cache'):
+            issue._prefetched_objects_cache.pop('images', None)
+        final_gallery = issue.gallery_images
+
+        StatusHistory.objects.create(
+            issue=issue,
+            changed_by=request.user if request.user.is_authenticated else None,
+            old_status=issue.status,
+            new_status=issue.status,
+            comment=f"Report details/images updated ({len(final_gallery)}/{Issue.MAX_IMAGES} photo(s)).",
+        )
+
+    if is_ajax:
+        return JsonResponse({
+            'status': 'success',
+            'issue_id': issue.id,
+            'image_count': len(final_gallery),
+            'images': final_gallery,
+            'redirect_url': reverse('issue_detail', args=[issue.id]),
+            'message': _('Report updated successfully.'),
+        })
+
+    messages.success(request, _('Issue #%(id)s updated successfully.') % {'id': issue.id})
+    return redirect('issue_detail', issue_id=issue.id)
 
 
 def verify_image_api(request):
@@ -571,15 +887,19 @@ def api_issues_json(request):
     ward_id = request.GET.get('ward')
     category = request.GET.get('category')
 
-    qs = Issue.objects.select_related('ward').all()
+    qs = Issue.objects.select_related('ward').prefetch_related('images').all()
 
     if ward_id and ward_id != 'all':
         qs = qs.filter(ward_id=ward_id)
     if category and category != 'all':
         qs = qs.filter(category=category)
 
+    issues_list = list(qs)
+    votes_map = _get_user_votes_map(request, [iss.id for iss in issues_list])
+
     data = []
-    for issue in qs:
+    for issue in issues_list:
+        gallery = issue.gallery_images
         data.append({
             'id': issue.id,
             'title': issue.title,
@@ -592,12 +912,183 @@ def api_issues_json(request):
             'ward': issue.ward.ward_number if issue.ward else "Ward Unassigned",
             'ward_name': issue.ward.name if issue.ward else "",
             'upvotes': issue.upvotes_count,
+            'downvotes': issue.downvotes_count,
+            'user_vote': votes_map.get(issue.id, ''),
             'status': issue.status,
             'verification_status': issue.verification_status,
-            'photo_url': issue.photo.url if issue.photo else None,
+            'photo_url': gallery[0]['url'] if gallery else (issue.photo.url if issue.photo else None),
+            'images': [g['url'] for g in gallery],
             'created_at': issue.created_at.strftime('%Y-%m-%d %H:%M')
         })
     return JsonResponse({'issues': data})
+
+
+def _award_upvote_credit_and_check_threshold(issue, voter_user):
+    """
+    Rewards reporter credit (capped per issue so repeat toggles never farm points)
+    and triggers the 10+ upvote municipal escalation threshold once per issue.
+    """
+    if issue.reporter and (not voter_user or voter_user.id != issue.reporter_id):
+        max_credit = getattr(settings, 'MAX_UPVOTE_CREDIT_PER_ISSUE', 50)
+        already_awarded = issue.reporter_credit_awarded or 0
+        credit_delta = min(5, max(0, max_credit - already_awarded))
+        fields_to_update = []
+        if credit_delta > 0:
+            issue.reporter.credit_score = (issue.reporter.credit_score or 100) + credit_delta
+            fields_to_update.append('credit_score')
+            issue.reporter_credit_awarded = already_awarded + credit_delta
+            issue.save(update_fields=['reporter_credit_awarded'])
+        if issue.upvotes_count >= 10 and not issue.reporter.authority_prize_title:
+            ward_tag = issue.ward.ward_number if issue.ward else "Municipal"
+            issue.reporter.authority_prize_title = f"Prized by {ward_tag} Authority • Civic Hero Award"
+            fields_to_update.append('authority_prize_title')
+        if fields_to_update:
+            issue.reporter.save(update_fields=fields_to_update)
+
+    notified = False
+    if issue.upvotes_count >= 10 and not issue.threshold_notified:
+        issue.threshold_notified = True
+        if issue.status == 'Pending Verification':
+            issue.status = 'Under Review'
+        issue.save(update_fields=['threshold_notified', 'status'])
+        send_council_threshold_email(issue)
+        notified = True
+    return notified
+
+
+@require_POST
+@csrf_protect
+def vote_issue_api(request, issue_id):
+    """
+    Unified Upvote / Downvote AJAX endpoint:
+    - Allows each user/session at most one active vote per report.
+    - Clicking the opposite vote removes the previous vote and applies the new vote.
+    - Clicking the same active vote again undoes (removes) it.
+    - Saves votes atomically in the database and prevents duplicate voting.
+    """
+    vote_type = (request.POST.get('vote_type') or '').strip().lower()
+    if not vote_type and request.body:
+        try:
+            payload = json.loads(request.body.decode('utf-8'))
+            if isinstance(payload, dict):
+                vote_type = str(payload.get('vote_type') or '').strip().lower()
+        except (ValueError, UnicodeDecodeError):
+            vote_type = ''
+
+    if vote_type not in ('up', 'down'):
+        return JsonResponse({
+            'status': 'error',
+            'message': _('Invalid vote type. Expected "up" or "down".'),
+        }, status=400)
+
+    if not request.session.session_key:
+        request.session.create()
+    request.session.modified = True
+    session_key = request.session.session_key
+    user = request.user if request.user.is_authenticated else None
+    client_ip = _get_client_ip(request)
+
+    notified = False
+    with transaction.atomic():
+        issue = get_object_or_404(Issue.objects.select_for_update(), id=issue_id)
+
+        if user:
+            existing_rows = list(
+                Upvote.objects.select_for_update()
+                .filter(Q(issue=issue, user=user) | Q(issue=issue, session_key=session_key))
+                .order_by('id')
+            )
+        else:
+            existing_rows = list(
+                Upvote.objects.select_for_update()
+                .filter(issue=issue, session_key=session_key)
+                .order_by('id')
+            )
+
+        # Deduplicate if an anonymous session vote + logged-in user vote both matched
+        if len(existing_rows) > 1:
+            primary = next((r for r in existing_rows if user and r.user_id == user.id), existing_rows[0])
+            for extra in existing_rows:
+                if extra.id == primary.id:
+                    continue
+                if extra.vote_type == 'down':
+                    issue.downvotes_count = max(0, issue.downvotes_count - 1)
+                else:
+                    issue.upvotes_count = max(0, issue.upvotes_count - 1)
+                extra.delete()
+            existing = primary
+        else:
+            existing = existing_rows[0] if existing_rows else None
+
+        if existing is None:
+            # Per-IP sliding-window rate limit for brand-new votes
+            rate_limit = getattr(settings, 'UPVOTE_IP_RATE_LIMIT', 10)
+            window_secs = getattr(settings, 'UPVOTE_IP_RATE_WINDOW_SECONDS', 60)
+            cutoff = timezone.now() - timedelta(seconds=window_secs)
+            if Upvote.objects.filter(ip_address=client_ip, created_at__gte=cutoff).count() >= rate_limit:
+                return JsonResponse({
+                    'status': 'rate_limited',
+                    'message': _('Too many votes from this IP address. Please wait before voting again.'),
+                    'upvotes': issue.upvotes_count,
+                    'downvotes': issue.downvotes_count,
+                    'user_vote': None,
+                }, status=429)
+
+            Upvote.objects.create(
+                issue=issue,
+                user=user,
+                vote_type=vote_type,
+                session_key=session_key,
+                ip_address=client_ip,
+            )
+            if vote_type == 'up':
+                issue.upvotes_count = issue.upvotes_count + 1
+            else:
+                issue.downvotes_count = issue.downvotes_count + 1
+            action = 'added'
+            active_vote = vote_type
+
+        elif (existing.vote_type or 'up') == vote_type:
+            # Clicking the same vote again undoes it
+            if vote_type == 'up':
+                issue.upvotes_count = max(0, issue.upvotes_count - 1)
+            else:
+                issue.downvotes_count = max(0, issue.downvotes_count - 1)
+            existing.delete()
+            action = 'removed'
+            active_vote = None
+
+        else:
+            # Switching votes removes the previous vote and records the new vote
+            if existing.vote_type == 'down' and vote_type == 'up':
+                issue.downvotes_count = max(0, issue.downvotes_count - 1)
+                issue.upvotes_count = issue.upvotes_count + 1
+            else:
+                issue.upvotes_count = max(0, issue.upvotes_count - 1)
+                issue.downvotes_count = issue.downvotes_count + 1
+
+            existing.vote_type = vote_type
+            if user and existing.user_id is None:
+                existing.user = user
+            existing.ip_address = client_ip
+            existing.save(update_fields=['vote_type', 'user', 'ip_address'])
+            action = 'switched'
+            active_vote = vote_type
+
+        issue.save(update_fields=['upvotes_count', 'downvotes_count'])
+
+        if active_vote == 'up' and action in ('added', 'switched'):
+            notified = _award_upvote_credit_and_check_threshold(issue, user)
+
+    return JsonResponse({
+        'status': 'success',
+        'action': action,
+        'user_vote': active_vote,
+        'upvotes': issue.upvotes_count,
+        'downvotes': issue.downvotes_count,
+        'is_escalated': issue.is_escalated,
+        'threshold_notified': notified,
+    })
 
 
 @require_POST
@@ -611,7 +1102,8 @@ def upvote_issue_api(request, issue_id):
 
     # Ensure session exists
     if not request.session.session_key:
-        request.session.save()
+        request.session.create()
+    request.session.modified = True
     session_key = request.session.session_key
 
     user = request.user if request.user.is_authenticated else None
@@ -816,17 +1308,48 @@ def _format_ward_jurisdiction(ward, fallback: str) -> str:
     return wn or fallback
 
 
-def authority_leaderboard_view(request):
+def _mask_email(email_str: str) -> str:
+    """Masks an email address for public read-only profiles (e.g. 'citizen1@faridpur.bd' -> 'ci***1@faridpur.bd')."""
+    raw = (email_str or '').strip()
+    if not raw or '@' not in raw:
+        return '—'
+    local, domain = raw.split('@', 1)
+    if len(local) <= 2:
+        masked_local = f"{local[0]}***" if local else "***"
+    elif len(local) <= 4:
+        masked_local = f"{local[0]}***{local[-1]}"
+    else:
+        masked_local = f"{local[:2]}***{local[-1]}"
+    return f"{masked_local}@{domain}"
+
+
+def _mask_phone_str(phone_str: str) -> str:
+    raw = (phone_str or '').strip()
+    if len(raw) >= 7:
+        return f"{raw[:4]}****{raw[-3:]}"
+    return raw or str(_("Not Provided"))
+
+
+def _build_authority_leaders():
     """
-    Dedicated Leaderboard for Municipal Authority Members.
-    Ranks authority officials and ward councillors by Credit Score, upvoted issues solved,
-    and public support so officials are motivated to resolve citizen problems quickly.
+    Single source of truth for Municipal Authority Leaderboard standings.
+    Assigns deterministic unique `member_id`, rank, solved cases, upvotes honored,
+    credit score, awards/recognition, and profile URL for every authority member.
     """
-    officials = CustomUser.objects.filter(role='OFFICIAL').select_related('assigned_ward', 'assigned_department').order_by('-credit_score')
+    officials = (
+        CustomUser.objects.filter(role='OFFICIAL')
+        .select_related('assigned_ward', 'assigned_department')
+        .order_by('-credit_score', 'id')
+    )
     authority_leaders = []
 
     for off in officials:
-        solved_qs = Issue.objects.filter(Q(resolved_by=off) | Q(ward=off.assigned_ward, status='Resolved')).distinct()
+        if off.assigned_ward_id:
+            solved_qs = Issue.objects.filter(
+                Q(resolved_by=off) | Q(ward_id=off.assigned_ward_id, status='Resolved')
+            ).distinct()
+        else:
+            solved_qs = Issue.objects.filter(resolved_by=off).distinct()
         solved_count = solved_qs.count()
         upvotes_honored = sum(i.upvotes_count for i in solved_qs)
         computed_credit = max(off.credit_score, 400 + solved_count * 65 + upvotes_honored * 5)
@@ -846,7 +1369,11 @@ def authority_leaderboard_view(request):
             rec_tier = 'neutral'
             rec_label = _('Active ward')
 
+        member_id = str(off.id)
         authority_leaders.append({
+            'member_id': member_id,
+            'user_id': off.id,
+            'ward_id': off.assigned_ward_id,
             'name': display_name,
             'username': off.username,
             'initials': _compute_initials(display_name),
@@ -864,11 +1391,12 @@ def authority_leaderboard_view(request):
             'recognition_label': rec_label,
             'avatar_url': off.avatar_url,
             'is_promo_featured': True,
+            'profile_url': f"{reverse('member_profile', args=[member_id])}?from=authority",
         })
 
     # Also include Ward Councillors from Wards not yet represented by an official user account
     existing_wards = {off.assigned_ward_id for off in officials if off.assigned_ward_id}
-    for w in Ward.objects.exclude(id__in=existing_wards):
+    for w in Ward.objects.exclude(id__in=existing_wards).order_by('ward_number', 'id'):
         solved_qs = w.issues.filter(status='Resolved')
         solved_count = solved_qs.count()
         upvotes_honored = sum(i.upvotes_count for i in solved_qs)
@@ -884,7 +1412,11 @@ def authority_leaderboard_view(request):
             rec_tier = 'neutral'
             rec_label = _('Active ward')
 
+        member_id = f"ward-{w.id}"
         authority_leaders.append({
+            'member_id': member_id,
+            'user_id': None,
+            'ward_id': w.id,
             'name': w.councillor_name,
             'username': None,
             'initials': _compute_initials(w.councillor_name),
@@ -902,27 +1434,30 @@ def authority_leaderboard_view(request):
             'recognition_label': rec_label,
             'avatar_url': "/static/img/avatar_official.svg",
             'is_promo_featured': solved_count > 0,
+            'profile_url': f"{reverse('member_profile', args=[member_id])}?from=authority",
         })
 
     authority_leaders.sort(key=lambda x: x['credit_score'], reverse=True)
+    total = len(authority_leaders)
+    for idx, entry in enumerate(authority_leaders, start=1):
+        entry['rank'] = idx
+        entry['rank_display'] = f"{idx:02d}"
+        entry['total_members'] = total
 
-    return render(request, 'issues/leaderboard_authority.html', {
-        'authority_leaders': authority_leaders,
-        'total_officials': len(authority_leaders),
-    })
+    return authority_leaders
 
 
-def citizen_leaderboard_view(request):
+def _build_citizen_leaders():
     """
-    Dedicated Leaderboard for Local Citizens.
-    Ranks general citizens by Credit Score, verified problems posted, community upvotes mobilized,
-    and Prizes awarded by the Local Authority.
+    Single source of truth for Local Citizen Leaderboard standings.
+    Assigns deterministic unique `member_id`, rank, reports, solved reports, upvotes mobilized,
+    credit score, awards/recognition, and profile URL for every citizen member.
     """
     citizen_users = (
         CustomUser.objects.filter(role='CITIZEN')
         .select_related('assigned_ward')
         .prefetch_related('reported_issues__ward')
-        .order_by('-credit_score')
+        .order_by('-credit_score', 'id')
     )
     citizen_leaders = []
     seen_names = set()
@@ -964,13 +1499,17 @@ def citizen_leaderboard_view(request):
         else:
             community_sub = _('Registered civic member')
 
+        member_id = str(cit.id)
         citizen_leaders.append({
+            'member_id': member_id,
+            'user_id': cit.id,
             'name': full_name,
             'username': cit.username,
             'initials': _compute_initials(full_name),
             'has_custom_avatar': bool(cit.profile_picture),
             'role_label': _('Verified Community Reporter') if (cit.is_verified or reports_count > 0) else _('Community Citizen'),
             'ward_label': _format_ward_jurisdiction(first_ward, _('Faridpur Pourashava')),
+            'ward_obj': first_ward,
             'community_sub': community_sub,
             'reports_count': reports_count,
             'upvotes_mobilized': upvotes_mobilized,
@@ -982,10 +1521,11 @@ def citizen_leaderboard_view(request):
             'recognition_label': rec_label,
             'avatar_url': cit.avatar_url,
             'is_promo_featured': upvotes_mobilized >= 10,
+            'profile_url': f"{reverse('member_profile', args=[member_id])}?from=citizens",
         })
 
     # Include guest citizen reporters from Issue records without a linked account
-    guest_issues = Issue.objects.filter(reporter__isnull=True).select_related('ward')
+    guest_issues = Issue.objects.filter(reporter__isnull=True).select_related('ward').order_by('id')
     guest_buckets = {}
     for issue in guest_issues:
         r_name = (issue.reporter_name or '').strip()
@@ -993,8 +1533,11 @@ def citizen_leaderboard_view(request):
             continue
         key = r_name.lower()
         bucket = guest_buckets.setdefault(key, {
+            'anchor_issue_id': issue.id,
             'name': r_name,
             'ward': issue.ward,
+            'phone': issue.reporter_phone,
+            'first_created_at': issue.created_at,
             'count': 0,
             'upvotes': 0,
             'resolved': 0,
@@ -1003,8 +1546,10 @@ def citizen_leaderboard_view(request):
         bucket['upvotes'] += issue.upvotes_count
         if issue.status == 'Resolved':
             bucket['resolved'] += 1
-        if not bucket['ward'] and issue.ward:
+        if issue.ward:
             bucket['ward'] = issue.ward
+        if not bucket['phone'] and issue.reporter_phone:
+            bucket['phone'] = issue.reporter_phone
 
     for bucket in guest_buckets.values():
         r_name = bucket['name']
@@ -1024,13 +1569,18 @@ def citizen_leaderboard_view(request):
             rec_tier = 'verified'
             rec_label = _('Verified reporter')
 
+        member_id = f"guest-{bucket['anchor_issue_id']}"
         citizen_leaders.append({
+            'member_id': member_id,
+            'user_id': None,
+            'anchor_issue_id': bucket['anchor_issue_id'],
             'name': r_name,
             'username': None,
             'initials': _compute_initials(r_name),
             'has_custom_avatar': False,
             'role_label': _('Phone-Verified Reporter'),
             'ward_label': _format_ward_jurisdiction(ward_obj, _('Faridpur Pourashava')),
+            'ward_obj': ward_obj,
             'community_sub': _('%(count)s resolved by ward authority') % {'count': r_resolved} if r_resolved > 0 else _('Active ward contributor'),
             'reports_count': r_count,
             'upvotes_mobilized': r_upvotes,
@@ -1042,10 +1592,39 @@ def citizen_leaderboard_view(request):
             'recognition_label': rec_label,
             'avatar_url': "/static/img/avatar_citizen.svg",
             'is_promo_featured': r_upvotes >= 10,
+            'profile_url': f"{reverse('member_profile', args=[member_id])}?from=citizens",
         })
 
     citizen_leaders.sort(key=lambda x: x['credit_score'], reverse=True)
+    total = len(citizen_leaders)
+    for idx, entry in enumerate(citizen_leaders, start=1):
+        entry['rank'] = idx
+        entry['rank_display'] = f"{idx:02d}"
+        entry['total_members'] = total
 
+    return citizen_leaders
+
+
+def authority_leaderboard_view(request):
+    """
+    Dedicated Leaderboard for Municipal Authority Members.
+    Ranks authority officials and ward councillors by Credit Score, upvoted issues solved,
+    and public support so officials are motivated to resolve citizen problems quickly.
+    """
+    authority_leaders = _build_authority_leaders()
+    return render(request, 'issues/leaderboard_authority.html', {
+        'authority_leaders': authority_leaders,
+        'total_officials': len(authority_leaders),
+    })
+
+
+def citizen_leaderboard_view(request):
+    """
+    Dedicated Leaderboard for Local Citizens.
+    Ranks general citizens by Credit Score, verified problems posted, community upvotes mobilized,
+    and Prizes awarded by the Local Authority.
+    """
+    citizen_leaders = _build_citizen_leaders()
     return render(request, 'issues/leaderboard_citizens.html', {
         'citizen_leaders': citizen_leaders,
         'total_citizens': len(citizen_leaders),
@@ -1060,31 +1639,149 @@ def authority_dashboard_view(request):
     if not request.user.is_authenticated:
         messages.warning(request, "Please sign in with your Municipal Official credentials to access the Official Console.")
         return redirect('/login/?role=official')
-    
+
     if not request.user.is_official():
         messages.warning(request, "Access restricted. You are logged in as a Citizen. Please sign in as a Municipal Authority.")
         return redirect('index')
 
-    selected_ward_id = request.GET.get('ward', 'all')
+    off = request.user
+    raw_ward = request.GET.get('ward')
     status_filter = request.GET.get('status', 'all')
 
-    issues = Issue.objects.select_related('ward', 'department').all()
+    if raw_ward is None:
+        selected_ward_id = str(off.assigned_ward_id) if off.assigned_ward_id else 'all'
+    else:
+        selected_ward_id = raw_ward
 
-    if selected_ward_id != 'all':
-        issues = issues.filter(ward_id=selected_ward_id)
-    elif request.user.is_authenticated and request.user.assigned_ward:
-        # Default to official's ward
-        issues = issues.filter(ward=request.user.assigned_ward)
-        selected_ward_id = str(request.user.assigned_ward.id)
+    ward_scoped_qs = Issue.objects.select_related('ward', 'department').all()
+    active_ward = None
+    if selected_ward_id != 'all' and str(selected_ward_id).isdigit():
+        active_ward = Ward.objects.filter(id=int(selected_ward_id)).first()
+        if active_ward:
+            ward_scoped_qs = ward_scoped_qs.filter(ward=active_ward)
+        else:
+            selected_ward_id = 'all'
+    else:
+        selected_ward_id = 'all'
 
+    # Ward-scoped operational summary metrics (stable across status tabs)
+    scoped_issues = list(ward_scoped_qs)
+    total_scoped = len(scoped_issues)
+    pending_count = sum(1 for i in scoped_issues if i.status == 'Pending Verification')
+    under_review_count = sum(1 for i in scoped_issues if i.status == 'Under Review')
+    in_progress_count = sum(1 for i in scoped_issues if i.status == 'In Progress')
+    resolved_count = sum(1 for i in scoped_issues if i.status == 'Resolved')
+    escalated_count = sum(
+        1 for i in scoped_issues
+        if i.status not in ('Resolved', 'Rejected') and (i.upvotes_count >= 10 or i.severity == 'Critical')
+    )
+    resolution_rate = round((resolved_count / total_scoped) * 100) if total_scoped > 0 else 0
+
+    queue_stats = {
+        'total_count': total_scoped,
+        'pending_count': pending_count,
+        'under_review_count': under_review_count,
+        'open_count': pending_count + under_review_count,
+        'in_progress_count': in_progress_count,
+        'resolved_count': resolved_count,
+        'escalated_count': escalated_count,
+        'resolution_rate': resolution_rate,
+    }
+
+    # Logged-in official card (aligned with Authority Leaderboard card anatomy)
+    display_name = off.get_full_name() or off.username
+    if off.assigned_ward_id:
+        solved_qs = Issue.objects.filter(
+            Q(resolved_by=off) | Q(ward_id=off.assigned_ward_id, status='Resolved')
+        ).distinct()
+    else:
+        solved_qs = Issue.objects.filter(resolved_by=off).distinct()
+    solved_count = solved_qs.count()
+    upvotes_honored = sum(i.upvotes_count for i in solved_qs)
+    computed_credit = max(off.credit_score or 100, 400 + solved_count * 65 + upvotes_honored * 5)
+    fallback_role = _('City Administrator') if (off.is_superuser or off.role == 'ADMIN') else _('Municipal Engineer')
+
+    official_card = {
+        'name': display_name,
+        'initials': _compute_initials(display_name),
+        'has_custom_avatar': bool(off.profile_picture),
+        'avatar_url': off.avatar_url,
+        'designation': _clean_role_title(off.designation, fallback_role),
+        'ward_label': _format_ward_jurisdiction(off.assigned_ward, _('Faridpur Pourashava · Citywide Jurisdiction')),
+        'department': _(off.assigned_department.name) if off.assigned_department else _('Civil Infrastructure & Road Engineering'),
+        'solved_count': solved_count,
+        'upvotes_honored': upvotes_honored,
+        'credit_score_display': f"{computed_credit:,}",
+    }
+
+    active_scope_label = (
+        _format_ward_jurisdiction(active_ward, _('Faridpur Pourashava'))
+        if active_ward else _('All Faridpur Pourashava Wards')
+    )
+
+    issues = ward_scoped_qs
     if status_filter != 'all':
         issues = issues.filter(status=status_filter)
+
+    issue_rows = []
+    for issue in issues:
+        in_ward = bool(off.assigned_ward_id and issue.ward_id == off.assigned_ward_id)
+        in_dept = bool(off.assigned_department_id and issue.department_id == off.assigned_department_id)
+        can_triage = bool(
+            off.is_superuser or (off.role == 'OFFICIAL' and off.is_official_approved and (in_ward or in_dept))
+        )
+        ver_str = issue.verification_status or ''
+        if 'Auto-Verified' in ver_str:
+            ver_tier = 'verified'
+        elif 'AI-Verified' in ver_str:
+            ver_tier = 'info'
+        elif 'Flagged' in ver_str:
+            ver_tier = 'danger'
+        else:
+            ver_tier = 'gold'
+
+        if issue.status == 'Resolved':
+            st_tier = 'verified'
+        elif issue.status == 'In Progress':
+            st_tier = 'gold'
+        elif issue.status == 'Under Review':
+            st_tier = 'info'
+        elif issue.status == 'Rejected':
+            st_tier = 'danger'
+        else:
+            st_tier = 'neutral'
+
+        issue_rows.append({
+            'id': issue.id,
+            'id_display': f"{issue.id:02d}",
+            'title': issue.title,
+            'subtitle': issue.address or issue.description,
+            'ward_number': issue.ward.ward_number if issue.ward else _('Unassigned'),
+            'ward_label': _format_ward_jurisdiction(issue.ward, _('Unassigned ward')),
+            'department_label': _(issue.department.name) if issue.department else _('Municipal Triage Desk'),
+            'department_id': issue.department_id or '',
+            'category_label': _(issue.category),
+            'severity_key': (issue.severity or 'medium').lower(),
+            'severity_label': _(issue.severity),
+            'verification_status': ver_str,
+            'verification_tier': ver_tier,
+            'upvotes_count': issue.upvotes_count,
+            'status': issue.status,
+            'status_label': _(issue.status),
+            'status_tier': st_tier,
+            'can_triage': can_triage,
+        })
 
     wards = Ward.objects.all().order_by('ward_number')
     departments = Department.objects.all()
 
     context = {
         'issues': issues,
+        'issue_rows': issue_rows,
+        'total_filtered_issues': len(issue_rows),
+        'official_card': official_card,
+        'queue_stats': queue_stats,
+        'active_scope_label': active_scope_label,
         'wards': wards,
         'departments': departments,
         'selected_ward': selected_ward_id,
@@ -1623,48 +2320,642 @@ def logout_view(request):
     return redirect('index')
 
 
-@login_required(login_url='login')
-def profile_view(request, username=None):
-    """
-    Card-based user profile page.
-    Displays profile photo, verification badges, masked NID status,
-    jurisdiction info (for officials), civic contribution statistics, and recent activity.
-    """
-    if username and username != request.user.username:
-        profile_user = get_object_or_404(
-            CustomUser.objects.select_related('assigned_ward', 'assigned_department'),
-            username=username
-        )
-        is_owner = False
-    else:
-        profile_user = request.user
-        is_owner = True
+def _build_activity_item(issue, action_label, timestamp=None, note=''):
+    ward_text = _format_ward_jurisdiction(issue.ward, _('Faridpur Pourashava'))
+    location = issue.address or ward_text
+    if issue.address and issue.ward and issue.ward.ward_number not in issue.address:
+        location = f"{issue.address} · {issue.ward.ward_number}"
+    return {
+        'id': issue.id,
+        'title': issue.title,
+        'status': issue.status,
+        'status_label': _(issue.status),
+        'category_label': _(issue.category),
+        'date': timestamp or issue.resolved_at or issue.updated_at or issue.created_at,
+        'action_label': action_label,
+        'location': location,
+        'note': (note or '').strip(),
+        'upvotes_count': issue.upvotes_count,
+    }
 
-    if request.method == 'POST' and is_owner:
+
+def profile_view(request, username=None, member_id=None):
+    """
+    Unified Card-based Profile Page (Own Editable Profile + Read-Only Leaderboard Member Profile).
+    Loads any Authority or Citizen member by their unique ID (`member_id`), displaying actual
+    name, role, jurisdiction, verification status, rank, solved cases, upvotes, score, awards,
+    and activity history while keeping other members' profiles strictly read-only.
+    """
+    from types import SimpleNamespace
+
+    profile_user = None
+    virtual_ward = None
+    virtual_guest_issue = None
+
+    if member_id is not None:
+        raw_mid = str(member_id).strip()
+        if raw_mid.isdigit():
+            profile_user = get_object_or_404(
+                CustomUser.objects.select_related('assigned_ward', 'assigned_department'),
+                pk=int(raw_mid),
+            )
+        elif raw_mid.startswith('ward-') and raw_mid[5:].isdigit():
+            ward_pk = int(raw_mid[5:])
+            virtual_ward = get_object_or_404(Ward, pk=ward_pk)
+            linked_official = (
+                CustomUser.objects.select_related('assigned_ward', 'assigned_department')
+                .filter(role='OFFICIAL', assigned_ward=virtual_ward)
+                .order_by('-credit_score', 'id')
+                .first()
+            )
+            if linked_official:
+                profile_user = linked_official
+                virtual_ward = None
+        elif raw_mid.startswith('guest-') and raw_mid[6:].isdigit():
+            issue_pk = int(raw_mid[6:])
+            virtual_guest_issue = get_object_or_404(
+                Issue.objects.select_related('ward'),
+                pk=issue_pk,
+                reporter__isnull=True,
+            )
+            g_name = (virtual_guest_issue.reporter_name or '').strip()
+            if not g_name or g_name == 'Anonymous Citizen':
+                raise Http404("Member profile not found.")
+        else:
+            raise Http404("Member profile not found.")
+    elif username is not None:
+        raw_uname = str(username).strip()
+        profile_user = (
+            CustomUser.objects.select_related('assigned_ward', 'assigned_department')
+            .filter(username=raw_uname)
+            .first()
+        )
+        if not profile_user and raw_uname.isdigit():
+            profile_user = (
+                CustomUser.objects.select_related('assigned_ward', 'assigned_department')
+                .filter(pk=int(raw_uname))
+                .first()
+            )
+        if not profile_user:
+            raise Http404("Member profile not found.")
+    else:
+        if not request.user.is_authenticated:
+            return redirect(f"{reverse('login')}?next={request.path}")
+        profile_user = (
+            CustomUser.objects.select_related('assigned_ward', 'assigned_department')
+            .filter(pk=request.user.pk)
+            .first()
+            or request.user
+        )
+
+    is_owner = bool(
+        profile_user is not None
+        and request.user.is_authenticated
+        and request.user.pk == profile_user.pk
+    )
+
+    from_param = (request.GET.get('from') or request.POST.get('from_board') or '').strip().lower()
+    if from_param not in ('authority', 'citizens'):
+        referer = request.META.get('HTTP_REFERER') or ''
+        if '/leaderboard/authority' in referer:
+            from_param = 'authority'
+        elif '/leaderboard/citizens' in referer:
+            from_param = 'citizens'
+
+    if request.method == 'POST':
+        if not is_owner or profile_user is None:
+            return HttpResponseForbidden("Read-only profile: you can only edit your own profile.")
         form = UserProfileUpdateForm(request.POST, request.FILES, instance=profile_user)
         if form.is_valid():
             form.save()
-            messages.success(request, "Profile details and image updated successfully!")
+            messages.success(request, _("Profile details and image updated successfully!"))
+            if member_id is not None:
+                target_url = reverse('member_profile', args=[profile_user.id])
+                if from_param in ('authority', 'citizens'):
+                    target_url = f"{target_url}?from={from_param}"
+                return redirect(target_url)
+            if from_param in ('authority', 'citizens'):
+                return redirect(f"{reverse('profile')}?from={from_param}")
             return redirect('profile')
     else:
-        form = UserProfileUpdateForm(instance=profile_user)
+        form = UserProfileUpdateForm(instance=profile_user) if (is_owner and profile_user is not None) else None
 
-    reported_issues = profile_user.reported_issues.select_related('ward', 'department').all().order_by('-created_at')
-    upvoted_issues = Issue.objects.filter(upvotes__user=profile_user).select_related('ward').distinct()
+    # Build unified member profile data & activity history across all 4 member sources
+    activity_items = []
+    reported_issues = []
 
-    stats = {
-        'total_reported': reported_issues.count(),
-        'resolved_count': reported_issues.filter(status='Resolved').count(),
-        'in_progress_count': reported_issues.filter(status='In Progress').count(),
-        'upvotes_given': upvoted_issues.count(),
-    }
+    if profile_user is not None and profile_user.is_official():
+        auth_leaders = _build_authority_leaders()
+        leader_entry = next((item for item in auth_leaders if item.get('user_id') == profile_user.id), None)
+
+        if profile_user.assigned_ward_id:
+            ward_scope_qs = Issue.objects.select_related('ward', 'department').filter(
+                Q(resolved_by=profile_user) | Q(ward_id=profile_user.assigned_ward_id)
+            ).distinct()
+            solved_qs = Issue.objects.select_related('ward', 'department').filter(
+                Q(resolved_by=profile_user) | Q(ward_id=profile_user.assigned_ward_id, status='Resolved')
+            ).distinct()
+        else:
+            ward_scope_qs = Issue.objects.select_related('ward', 'department').filter(
+                Q(resolved_by=profile_user) | Q(status_logs__changed_by=profile_user)
+            ).distinct()
+            solved_qs = Issue.objects.select_related('ward', 'department').filter(
+                resolved_by=profile_user
+            ).distinct()
+
+        solved_list = list(solved_qs.order_by('-resolved_at', '-updated_at', '-created_at'))
+        solved_count = leader_entry['solved_count'] if leader_entry else len(solved_list)
+        upvotes_honored = leader_entry['upvotes_honored'] if leader_entry else sum(i.upvotes_count for i in solved_list)
+        in_progress_count = ward_scope_qs.filter(status='In Progress').count()
+        total_cases_handled = ward_scope_qs.count()
+        upvotes_given = Issue.objects.filter(upvotes__user=profile_user).distinct().count()
+
+        computed_credit = (
+            leader_entry['credit_score']
+            if leader_entry
+            else max(profile_user.credit_score or 100, 400 + solved_count * 65 + upvotes_honored * 5)
+        )
+        display_name = profile_user.get_full_name() or profile_user.username
+        fallback_role = _('System Administrator') if profile_user.role == 'ADMIN' else _('Municipal Engineer')
+        clean_designation = (
+            leader_entry['designation']
+            if leader_entry
+            else _clean_role_title(profile_user.designation, fallback_role)
+        )
+        jurisdiction_label = (
+            leader_entry['ward_label']
+            if leader_entry
+            else _format_ward_jurisdiction(profile_user.assigned_ward, _('Faridpur Pourashava · Citywide Jurisdiction'))
+        )
+        dept_name = (
+            leader_entry['department']
+            if leader_entry
+            else (_(profile_user.assigned_department.name) if profile_user.assigned_department else _('Civil Infrastructure & Road Engineering'))
+        )
+        raw_award = (profile_user.authority_prize_title or '').strip()
+        award_title = raw_award or (leader_entry['badge'] if leader_entry else _('Public Support Star • Active Authority'))
+
+        # Build rich activity history: resolved issues + triage audit logs + active ward issues
+        seen_issue_ids = set()
+        triage_logs = list(
+            StatusHistory.objects.select_related('issue__ward', 'issue__department')
+            .filter(changed_by=profile_user)
+            .order_by('-timestamp')[:12]
+        )
+        latest_log_by_issue = {}
+        for log in triage_logs:
+            if log.issue_id not in latest_log_by_issue:
+                latest_log_by_issue[log.issue_id] = log
+
+        for iss in solved_list:
+            if iss.id in seen_issue_ids:
+                continue
+            seen_issue_ids.add(iss.id)
+            log = latest_log_by_issue.get(iss.id)
+            note = iss.resolution_notes or (log.comment if log else '')
+            activity_items.append(
+                _build_activity_item(iss, _('Solved civic case'), iss.resolved_at or iss.updated_at, note)
+            )
+
+        for log in triage_logs:
+            iss = log.issue
+            if iss.id in seen_issue_ids:
+                continue
+            seen_issue_ids.add(iss.id)
+            activity_items.append(
+                _build_activity_item(iss, _('Triaged → %(status)s') % {'status': _(log.new_status)}, log.timestamp, log.comment)
+            )
+
+        if len(activity_items) < 8 and profile_user.assigned_ward_id:
+            extra_ward_issues = (
+                Issue.objects.select_related('ward', 'department')
+                .filter(ward_id=profile_user.assigned_ward_id)
+                .exclude(id__in=seen_issue_ids)
+                .order_by('-upvotes_count', '-created_at')[: 8 - len(activity_items)]
+            )
+            for iss in extra_ward_issues:
+                seen_issue_ids.add(iss.id)
+                activity_items.append(
+                    _build_activity_item(iss, _('Ward jurisdiction docket'), iss.updated_at or iss.created_at, '')
+                )
+
+        activity_items = activity_items[:10]
+        reported_issues = solved_list[:8]
+
+        if profile_user.is_official_approved and profile_user.is_verified:
+            ver_label = _('Approved & OTP Verified')
+            ver_ok = True
+        elif profile_user.is_official_approved:
+            ver_label = _('Official Approved')
+            ver_ok = True
+        elif profile_user.is_verified:
+            ver_label = _('OTP Verified')
+            ver_ok = True
+        else:
+            ver_label = _('Pending Verification')
+            ver_ok = False
+
+        member_profile = {
+            'member_id': str(profile_user.id),
+            'name': display_name,
+            'username': profile_user.username,
+            'handle': f"@{profile_user.username}",
+            'initials': _compute_initials(display_name),
+            'has_custom_avatar': bool(profile_user.profile_picture),
+            'avatar_url': profile_user.avatar_url,
+            'is_official': True,
+            'role_code': profile_user.role,
+            'role_badge_label': _('System Administrator') if profile_user.role == 'ADMIN' else _('Municipal Authority'),
+            'designation': clean_designation,
+            'jurisdiction_label': jurisdiction_label,
+            'ward_full_label': (
+                f"{profile_user.assigned_ward.ward_number} — {profile_user.assigned_ward.name}"
+                if profile_user.assigned_ward
+                else str(_("Faridpur — Pourashava Citywide"))
+            ),
+            'city_corporation': (
+                profile_user.assigned_ward.city_corporation
+                if profile_user.assigned_ward
+                else 'Faridpur Pourashava'
+            ),
+            'department_name': dept_name,
+            'employee_id_label': profile_user.gov_employee_id or 'FMC-OFFICIAL',
+            'is_verified': ver_ok,
+            'verification_label': ver_label,
+            'credential_title': _('Official Clearance & ID'),
+            'credential_value': profile_user.gov_employee_id or str(_('Approved Municipal Credential')),
+            'credential_badge': _('Verified Authority') if profile_user.is_official_approved else '',
+            'masked_nid': profile_user.masked_nid,
+            'has_nid_hash': bool(profile_user.nid_hash),
+            'display_email': profile_user.email if is_owner else _mask_email(profile_user.email),
+            'masked_phone': profile_user.masked_phone,
+            'member_since': profile_user.date_joined,
+            'rank': leader_entry['rank'] if leader_entry else None,
+            'rank_display': leader_entry['rank_display'] if leader_entry else '—',
+            'total_board_members': leader_entry['total_members'] if leader_entry else len(auth_leaders),
+            'board_name': _('Authority Board'),
+            'credit_score': computed_credit,
+            'credit_score_display': f"{computed_credit:,}",
+            'award_title': award_title,
+            'recognition_tier': leader_entry['recognition_tier'] if leader_entry else 'verified',
+            'recognition_label': leader_entry['recognition_label'] if leader_entry else _('Verified'),
+        }
+
+        stats = {
+            'total_reported': total_cases_handled,
+            'resolved_count': solved_count,
+            'solved_count': solved_count,
+            'in_progress_count': in_progress_count,
+            'upvotes_count': upvotes_honored,
+            'upvotes_given': upvotes_given,
+        }
+
+    elif virtual_ward is not None:
+        auth_leaders = _build_authority_leaders()
+        target_mid = f"ward-{virtual_ward.id}"
+        leader_entry = next((item for item in auth_leaders if item['member_id'] == target_mid), None)
+
+        ward_issues_qs = virtual_ward.issues.select_related('ward', 'department').all()
+        solved_list = list(ward_issues_qs.filter(status='Resolved').order_by('-resolved_at', '-updated_at', '-created_at'))
+        active_list = list(ward_issues_qs.exclude(status='Resolved').order_by('-upvotes_count', '-created_at')[:6])
+
+        solved_count = leader_entry['solved_count'] if leader_entry else len(solved_list)
+        upvotes_honored = leader_entry['upvotes_honored'] if leader_entry else sum(i.upvotes_count for i in solved_list)
+        in_progress_count = ward_issues_qs.filter(status='In Progress').count()
+        total_cases_handled = ward_issues_qs.count()
+        computed_credit = leader_entry['credit_score'] if leader_entry else (380 + solved_count * 60 + upvotes_honored * 5)
+
+        for iss in solved_list[:8]:
+            activity_items.append(
+                _build_activity_item(iss, _('Solved in ward jurisdiction'), iss.resolved_at or iss.updated_at, iss.resolution_notes)
+            )
+        for iss in active_list[: max(0, 8 - len(activity_items))]:
+            activity_items.append(
+                _build_activity_item(iss, _('Active ward docket'), iss.updated_at or iss.created_at, '')
+            )
+
+        earliest_issue = ward_issues_qs.order_by('created_at').first()
+        jurisdiction_label = _format_ward_jurisdiction(virtual_ward, _('Faridpur Pourashava'))
+        emp_code = f"WARD-{virtual_ward.ward_number.upper().replace(' ', '-')}"
+
+        member_profile = {
+            'member_id': target_mid,
+            'name': virtual_ward.councillor_name,
+            'username': None,
+            'handle': f"{virtual_ward.ward_number} · {virtual_ward.city_corporation}",
+            'initials': _compute_initials(virtual_ward.councillor_name),
+            'has_custom_avatar': False,
+            'avatar_url': '/static/img/avatar_official.svg',
+            'is_official': True,
+            'role_code': 'OFFICIAL',
+            'role_badge_label': _('Municipal Authority'),
+            'designation': _('Ward Councillor'),
+            'jurisdiction_label': jurisdiction_label,
+            'ward_full_label': f"{virtual_ward.ward_number} — {virtual_ward.name}",
+            'city_corporation': virtual_ward.city_corporation,
+            'department_name': _('Municipal Ward Council Office'),
+            'employee_id_label': emp_code,
+            'is_verified': True,
+            'verification_label': _('Ward Council Verified'),
+            'credential_title': _('Official Clearance & ID'),
+            'credential_value': emp_code,
+            'credential_badge': _('Elected Ward Office'),
+            'masked_nid': str(_('Verified Public Office')),
+            'has_nid_hash': False,
+            'display_email': virtual_ward.contact_email or '—',
+            'masked_phone': _mask_phone_str(virtual_ward.contact_phone),
+            'member_since': earliest_issue.created_at if earliest_issue else None,
+            'rank': leader_entry['rank'] if leader_entry else None,
+            'rank_display': leader_entry['rank_display'] if leader_entry else '—',
+            'total_board_members': leader_entry['total_members'] if leader_entry else len(auth_leaders),
+            'board_name': _('Authority Board'),
+            'credit_score': computed_credit,
+            'credit_score_display': f"{computed_credit:,}",
+            'award_title': leader_entry['badge'] if leader_entry else _('Active Ward Jurisdiction'),
+            'recognition_tier': leader_entry['recognition_tier'] if leader_entry else 'neutral',
+            'recognition_label': leader_entry['recognition_label'] if leader_entry else _('Active ward'),
+        }
+
+        profile_user = SimpleNamespace(
+            username=emp_code.lower(),
+            get_full_name=virtual_ward.councillor_name,
+            avatar_url='/static/img/avatar_official.svg',
+            role='OFFICIAL',
+            is_official=True,
+            designation=str(_('Ward Councillor')),
+            credit_score=computed_credit,
+            authority_prize_title=member_profile['award_title'],
+            is_verified=True,
+            masked_nid=member_profile['masked_nid'],
+            nid_hash=None,
+            email=member_profile['display_email'],
+            masked_phone=member_profile['masked_phone'],
+            date_joined=member_profile['member_since'],
+            assigned_ward=virtual_ward,
+            assigned_department=SimpleNamespace(name=str(_('Municipal Ward Council Office'))),
+            gov_employee_id=emp_code,
+        )
+        reported_issues = solved_list[:8]
+        stats = {
+            'total_reported': total_cases_handled,
+            'resolved_count': solved_count,
+            'solved_count': solved_count,
+            'in_progress_count': in_progress_count,
+            'upvotes_count': upvotes_honored,
+            'upvotes_given': 0,
+        }
+
+    elif profile_user is not None:
+        # Registered Citizen Member (own profile or clicked from Citizen Leaderboard)
+        cit_leaders = _build_citizen_leaders()
+        leader_entry = next((item for item in cit_leaders if item.get('user_id') == profile_user.id), None)
+
+        reported_qs = profile_user.reported_issues.select_related('ward', 'department').order_by('-created_at')
+        reported_list = list(reported_qs)
+        total_reported = len(reported_list)
+        resolved_count = sum(1 for i in reported_list if i.status == 'Resolved')
+        in_progress_count = sum(1 for i in reported_list if i.status == 'In Progress')
+        upvotes_mobilized = sum(i.upvotes_count for i in reported_list)
+
+        endorsement_qs = (
+            Upvote.objects.select_related('issue__ward', 'issue__department')
+            .filter(user=profile_user)
+            .order_by('-created_at')
+        )
+        upvotes_given = endorsement_qs.values('issue_id').distinct().count()
+
+        first_ward = reported_list[0].ward if reported_list else profile_user.assigned_ward
+        computed_credit = (
+            leader_entry['credit_score']
+            if leader_entry
+            else max(profile_user.credit_score or 100, 150 + total_reported * 40 + upvotes_mobilized * 6)
+        )
+        display_name = profile_user.get_full_name() or profile_user.username
+        jurisdiction_label = (
+            leader_entry['ward_label']
+            if leader_entry
+            else _format_ward_jurisdiction(first_ward, _('Faridpur Pourashava'))
+        )
+        raw_award = (profile_user.authority_prize_title or '').strip()
+        award_title = raw_award or (leader_entry['prize_badge'] if leader_entry else '')
+
+        seen_issue_ids = set()
+        for iss in reported_list[:10]:
+            seen_issue_ids.add(iss.id)
+            action_lbl = _('Reported · Resolved by authority') if iss.status == 'Resolved' else _('Reported civic issue')
+            activity_items.append(_build_activity_item(iss, action_lbl, iss.created_at, iss.resolution_notes if iss.status == 'Resolved' else ''))
+
+        if len(activity_items) < 10:
+            for upv in endorsement_qs[:10]:
+                if upv.issue_id in seen_issue_ids:
+                    continue
+                seen_issue_ids.add(upv.issue_id)
+                activity_items.append(_build_activity_item(upv.issue, _('Endorsed community report'), upv.created_at, ''))
+                if len(activity_items) >= 10:
+                    break
+
+        role_subtitle = (
+            _clean_role_title(profile_user.designation, '')
+            if profile_user.designation
+            else (leader_entry['role_label'] if leader_entry else _('Verified Community Reporter'))
+        )
+
+        member_profile = {
+            'member_id': str(profile_user.id),
+            'name': display_name,
+            'username': profile_user.username,
+            'handle': f"@{profile_user.username}",
+            'initials': _compute_initials(display_name),
+            'has_custom_avatar': bool(profile_user.profile_picture),
+            'avatar_url': profile_user.avatar_url,
+            'is_official': False,
+            'role_code': 'CITIZEN',
+            'role_badge_label': _('Verified Citizen Reporter') if (profile_user.is_verified or total_reported > 0) else _('Community Citizen'),
+            'designation': role_subtitle,
+            'jurisdiction_label': jurisdiction_label,
+            'ward_full_label': (
+                f"{first_ward.ward_number} — {first_ward.name}"
+                if first_ward
+                else str(_("Faridpur Pourashava"))
+            ),
+            'city_corporation': first_ward.city_corporation if first_ward else 'Faridpur Pourashava',
+            'department_name': '',
+            'employee_id_label': '',
+            'is_verified': bool(profile_user.is_verified),
+            'verification_label': _('OTP Verified') if profile_user.is_verified else _('Pending OTP'),
+            'credential_title': _('National ID Status (Optional)'),
+            'credential_value': profile_user.masked_nid,
+            'credential_badge': _('Salt-Hashed') if profile_user.nid_hash else '',
+            'masked_nid': profile_user.masked_nid,
+            'has_nid_hash': bool(profile_user.nid_hash),
+            'display_email': (profile_user.email or '—') if is_owner else _mask_email(profile_user.email),
+            'masked_phone': profile_user.masked_phone,
+            'member_since': profile_user.date_joined,
+            'rank': leader_entry['rank'] if leader_entry else None,
+            'rank_display': leader_entry['rank_display'] if leader_entry else '—',
+            'total_board_members': leader_entry['total_members'] if leader_entry else len(cit_leaders),
+            'board_name': _('Citizen Board'),
+            'credit_score': computed_credit,
+            'credit_score_display': f"{computed_credit:,}",
+            'award_title': award_title,
+            'recognition_tier': leader_entry['recognition_tier'] if leader_entry else ('verified' if profile_user.is_verified else 'neutral'),
+            'recognition_label': leader_entry['recognition_label'] if leader_entry else (_('Verified reporter') if profile_user.is_verified else _('Community member')),
+        }
+
+        reported_issues = reported_list[:8]
+        stats = {
+            'total_reported': total_reported,
+            'resolved_count': resolved_count,
+            'solved_count': resolved_count,
+            'in_progress_count': in_progress_count,
+            'upvotes_count': upvotes_mobilized,
+            'upvotes_given': upvotes_given,
+        }
+
+    else:
+        # Phone-Verified Guest Reporter on Citizen Leaderboard (`guest-<issue_id>`)
+        guest_name = (virtual_guest_issue.reporter_name or '').strip()
+        cit_leaders = _build_citizen_leaders()
+        leader_entry = next(
+            (item for item in cit_leaders if item.get('user_id') is None and item['name'].lower() == guest_name.lower()),
+            None,
+        )
+
+        guest_qs = (
+            Issue.objects.select_related('ward', 'department')
+            .filter(reporter__isnull=True, reporter_name__iexact=guest_name)
+            .order_by('-created_at')
+        )
+        guest_list = list(guest_qs)
+        total_reported = len(guest_list)
+        resolved_count = sum(1 for i in guest_list if i.status == 'Resolved')
+        in_progress_count = sum(1 for i in guest_list if i.status == 'In Progress')
+        upvotes_mobilized = sum(i.upvotes_count for i in guest_list)
+        first_ward = guest_list[0].ward if guest_list else virtual_guest_issue.ward
+        first_phone = next((i.reporter_phone for i in guest_list if i.reporter_phone), '')
+        earliest_dt = guest_list[-1].created_at if guest_list else virtual_guest_issue.created_at
+
+        computed_credit = leader_entry['credit_score'] if leader_entry else (140 + total_reported * 40 + upvotes_mobilized * 6)
+        jurisdiction_label = (
+            leader_entry['ward_label']
+            if leader_entry
+            else _format_ward_jurisdiction(first_ward, _('Faridpur Pourashava'))
+        )
+        ward_num = first_ward.ward_number if first_ward else 'Local Ward'
+        award_title = (
+            leader_entry['prize_badge']
+            if leader_entry
+            else (f"Prized by {ward_num} Authority • Civic Sentinel Prize" if upvotes_mobilized >= 15 else f"{ward_num} Authority Commendation")
+        )
+
+        for iss in guest_list[:10]:
+            action_lbl = _('Reported · Resolved by authority') if iss.status == 'Resolved' else _('Reported civic issue')
+            activity_items.append(_build_activity_item(iss, action_lbl, iss.created_at, iss.resolution_notes if iss.status == 'Resolved' else ''))
+
+        target_mid = leader_entry['member_id'] if leader_entry else f"guest-{virtual_guest_issue.id}"
+        member_profile = {
+            'member_id': target_mid,
+            'name': guest_name,
+            'username': None,
+            'handle': str(_('Phone OTP Verified Reporter')),
+            'initials': _compute_initials(guest_name),
+            'has_custom_avatar': False,
+            'avatar_url': '/static/img/avatar_citizen.svg',
+            'is_official': False,
+            'role_code': 'CITIZEN',
+            'role_badge_label': _('Verified Citizen Reporter'),
+            'designation': _('Phone-Verified Reporter'),
+            'jurisdiction_label': jurisdiction_label,
+            'ward_full_label': f"{first_ward.ward_number} — {first_ward.name}" if first_ward else str(_('Faridpur Pourashava')),
+            'city_corporation': first_ward.city_corporation if first_ward else 'Faridpur Pourashava',
+            'department_name': '',
+            'employee_id_label': '',
+            'is_verified': True,
+            'verification_label': _('Phone OTP Verified'),
+            'credential_title': _('National ID Status (Optional)'),
+            'credential_value': str(_('Not Provided')),
+            'credential_badge': '',
+            'masked_nid': str(_('Not Provided')),
+            'has_nid_hash': False,
+            'display_email': '—',
+            'masked_phone': _mask_phone_str(first_phone),
+            'member_since': earliest_dt,
+            'rank': leader_entry['rank'] if leader_entry else None,
+            'rank_display': leader_entry['rank_display'] if leader_entry else '—',
+            'total_board_members': leader_entry['total_members'] if leader_entry else len(cit_leaders),
+            'board_name': _('Citizen Board'),
+            'credit_score': computed_credit,
+            'credit_score_display': f"{computed_credit:,}",
+            'award_title': award_title,
+            'recognition_tier': leader_entry['recognition_tier'] if leader_entry else 'verified',
+            'recognition_label': leader_entry['recognition_label'] if leader_entry else _('Verified reporter'),
+        }
+
+        profile_user = SimpleNamespace(
+            username='',
+            get_full_name=guest_name,
+            avatar_url='/static/img/avatar_citizen.svg',
+            role='CITIZEN',
+            is_official=False,
+            designation=str(_('Phone-Verified Reporter')),
+            credit_score=computed_credit,
+            authority_prize_title=award_title,
+            is_verified=True,
+            masked_nid=str(_('Not Provided')),
+            nid_hash=None,
+            email='—',
+            masked_phone=member_profile['masked_phone'],
+            date_joined=earliest_dt,
+            assigned_ward=first_ward,
+            assigned_department=None,
+            gov_employee_id='',
+        )
+        reported_issues = guest_list[:8]
+        stats = {
+            'total_reported': total_reported,
+            'resolved_count': resolved_count,
+            'solved_count': resolved_count,
+            'in_progress_count': in_progress_count,
+            'upvotes_count': upvotes_mobilized,
+            'upvotes_given': 0,
+        }
+
+    # Resolve Back to Leaderboard destination (Authority Board vs Citizen Board)
+    if from_param == 'authority':
+        target_board = 'authority'
+    elif from_param == 'citizens':
+        target_board = 'citizens'
+    else:
+        target_board = 'authority' if member_profile['is_official'] else 'citizens'
+
+    if target_board == 'authority':
+        back_leaderboard_url = reverse('authority_leaderboard')
+        leaderboard_breadcrumb_label = _('Authority Leaderboard')
+    else:
+        back_leaderboard_url = reverse('citizen_leaderboard')
+        leaderboard_breadcrumb_label = _('Citizen Leaderboard')
+
+    if is_owner and profile_user is not None and hasattr(profile_user, 'pk'):
+        if member_id is not None:
+            edit_form_action = reverse('member_profile', args=[profile_user.pk])
+        else:
+            edit_form_action = reverse('profile')
+    else:
+        edit_form_action = reverse('profile')
 
     context = {
         'profile_user': profile_user,
+        'member_profile': member_profile,
         'is_owner': is_owner,
         'form': form,
-        'reported_issues': reported_issues[:8],
+        'edit_form_action': edit_form_action,
+        'from_board': from_param if from_param in ('authority', 'citizens') else '',
+        'reported_issues': reported_issues,
+        'activity_items': activity_items,
         'stats': stats,
+        'back_leaderboard_url': back_leaderboard_url,
+        'back_leaderboard_label': _('Back to Leaderboard'),
+        'leaderboard_breadcrumb_label': leaderboard_breadcrumb_label,
     }
     return render(request, 'issues/profile.html', context)
 

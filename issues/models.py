@@ -268,10 +268,18 @@ class Issue(models.Model):
     resolved_at = models.DateTimeField(null=True, blank=True)
 
     # Citizen engagement & civic thresholds
+    MAX_IMAGES = 5
     upvotes_count = models.IntegerField(default=1)
+    downvotes_count = models.IntegerField(default=0)
     reporter_credit_awarded = models.PositiveIntegerField(default=0, help_text="Upvote credit points awarded to reporter for this issue")
     status = models.CharField(max_length=50, choices=STATUS_CHOICES, default='Pending Verification')
     threshold_notified = models.BooleanField(default=False)
+    escalation_level = models.PositiveSmallIntegerField(
+        default=1,
+        help_text="1: Public Visibility (0-9), 2: Social & Councillor Alert (10-49), 3: Formal RTI Escalation (50+ upvotes or 14+ days unresolved)"
+    )
+    escalated_at = models.DateTimeField(null=True, blank=True)
+    rti_pdf = models.FileField(upload_to='rti_petitions/', blank=True, null=True)
     
     # Reporter metadata
     reporter = models.ForeignKey(CustomUser, on_delete=models.SET_NULL, null=True, blank=True, related_name='reported_issues')
@@ -298,10 +306,65 @@ class Issue(models.Model):
         delta = end_time - self.created_at
         return round(delta.total_seconds() / 86400, 1)
 
+    @property
+    def gallery_images(self):
+        """
+        Returns up to 5 gallery image dicts [{'id': ..., 'url': ..., 'is_legacy': ...}]
+        for report cards, carousels, lightbox viewers, and edit modals.
+        Falls back to legacy `Issue.photo` when no `IssueImage` rows exist.
+        """
+        items = []
+        for img in self.images.all():
+            if img.image and hasattr(img.image, 'url'):
+                items.append({
+                    'id': str(img.id),
+                    'url': img.image.url,
+                    'is_legacy': False,
+                })
+                if len(items) >= self.MAX_IMAGES:
+                    break
+        if not items and self.photo and hasattr(self.photo, 'url'):
+            items.append({
+                'id': 'legacy-primary',
+                'url': self.photo.url,
+                'is_legacy': True,
+            })
+        return items
+
+
+class IssueImage(models.Model):
+    MAX_IMAGES_PER_ISSUE = 5
+
+    issue = models.ForeignKey(Issue, on_delete=models.CASCADE, related_name='images')
+    image = models.ImageField(upload_to='issue_photos/')
+    order = models.PositiveSmallIntegerField(default=0)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['order', 'id']
+
+    def clean(self):
+        from django.core.exceptions import ValidationError
+        if self.issue_id:
+            qs = IssueImage.objects.filter(issue_id=self.issue_id)
+            if self.pk:
+                qs = qs.exclude(pk=self.pk)
+            if qs.count() >= self.MAX_IMAGES_PER_ISSUE:
+                raise ValidationError(f"A report can have at most {self.MAX_IMAGES_PER_ISSUE} images.")
+
+    def __str__(self):
+        return f"Image #{self.order + 1} for Issue #{self.issue_id}"
+
 
 class Upvote(models.Model):
+    VOTE_CHOICES = [
+        ('up', 'Upvote'),
+        ('down', 'Downvote'),
+    ]
+
     issue = models.ForeignKey(Issue, on_delete=models.CASCADE, related_name='upvotes')
     user = models.ForeignKey(CustomUser, on_delete=models.SET_NULL, null=True, blank=True, related_name='user_upvotes')
+    vote_type = models.CharField(max_length=10, choices=VOTE_CHOICES, default='up')
     session_key = models.CharField(max_length=255)
     ip_address = models.GenericIPAddressField(null=True, blank=True, db_index=True)
     created_at = models.DateTimeField(auto_now_add=True)
@@ -317,7 +380,52 @@ class Upvote(models.Model):
         ]
 
     def __str__(self):
-        return f"Upvote for {self.issue.title}"
+        label = "Downvote" if self.vote_type == 'down' else "Upvote"
+        return f"{label} for {self.issue.title}"
+
+
+class IssueNotification(models.Model):
+    issue = models.ForeignKey(Issue, on_delete=models.CASCADE, related_name='notifications')
+    recipient_user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        null=True,
+        blank=True,
+        related_name='issue_notifications',
+    )
+    recipient_contact = models.CharField(max_length=160, blank=True, default='')
+    old_status = models.CharField(max_length=50, blank=True, default='')
+    new_status = models.CharField(max_length=50)
+    message = models.TextField()
+    is_read = models.BooleanField(default=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-created_at']
+
+
+class IssueFollow(models.Model):
+    issue = models.ForeignKey(Issue, on_delete=models.CASCADE, related_name='followers')
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        null=True,
+        blank=True,
+        related_name='followed_issues',
+    )
+    phone_number = models.CharField(max_length=30, blank=True, default='')
+    email = models.EmailField(max_length=254, blank=True, default='')
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-created_at']
+        constraints = [
+            models.UniqueConstraint(
+                fields=('issue', 'user'),
+                condition=models.Q(user__isnull=False),
+                name='unique_issue_user_follow',
+            )
+        ]
 
 
 class StatusHistory(models.Model):
