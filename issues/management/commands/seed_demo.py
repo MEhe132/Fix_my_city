@@ -6,12 +6,97 @@ Replaces the standalone populate_bd_sample_data.py script.
 
 import os
 import random
+import re
 from datetime import timedelta
+from pathlib import Path
+from django.conf import settings
 from django.contrib.auth.hashers import make_password
 from django.core.management.base import BaseCommand
 from django.db import transaction
 from django.utils import timezone
-from issues.models import CustomUser, Ward, Department, Issue, Upvote, StatusHistory
+from issues.models import CustomUser, Department, Issue, IssueImage, StatusHistory, Upvote, Ward
+
+FEMALE_NAMES = {
+    "farzana", "nusrat", "tania", "sadia", "nadia", "mitu", "rima",
+    "sumaiya", "jannat", "taslima", "sultana", "fatema", "ayesha", "sabina",
+}
+
+
+def attach_demo_media(rng=None):
+    """Attach bundled real photos from static/demo_media/ to seeded issues and users."""
+    demo_root = Path(settings.BASE_DIR) / 'static' / 'demo_media'
+    issue_dir = demo_root / 'issue_photos'
+    avatar_dir = demo_root / 'profile_pictures'
+    if not issue_dir.is_dir():
+        return 0, 0
+
+    if rng is None:
+        rng = random.Random(42)
+
+    cat_pools = {}
+    for cat_key, _, _ in CATEGORIES:
+        slug = re.sub(r'[^a-z0-9]+', '_', cat_key.lower()).strip('_')
+        files = sorted(f"issue_photos/{p.name}" for p in issue_dir.glob(f"real_{slug}_*.jpg"))
+        if files:
+            cat_pools[cat_key] = files
+
+    male_avatars = sorted(f"profile_pictures/{p.name}" for p in avatar_dir.glob("avatar_m_*.jpg")) if avatar_dir.is_dir() else []
+    female_avatars = sorted(f"profile_pictures/{p.name}" for p in avatar_dir.glob("avatar_f_*.jpg")) if avatar_dir.is_dir() else []
+
+    existing_img_issue_ids = set(IssueImage.objects.values_list('issue_id', flat=True))
+    issues_to_update = []
+    images_to_create = []
+    for issue in Issue.objects.all().order_by('id'):
+        pool = cat_pools.get(issue.category)
+        if not pool:
+            continue
+        primary = pool[(issue.id - 1) % len(pool)]
+        if not issue.photo:
+            issue.photo.name = primary
+            issues_to_update.append(issue)
+        if issue.id not in existing_img_issue_ids:
+            if issue.upvotes_count >= 35 and len(pool) >= 3:
+                k = 3
+            elif issue.upvotes_count >= 20 and len(pool) >= 2:
+                k = 2
+            else:
+                k = 1
+            chosen = [primary]
+            others = [p for p in pool if p != primary]
+            rng.shuffle(others)
+            chosen.extend(others[: max(0, k - 1)])
+            for order, rel_path in enumerate(chosen):
+                images_to_create.append(IssueImage(issue=issue, image=rel_path, order=order))
+
+    if issues_to_update:
+        Issue.objects.bulk_update(issues_to_update, ['photo'])
+    if images_to_create:
+        IssueImage.objects.bulk_create(images_to_create)
+
+    users_to_update = []
+    m_idx = 0
+    f_idx = 0
+    for user in CustomUser.objects.all().order_by('role', 'id'):
+        if user.profile_picture:
+            continue
+        first = (user.first_name or '').strip().lower()
+        if first in FEMALE_NAMES and female_avatars:
+            user.profile_picture.name = female_avatars[f_idx % len(female_avatars)]
+            f_idx += 1
+            users_to_update.append(user)
+        elif male_avatars:
+            user.profile_picture.name = male_avatars[m_idx % len(male_avatars)]
+            m_idx += 1
+            users_to_update.append(user)
+        elif female_avatars:
+            user.profile_picture.name = female_avatars[f_idx % len(female_avatars)]
+            f_idx += 1
+            users_to_update.append(user)
+
+    if users_to_update:
+        CustomUser.objects.bulk_update(users_to_update, ['profile_picture'])
+
+    return len(issues_to_update), len(users_to_update)
 
 FARIDPUR_WARDS = [
     ("Ward 01", "Goalchamot & Mujib Sarak, Faridpur Sadar", "Faridpur Pourashava", "Md. Shamsul Alam", 23.6070, 89.8429),
@@ -241,8 +326,11 @@ class Command(BaseCommand):
         ]
         StatusHistory.objects.bulk_create(histories)
 
+        attached_issues, attached_users = attach_demo_media(rng)
+
         self.stdout.write(
             self.style.SUCCESS(
-                f"Seeded {len(created_issues)} Faridpur Zilla reports across {len(wards)} wards/upazilas."
+                f"Seeded {len(created_issues)} Faridpur Zilla reports across {len(wards)} wards/upazilas "
+                f"(attached photos to {attached_issues} issues and {attached_users} users)."
             )
         )

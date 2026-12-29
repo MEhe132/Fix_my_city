@@ -16,11 +16,14 @@ def _bootstrap_vercel_ephemeral_db():
         return
     try:
         from django.core.management import call_command
-        from issues.models import Ward
+        from issues.management.commands.seed_demo import attach_demo_media
+        from issues.models import IssueImage, Ward
 
         call_command('migrate', '--noinput', verbosity=0)
         if not Ward.objects.exists():
             call_command('seed_demo', count=24, no_clear=True, verbosity=0)
+        elif not IssueImage.objects.exists():
+            attach_demo_media()
     except Exception:
         pass
 
