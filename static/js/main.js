@@ -1,12 +1,4 @@
-/**
- * Fix My City (Bangladesh Civic Infrastructure Issue Tracker)
- * Full-Stack Client-Side Controller:
- * - Leaflet.js GIS Mapping (Dhaka focus & Ward jurisdiction routing)
- * - AI-Generated Image & Camera Hardware Verification Pipeline
- * - 1-Click Social Campaign Generator & Clipboard Copy
- * - Instant AJAX Upvoting & Priority Escalation Handling
- * - Theme Switcher (Dark / Light)
- */
+/* Fix My City client-side interactions (map, photo verification, voting, modals, theme) */
 
 let mainMap = null;
 let modalMap = null;
@@ -63,9 +55,7 @@ function getCSRFToken() {
     return match ? decodeURIComponent(match[1]) : '';
 }
 
-/* ==========================================================================
-   1. Theme Manager (Dark / Light / System) & Settings Modal
-   ========================================================================== */
+/* Theme manager & settings modal */
 window.setAppTheme = function(mode) {
     let effectiveTheme = mode;
     if (mode === 'system') {
@@ -162,16 +152,13 @@ window.toggleCompactMode = function(enabled) {
     }
 };
 
-/* ==========================================================================
-   2. Interactive Leaflet GIS Mapping (Dhaka, Bangladesh)
-   ========================================================================== */
-// Multi-CDN Tile Providers (All 100% Free, Zero-Block, Ultra-Reliable)
+/* Leaflet map & tile providers */
 function createTileLayer(providerKey) {
     const savedKey = localStorage.getItem('fmc_map_api_key') || '';
     
     switch (providerKey) {
         case 'streets':
-            // Esri World Street Map (Akamai CDN - Ultra-fast, zero auth, high availability)
+            // Esri World Street Map
             return L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
                 maxZoom: 19,
                 attribution: '&copy; Esri &copy; OpenStreetMap'
@@ -716,9 +703,7 @@ window.focusMap = function(lat, lng) {
     window.openIssueMapModal(null, lat, lng, 'Civic Defect Pinpoint', '', '', '');
 };
 
-/* ==========================================================================
-   3. Browser Photo Compression (< 400 KB), EXIF GPS & AI Verification
-   ========================================================================== */
+/* Photo compression, EXIF GPS & image verification */
 window._compressedReportFile = null;
 window._modalPinSetFromExif = false;
 
@@ -1266,9 +1251,7 @@ function initMultiUploaderInstance(uploaderEl) {
     renderUploaderUI();
 }
 
-/* ==========================================================================
-   4. 3-Step Report Modal, Phone-OTP Quick Auth, Progress & Offline Outbox
-   ========================================================================== */
+/* 3-step report modal, quick OTP auth & offline outbox */
 window.goToReportStep = function(step) {
     [1, 2, 3].forEach((n) => {
         const panel = document.getElementById(`report-step-${n}`);
@@ -1818,9 +1801,7 @@ function initEditReportFormHandler() {
     });
 }
 
-/* ==========================================================================
-   5. 1-Click Civic Dispatch Modal (WhatsApp & Official Notice)
-   ========================================================================== */
+/* Civic dispatch modal */
 window.openCampaignModal = function(issueId) {
     const modal = document.getElementById('campaign-modal');
     const textArea = document.getElementById('campaign-text-area');
@@ -1869,10 +1850,7 @@ window.copyCampaignText = function() {
     });
 };
 
-/* ==========================================================================
-   6. Optimistic Upvote & Downvote System (Switch, Undo, Sync & Rollback)
-      + Image Slideshow Carousel + Full-Screen Lightbox Viewer
-   ========================================================================== */
+/* Voting, image carousels & lightbox */
 const _voteInFlight = new Set();
 
 function showVoteToast(message, tone = 'error') {
@@ -2341,10 +2319,7 @@ function initImageLightbox() {
     }
 }
 
-/* ==========================================================================
-   7. Smart Scroll Navbar (Hide on Scroll Down • Reappear on Scroll Up)
-      & Responsive Mobile Drawer + Button Selection Animation
-   ========================================================================== */
+/* Smart scroll navbar & mobile drawer */
 function initSmartNavbar() {
     const navbar = document.getElementById('smart-navbar');
     if (!navbar) return;
@@ -2525,9 +2500,7 @@ window.closeCertificateModal = function() {
     if (modal) modal.classList.add('hidden');
 };
 
-/* ==========================================================================
-   8. Global Modal Keyboard & Backdrop Click Dismissal
-   ========================================================================== */
+/* Modal keyboard & backdrop dismissal */
 document.addEventListener('keydown', (e) => {
     const lightbox = document.getElementById('image-lightbox-modal');
     if (lightbox && !lightbox.classList.contains('hidden')) {
@@ -2575,9 +2548,7 @@ document.addEventListener('click', (e) => {
     }
 });
 
-/* ==========================================================================
-   9. Hero Top-Contributors Peek Carousel (auto-slide every 5s)
-   ========================================================================== */
+/* Hero contributors carousel */
 (function () {
     let heroIndex = 0;
     let heroTimer = null;
@@ -2653,9 +2624,7 @@ document.addEventListener('click', (e) => {
     document.addEventListener('DOMContentLoaded', window.initHeroCarousel);
 })();
 
-/* ==========================================================================
-   10. Instant Category Card Filtering (No Page Refresh)
-   ========================================================================== */
+/* Category card filtering */
 (function () {
     async function loadCategoryFilter(url, categoryKey, pushState = true) {
         const feed = document.getElementById('issue-feed');
@@ -2717,9 +2686,7 @@ document.addEventListener('click', (e) => {
     });
 })();
 
-/* ==========================================================================
-   11. Live Faridpur Weather Ticker (Server-Driven Django i18n Lang)
-   ========================================================================== */
+/* Faridpur weather ticker */
 (function () {
     let weatherState = {
         temp: 26,
@@ -2812,9 +2779,7 @@ document.addEventListener('click', (e) => {
     });
 })();
 
-/* ==========================================================================
-   13. Smooth SPA-Style Navbar Navigation (No Full-Page Refresh)
-   ========================================================================== */
+/* Client-side navbar navigation */
 (function () {
     const pageCache = new Map();
     window.invalidateSpaCache = function () {
@@ -2918,9 +2883,7 @@ document.addEventListener('click', (e) => {
     });
 })();
 
-/* ==========================================================================
-   14. Interactive Exploding SVG Pie Chart (100% Local)
-   ========================================================================== */
+/* KPI pie chart */
 window.initKpiPieChart = function () {
     const svg = document.getElementById('kpi-pie-chart');
     if (!svg) return;
@@ -2963,7 +2926,6 @@ window.initKpiPieChart = function () {
         path.setAttribute('stroke-width', '2.5');
         g.appendChild(path);
 
-        const pct = Math.round((slice.value / total) * 100);
         const lx = Math.cos(midAngle) * (R * 0.62);
         const ly = Math.sin(midAngle) * (R * 0.62);
         const txt = document.createElementNS('http://www.w3.org/2000/svg', 'text');
@@ -3049,9 +3011,7 @@ window.initKpiPieChart = function () {
 
 document.addEventListener('DOMContentLoaded', window.initKpiPieChart);
 
-/* ==========================================================================
-   15. Problem Near Me Modal (Faridpur Mini Map + Red Dots + Sorted List)
-   ========================================================================== */
+/* Problems Near Me modal */
 let nearMeMap = null;
 let nearMeLayer = null;
 let nearMeTileLayer = null;
@@ -3086,7 +3046,6 @@ function haversineKm(lat1, lon1, lat2, lon2) {
 
 window.openNearMeModal = function () {
     const modal = document.getElementById('near-me-modal');
-    const statusEl = document.getElementById('near-me-status');
     if (!modal) return;
     modal.classList.remove('hidden');
 
@@ -3177,12 +3136,12 @@ window.openNearMeModal = function () {
 
     if (navigator.geolocation) {
         navigator.geolocation.getCurrentPosition(
-            pos => loadAt(pos.coords.latitude, pos.coords.longitude, 'Located via GPS'),
-            () => loadAt(FARIDPUR_DEFAULT_CENTER[0], FARIDPUR_DEFAULT_CENTER[1], 'Faridpur Sadar Center'),
+            pos => loadAt(pos.coords.latitude, pos.coords.longitude),
+            () => loadAt(FARIDPUR_DEFAULT_CENTER[0], FARIDPUR_DEFAULT_CENTER[1]),
             { enableHighAccuracy: true, timeout: 5000 }
         );
     } else {
-        loadAt(FARIDPUR_DEFAULT_CENTER[0], FARIDPUR_DEFAULT_CENTER[1], 'Faridpur Sadar Center');
+        loadAt(FARIDPUR_DEFAULT_CENTER[0], FARIDPUR_DEFAULT_CENTER[1]);
     }
 };
 
@@ -3191,9 +3150,7 @@ window.closeNearMeModal = function () {
     if (modal) modal.classList.add('hidden');
 };
 
-/* ==========================================================================
-   Leaderboard Clickable Member Rows & Keyboard Accessibility
-   ========================================================================== */
+/* Leaderboard clickable rows */
 function initLeaderboardProfileLinks() {
     document.addEventListener('click', (e) => {
         const row = e.target.closest('.board-clickable-row[data-profile-url]');

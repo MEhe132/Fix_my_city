@@ -1,6 +1,13 @@
+import re
 from django import forms
 from django.utils.translation import gettext_lazy as _
-from .models import Issue, Ward, Department
+from .models import CustomUser, Department, Issue, Ward, hash_nid
+from .otp_service import normalize_identifier
+
+_NON_DIGIT_RE = re.compile(r'[^\d]')
+_VALID_OFFICIAL_KEYS = frozenset({
+    'DNCC2026', 'DSCC2026', 'CITYOFFICIAL', 'MUNICIPAL2026', 'FARIDPUR2026', 'FMC2026',
+})
 
 
 class IssueForm(forms.ModelForm):
@@ -120,11 +127,6 @@ class MunicipalTriageForm(forms.Form):
     )
 
 
-import re
-from .models import CustomUser, hash_nid
-from .otp_service import normalize_identifier
-
-
 class CitizenRegistrationForm(forms.Form):
     """
     Strict Citizen Registration Form enforcing:
@@ -219,9 +221,9 @@ class CitizenRegistrationForm(forms.Form):
                 raise forms.ValidationError(_("This phone number is already registered with another civic account."))
             cleaned_data['phone_number'] = norm_phone
 
-        # Optional 1-MAN-1-ACCOUNT NID HASH VALIDATION
+        # Optional 1-citizen-1-account NID hash validation
         if nid:
-            digits_only = re.sub(r'[^\d]', '', nid)
+            digits_only = _NON_DIGIT_RE.sub('', nid)
             if len(digits_only) not in [10, 13, 17]:
                 raise forms.ValidationError(_("Invalid NID format. Please enter a valid 10-digit Smart NID or 17-digit National ID."))
 
@@ -346,9 +348,8 @@ class OfficialRegistrationForm(forms.Form):
         confirm_pwd = cleaned_data.get('confirm_password')
         email = cleaned_data.get('email', '').strip()
 
-        # Official Passcode Check (Prevents random public users from claiming municipal officer roles)
-        VALID_KEYS = ['DNCC2026', 'DSCC2026', 'CITYOFFICIAL', 'MUNICIPAL2026', 'FARIDPUR2026', 'FMC2026']
-        if key.upper().replace('-', '') not in [k.replace('-', '') for k in VALID_KEYS]:
+        # Official passcode check
+        if key.upper().replace('-', '') not in _VALID_OFFICIAL_KEYS:
             raise forms.ValidationError(_("Invalid Official Access Code. Contact Municipal System Administrator."))
 
         if email and CustomUser.objects.filter(email__iexact=email).exists():

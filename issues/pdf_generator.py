@@ -27,21 +27,33 @@ from reportlab.platypus import (
 )
 
 
+_REGISTERED_PDF_FONTS = None
+
+
 def _get_pdf_fonts():
-    """Register local Hind Siliguri TTF fonts for full Bangla + Latin Unicode support."""
+    """Register local Hind Siliguri TTF fonts once per process for Bangla + Latin support."""
+    global _REGISTERED_PDF_FONTS
+    if _REGISTERED_PDF_FONTS is not None:
+        return _REGISTERED_PDF_FONTS
+
     reg_path = os.path.join(settings.BASE_DIR, 'static', 'fonts', 'HindSiliguri-Regular.ttf')
     bold_path = os.path.join(settings.BASE_DIR, 'static', 'fonts', 'HindSiliguri-Bold.ttf')
     try:
-        if os.path.exists(reg_path) and 'HindSiliguri' not in pdfmetrics.getRegisteredFontNames():
+        registered = set(pdfmetrics.getRegisteredFontNames())
+        if 'HindSiliguri' not in registered and os.path.exists(reg_path):
             pdfmetrics.registerFont(TTFont('HindSiliguri', reg_path))
-        if os.path.exists(bold_path) and 'HindSiliguri-Bold' not in pdfmetrics.getRegisteredFontNames():
+            registered.add('HindSiliguri')
+        if 'HindSiliguri-Bold' not in registered and os.path.exists(bold_path):
             pdfmetrics.registerFont(TTFont('HindSiliguri-Bold', bold_path))
-        if 'HindSiliguri' in pdfmetrics.getRegisteredFontNames():
-            bold_name = 'HindSiliguri-Bold' if 'HindSiliguri-Bold' in pdfmetrics.getRegisteredFontNames() else 'HindSiliguri'
-            return 'HindSiliguri', bold_name
+            registered.add('HindSiliguri-Bold')
+        if 'HindSiliguri' in registered:
+            bold_name = 'HindSiliguri-Bold' if 'HindSiliguri-Bold' in registered else 'HindSiliguri'
+            _REGISTERED_PDF_FONTS = ('HindSiliguri', bold_name)
+            return _REGISTERED_PDF_FONTS
     except Exception:
         pass
-    return 'Helvetica', 'Helvetica-Bold'
+    _REGISTERED_PDF_FONTS = ('Helvetica', 'Helvetica-Bold')
+    return _REGISTERED_PDF_FONTS
 
 
 def generate_petition_pdf(issue):

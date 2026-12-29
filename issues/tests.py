@@ -1,13 +1,4 @@
-"""
-Comprehensive Unit & Integration Test Suite for Fix My City (Bangladesh)
-Covers:
-1. Two-Tier User Roles (Citizen vs Municipal Authority)
-2. AI-Generated Image & Spam Verification Combine Pipeline
-3. 1-Click Social Campaign Generator
-4. Automated Official PDF Petition/Memorandum Generator
-5. Public Ward Accountability Board
-6. Municipal Authority Dashboard & Triage Audit Trail
-"""
+"""Unit and integration tests for the issues app."""
 
 import io
 from PIL import Image
@@ -771,7 +762,7 @@ class Phase3MobileBanglaAndPwaTests(TestCase):
         self.assertEqual(res.status_code, 200)
         self.assertIn('application/javascript', res['Content-Type'])
         self.assertEqual(res['Service-Worker-Allowed'], '/')
-        self.assertContains(res, 'fix-my-city-v3')
+        self.assertContains(res, 'fix-my-city-v4')
 
 
 

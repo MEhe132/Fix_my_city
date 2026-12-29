@@ -1,5 +1,5 @@
 /* Fix My City Faridpur — Offline PWA Service Worker */
-const CACHE_NAME = 'fix-my-city-v3';
+const CACHE_NAME = 'fix-my-city-v4';
 const DB_NAME = 'fmc_offline_db';
 const DB_STORE = 'outbox';
 

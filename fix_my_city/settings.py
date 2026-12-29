@@ -205,9 +205,14 @@ else:
 STORAGES = {
     'default': _default_media_storage,
     'staticfiles': {
-        'BACKEND': 'whitenoise.storage.CompressedStaticFilesStorage',
+        # Hashed filenames in production let browsers cache static files for a year
+        'BACKEND': (
+            'whitenoise.storage.CompressedStaticFilesStorage' if DEBUG
+            else 'whitenoise.storage.CompressedManifestStaticFilesStorage'
+        ),
     },
 }
+WHITENOISE_MANIFEST_STRICT = False
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 

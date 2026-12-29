@@ -1,7 +1,4 @@
-/* ==========================================================================
-   Fix My City (Faridpur Zilla) — Local Fonts & Professional UI System
-   100% Local Assets • Responsive Desktop & Mobile • Smart Hide/Show Navbar
-   ========================================================================== */
+/* Fix My City - local fonts and base UI styles */
 
 @font-face {
     font-family: 'Plus Jakarta Sans';
@@ -53,9 +50,7 @@ body {
     overflow-anchor: none;
 }
 
-/* ==========================================================================
-   1. Wide Responsive Layout Container
-   ========================================================================== */
+/* Layout container */
 .layout-shell {
     width: 100%;
     max-width: 1440px;
@@ -79,9 +74,7 @@ body {
     }
 }
 
-/* ==========================================================================
-   2. Smart Scroll Navbar (Shows at Top & Scroll Up • Hides on Scroll Down)
-   ========================================================================== */
+/* Smart scroll navbar */
 .nav-spacer {
     height: var(--nav-height-mobile);
     flex-shrink: 0;
@@ -158,9 +151,7 @@ html.dark .smart-navbar.nav-elevated {
     }
 }
 
-/* ==========================================================================
-   3. Uniform Professional Navbar Buttons (Shadow + Selection Animation)
-   ========================================================================== */
+/* Navbar buttons */
 .nav-links-grid {
     order: 3;
     width: 100%;
@@ -419,9 +410,7 @@ html.dark .select-pill.is-selected {
     box-shadow: 0 2px 6px rgba(0, 0, 0, 0.42), 0 5px 12px rgba(194, 231, 255, 0.16) !important;
 }
 
-/* ==========================================================================
-   4. Mobile Navigation Drawer
-   ========================================================================== */
+/* Mobile navigation drawer */
 .mobile-nav-drawer {
     border-top: 1px solid #e2e8f0;
     background-color: rgba(255, 255, 255, 0.98);
@@ -471,9 +460,7 @@ html.dark .mobile-nav-drawer {
     transform: translateY(0) scale(0.97);
 }
 
-/* ==========================================================================
-   5. Responsive Leaflet Map & Viewport Sizing
-   ========================================================================== */
+/* Leaflet map sizing */
 #main-map, .map-container {
     height: min(62vh, 500px) !important;
     min-height: 320px !important;
@@ -523,9 +510,7 @@ html.dark .mobile-nav-drawer {
     border-color: #334155 !important;
 }
 
-/* ==========================================================================
-   6. Dark Theme Global Overrides
-   ========================================================================== */
+/* Dark theme overrides */
 [data-theme="dark"], html.dark {
     color-scheme: dark;
     background-color: #0b0f19;
@@ -640,9 +625,7 @@ body.compact-mode article p {
     animation: modalSlideUp 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
-/* ==========================================================================
-   HERO: Top Contributors Peek Carousel
-   ========================================================================== */
+/* Hero contributors carousel */
 .hero-carousel {
     position: relative;
     width: 100%;
@@ -923,9 +906,7 @@ body.compact-mode article p {
     .hero-nav { width: 32px; height: 32px; }
 }
 
-/* ==========================================================================
-   CATEGORY CARDS (Road, Bridge, ...)
-   ========================================================================== */
+/* Category cards */
 .category-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1008,12 +989,7 @@ body.compact-mode article p {
 [data-theme="dark"] .category-title, html.dark .category-title { color: #f9fafb; }
 [data-theme="dark"] .category-meta, html.dark .category-meta { border-top-color: #1f2937; color: #9ca3af; }
 
-/* ==========================================================================
-   Structured Report Cards, Multi-Image Slideshow, Lightbox, Voting & Uploader
-   Order: 1) Image Gallery -> 2) Status & Location -> 3) Report ID & Priority
-       -> 4) Title -> 5) Description (+ View details) -> 6) Reporter
-       -> 7) Address -> 8) Voting (▲ / ▼) -> 9) Action Buttons (Alert/PDF/Map)
-   ========================================================================== */
+/* Report cards, image slideshow, lightbox, and voting */
 .report-cards-grid,
 .post-3x5-grid {
     display: grid;
@@ -2255,9 +2231,7 @@ html.dark .fmc-vote-toast--ok {
     color: #d1fae5;
 }
 
-/* ==========================================================================
-   Brand Top-to-Bottom Vertical Slide (Fix My City <-> Faridpur)
-   ========================================================================== */
+/* Navbar brand slide animation */
 .brand-slide-wrap {
     height: 28px;
     overflow: hidden;
@@ -2289,9 +2263,7 @@ html.dark .fmc-vote-toast--ok {
     }
 }
 
-/* ==========================================================================
-   Faridpur Live Weather Ticker (Left-to-Right Sliding)
-   ========================================================================== */
+/* Faridpur weather ticker */
 .weather-ticker-bar {
     display: flex;
     align-items: center;
@@ -2370,10 +2342,7 @@ html.dark .fmc-vote-toast--ok {
     color: #f1f5f9;
 }
 
-/* ==========================================================================
-   Clean Centered Golden-Laurel Dark Blur Board Headers
-   (Authority Board • Citizen Board • Ward Scorecard)
-   ========================================================================== */
+/* Board laurel headers */
 .board-laurel-banner {
     position: relative;
     overflow: hidden;
@@ -2471,10 +2440,7 @@ html.dark .fmc-vote-toast--ok {
     }
 }
 
-/* ==========================================================================
-   Structured Leaderboard Podium & Standings System
-   (Authority Board & Citizen Board)
-   ========================================================================== */
+/* Leaderboard podium and standings */
 .board-section-head {
     display: flex;
     flex-wrap: wrap;
@@ -3448,9 +3414,7 @@ html.dark .board-file-input::file-selector-button {
     color: #e2e8f0;
 }
 
-/* ==========================================================================
-   Clickable Leaderboard Podium Cards, Rows & Profile Back Button
-   ========================================================================== */
+/* Clickable leaderboard rows & profile back button */
 .board-podium-card--clickable {
     position: relative;
     cursor: pointer;
@@ -3564,9 +3528,7 @@ html.dark .profile-back-btn:hover {
     color: #c2e7ff;
 }
 
-/* ==========================================================================
-   Complaint Details Page — Responsive 65/35 Layout, Cards, Timeline & GIS Map
-   ========================================================================== */
+/* Issue detail page layout, timeline & map */
 .issue-detail-shell {
     width: 100%;
     max-width: 1440px;

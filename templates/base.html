@@ -21,13 +21,9 @@
     <link rel="preload" href="{% static 'fonts/plus-jakarta-sans-var.woff2' %}" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="{% static 'fonts/noto-sans-bengali-var.woff2' %}" as="font" type="font/woff2" crossorigin>
 
-    <!-- 100% Local Compiled Tailwind CSS v3 -->
+    <!-- Local stylesheets -->
     <link rel="stylesheet" href="{% static 'vendor/tailwind/tailwind.min.css' %}?v=10">
-    
-    <!-- 100% Local Offline Leaflet GIS Mapping CSS -->
     <link rel="stylesheet" href="{% static 'vendor/leaflet/leaflet.css' %}">
-
-    <!-- Local Fonts & Professional UI Stylesheet -->
     <link rel="stylesheet" href="{% static 'css/style.css' %}?v=34">
     {% block extra_css %}{% endblock %}
 </head>
@@ -414,11 +410,9 @@
 
     {% endblock body_shell %}
 
-    <!-- 100% Local Offline Libraries (Deferred for non-blocking mobile FCP) -->
+    <!-- Local vendor & app scripts -->
     <script src="{% static 'vendor/leaflet/leaflet.js' %}" defer></script>
     <script src="{% static 'vendor/exif/exif.min.js' %}" defer></script>
-
-    <!-- Master App Script -->
     <script src="{% static 'js/main.js' %}?v=31" defer></script>
     {% block extra_js %}{% endblock %}
 </body>

@@ -1,27 +1,29 @@
 """
-Fix My City - Views & API Controllers
-Provides citizen reporting, AI image verification pipeline, 1-click social campaigns,
-formal PDF petitions, municipal authority dashboard, and public ward accountability board.
+Views and JSON endpoints for Fix My City.
 """
 
+from collections import defaultdict
 from datetime import timedelta
 import json
+import re
+from types import SimpleNamespace
+import requests
 from PIL import Image as PilImage, UnidentifiedImageError
 from django.conf import settings
-from django.db import IntegrityError, transaction
-from django.shortcuts import render, redirect, get_object_or_404
-from django.urls import reverse
-from django.http import JsonResponse, HttpResponse, HttpResponseForbidden, Http404
-from django.db.models import Q, Count, Avg, Sum, F
 from django.contrib import messages
 from django.contrib.auth import authenticate, login, logout
-from django.contrib.auth.decorators import login_required
+from django.core.cache import cache
+from django.db import IntegrityError, transaction
+from django.db.models import Count, F, Q, Sum
+from django.http import Http404, HttpResponse, HttpResponseForbidden, JsonResponse
+from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.utils.translation import gettext as _, gettext_lazy
 from django.views.decorators.csrf import csrf_protect
 from django.views.decorators.http import require_POST
-from .models import Issue, IssueImage, Ward, Department, Upvote, StatusHistory, CustomUser, OTPRecord, hash_nid
+from .models import CustomUser, Department, Issue, IssueImage, OTPRecord, StatusHistory, Upvote, Ward
 from .forms import (
     IssueForm, MunicipalTriageForm, CitizenRegistrationForm,
     OfficialRegistrationForm, LoginForm, OTPVerifyForm, UserProfileUpdateForm
@@ -51,13 +53,13 @@ def _build_seven_day_promo_slides():
     slides = []
 
     # 1. Authority Members who solved upvoted problems (7-day window first, fallback to recent resolved)
-    resolved_issues = Issue.objects.select_related('ward', 'department', 'resolved_by').filter(
+    resolved_qs = Issue.objects.select_related('ward', 'department', 'resolved_by').filter(
         status='Resolved'
     ).order_by('-resolved_at', '-upvotes_count')
 
-    recent_resolved = [i for i in resolved_issues if i.resolved_at and i.resolved_at >= seven_days_ago]
+    recent_resolved = list(resolved_qs.filter(resolved_at__gte=seven_days_ago)[:3])
     if not recent_resolved:
-        recent_resolved = list(resolved_issues[:3])
+        recent_resolved = list(resolved_qs[:3])
 
     default_official = CustomUser.objects.filter(role='OFFICIAL').select_related('assigned_ward', 'assigned_department').first()
 
@@ -97,13 +99,13 @@ def _build_seven_day_promo_slides():
         })
 
     # 2. General Citizens who posted problems and called the authority (7-day window)
-    escalated_issues = Issue.objects.select_related('ward', 'department', 'reporter').filter(
+    escalated_qs = Issue.objects.select_related('ward', 'department', 'reporter').filter(
         upvotes_count__gte=10
     ).order_by('-upvotes_count', '-created_at')
 
-    recent_citizen_issues = [i for i in escalated_issues if i.created_at >= seven_days_ago]
+    recent_citizen_issues = list(escalated_qs.filter(created_at__gte=seven_days_ago)[:3])
     if not recent_citizen_issues:
-        recent_citizen_issues = list(escalated_issues[:3])
+        recent_citizen_issues = list(escalated_qs[:3])
 
     for issue in recent_citizen_issues[:3]:
         reporter = issue.reporter
@@ -205,30 +207,53 @@ CATEGORY_CARDS = [
 
 
 def _build_category_cards():
-    counts = dict(Issue.objects.values_list('category').annotate(c=Count('id')))
-    open_counts = dict(
-        Issue.objects.exclude(status__in=['Resolved', 'Rejected'])
-        .values_list('category').annotate(c=Count('id'))
-    )
+    stats_by_cat = {
+        row['category']: (row['total'], row['open_count'])
+        for row in Issue.objects.values('category').annotate(
+            total=Count('id'),
+            open_count=Count('id', filter=~Q(status__in=['Resolved', 'Rejected'])),
+        )
+    }
     return [{
         'key': key, 'title': title, 'subtitle': sub,
         'image': f'img/categories/{img}',
-        'total': counts.get(key, 0), 'open': open_counts.get(key, 0),
+        'total': stats_by_cat.get(key, (0, 0))[0],
+        'open': stats_by_cat.get(key, (0, 0))[1],
     } for key, title, sub, img in CATEGORY_CARDS]
 
 
 def _build_top_contributors(limit=6):
     """Most-contributing people (citizens + officials) for the hero carousel."""
-    users = CustomUser.objects.filter(role__in=['CITIZEN', 'OFFICIAL']).select_related('assigned_ward').order_by('-credit_score')[:limit]
+    users = list(
+        CustomUser.objects.filter(role__in=['CITIZEN', 'OFFICIAL'])
+        .select_related('assigned_ward')
+        .order_by('-credit_score')[:limit]
+    )
+    if not users:
+        return []
+
+    user_ids = [u.id for u in users]
+    resolved_counts = dict(
+        Issue.objects.filter(resolved_by_id__in=user_ids)
+        .values_list('resolved_by_id')
+        .annotate(c=Count('id'))
+    )
+    reported_stats = {
+        row['reporter_id']: (row['c'], row['upv'] or 0)
+        for row in Issue.objects.filter(reporter_id__in=user_ids)
+        .values('reporter_id')
+        .annotate(c=Count('id'), upv=Sum('upvotes_count'))
+    }
+
     result = []
     for u in users:
+        rep_count, upvotes = reported_stats.get(u.id, (0, 0))
         if u.role == 'OFFICIAL':
-            count = Issue.objects.filter(resolved_by=u).count()
+            count = resolved_counts.get(u.id, 0)
             stat_label = _('Issues Resolved')
         else:
-            count = u.reported_issues.count()
+            count = rep_count
             stat_label = _('Issues Reported')
-        upvotes = u.reported_issues.aggregate(s=Sum('upvotes_count'))['s'] or 0
         result.append({
             'name': u.get_full_name() or u.username,
             'username': u.username,
@@ -360,10 +385,15 @@ def index_view(request):
     elif sort_by == 'oldest':
         issues = issues.order_by('created_at')
 
-    # Aggregated civic statistics
-    total_count = Issue.objects.count()
-    in_progress_count = Issue.objects.filter(status='In Progress').count()
-    resolved_count = Issue.objects.filter(status='Resolved').count()
+    # Aggregated civic statistics (single query)
+    agg = Issue.objects.aggregate(
+        total=Count('id'),
+        in_progress=Count('id', filter=Q(status='In Progress')),
+        resolved=Count('id', filter=Q(status='Resolved')),
+    )
+    total_count = agg['total'] or 0
+    in_progress_count = agg['in_progress'] or 0
+    resolved_count = agg['resolved'] or 0
     pending_count = max(0, total_count - in_progress_count - resolved_count)
     resolution_rate = round((resolved_count / total_count * 100), 1) if total_count > 0 else 0.0
     in_progress_pct = round((in_progress_count / total_count * 100), 1) if total_count > 0 else 0.0
@@ -1098,7 +1128,7 @@ def upvote_issue_api(request, issue_id):
     AJAX Upvote endpoint with user/session de-duplication, IP rate-limiting,
     per-issue reporter credit cap, and Priority Threshold alert.
     """
-    issue = get_object_or_404(Issue, id=issue_id)
+    issue = get_object_or_404(Issue.objects.select_related('reporter', 'ward'), id=issue_id)
 
     # Ensure session exists
     if not request.session.session_key:
@@ -1152,35 +1182,9 @@ def upvote_issue_api(request, issue_id):
 
     issue.upvotes_count = F('upvotes_count') + 1
     issue.save(update_fields=['upvotes_count'])
-    issue.refresh_from_db()
+    issue.refresh_from_db(fields=['upvotes_count', 'reporter_credit_awarded', 'threshold_notified', 'status'])
 
-    # Reward reporter's Citizen Credit Score (capped per issue, no self-upvote farming)
-    if issue.reporter and (not user or user.id != issue.reporter_id):
-        max_credit = getattr(settings, 'MAX_UPVOTE_CREDIT_PER_ISSUE', 50)
-        already_awarded = issue.reporter_credit_awarded or 0
-        credit_delta = min(5, max(0, max_credit - already_awarded))
-        fields_to_update = []
-        if credit_delta > 0:
-            issue.reporter.credit_score = (issue.reporter.credit_score or 100) + credit_delta
-            fields_to_update.append('credit_score')
-            issue.reporter_credit_awarded = already_awarded + credit_delta
-            issue.save(update_fields=['reporter_credit_awarded'])
-        if issue.upvotes_count >= 10 and not issue.reporter.authority_prize_title:
-            ward_tag = issue.ward.ward_number if issue.ward else "Municipal"
-            issue.reporter.authority_prize_title = f"Prized by {ward_tag} Authority • Civic Hero Award"
-            fields_to_update.append('authority_prize_title')
-        if fields_to_update:
-            issue.reporter.save(update_fields=fields_to_update)
-
-    # Check threshold (10+ upvotes triggers civic escalation)
-    notified = False
-    if issue.upvotes_count >= 10 and not issue.threshold_notified:
-        issue.threshold_notified = True
-        if issue.status == 'Pending Verification':
-            issue.status = 'Under Review'
-        issue.save(update_fields=['threshold_notified', 'status'])
-        send_council_threshold_email(issue)
-        notified = True
+    notified = _award_upvote_credit_and_check_threshold(issue, user)
 
     return JsonResponse({
         'status': 'success',
@@ -1218,12 +1222,20 @@ def accountability_board_view(request):
     Public Ward Accountability Board
     Displays resolution rates, average turnaround days, and performance metrics per ward.
     """
-    wards = Ward.objects.annotate(
-        issues_total=Count('issues'),
-        issues_resolved=Count('issues', filter=Q(issues__status='Resolved')),
-        issues_in_progress=Count('issues', filter=Q(issues__status='In Progress')),
-        issues_pending=Count('issues', filter=Q(issues__status__in=['Pending Verification', 'Under Review']))
-    ).all()
+    wards = list(
+        Ward.objects.annotate(
+            issues_total=Count('issues'),
+            issues_resolved=Count('issues', filter=Q(issues__status='Resolved')),
+            issues_in_progress=Count('issues', filter=Q(issues__status='In Progress')),
+            issues_pending=Count('issues', filter=Q(issues__status__in=['Pending Verification', 'Under Review'])),
+        )
+    )
+
+    durations_by_ward = defaultdict(list)
+    for ward_id, created_at, resolved_at in Issue.objects.filter(
+        status='Resolved', resolved_at__isnull=False, ward_id__isnull=False
+    ).values_list('ward_id', 'created_at', 'resolved_at'):
+        durations_by_ward[ward_id].append((resolved_at - created_at).total_seconds() / 86400)
 
     ward_metrics = []
     total_city_issues = 0
@@ -1236,7 +1248,9 @@ def accountability_board_view(request):
         total_city_resolved += resolved
 
         rate = round((resolved / total * 100), 1) if total > 0 else 0.0
-        avg_days = w.avg_resolution_days
+        durs = durations_by_ward.get(w.id)
+        avg_days = round(sum(durs) / len(durs), 1) if durs else 0.0
+        w._avg_resolution_days = avg_days
 
         ward_metrics.append({
             'ward': w,
@@ -1248,9 +1262,7 @@ def accountability_board_view(request):
             'avg_days': avg_days,
         })
 
-    # Sort by highest resolution rate
     ward_metrics.sort(key=lambda x: x['rate'], reverse=True)
-
     citywide_rate = round((total_city_resolved / total_city_issues * 100), 1) if total_city_issues > 0 else 0.0
 
     context = {
@@ -1260,9 +1272,6 @@ def accountability_board_view(request):
         'citywide_rate': citywide_rate,
     }
     return render(request, 'issues/accountability_board.html', context)
-
-
-import re
 
 
 _HONORIFIC_PREFIXES = {
@@ -1336,22 +1345,29 @@ def _build_authority_leaders():
     Assigns deterministic unique `member_id`, rank, solved cases, upvotes honored,
     credit score, awards/recognition, and profile URL for every authority member.
     """
-    officials = (
+    officials = list(
         CustomUser.objects.filter(role='OFFICIAL')
         .select_related('assigned_ward', 'assigned_department')
         .order_by('-credit_score', 'id')
     )
+    by_resolver = defaultdict(dict)
+    resolved_by_ward = defaultdict(dict)
+    for iid, ward_id, resolver_id, st, upv in Issue.objects.filter(
+        Q(status='Resolved') | Q(resolved_by__isnull=False)
+    ).values_list('id', 'ward_id', 'resolved_by_id', 'status', 'upvotes_count'):
+        if resolver_id:
+            by_resolver[resolver_id][iid] = upv
+        if st == 'Resolved' and ward_id:
+            resolved_by_ward[ward_id][iid] = upv
+
     authority_leaders = []
 
     for off in officials:
+        matched = dict(by_resolver.get(off.id, {}))
         if off.assigned_ward_id:
-            solved_qs = Issue.objects.filter(
-                Q(resolved_by=off) | Q(ward_id=off.assigned_ward_id, status='Resolved')
-            ).distinct()
-        else:
-            solved_qs = Issue.objects.filter(resolved_by=off).distinct()
-        solved_count = solved_qs.count()
-        upvotes_honored = sum(i.upvotes_count for i in solved_qs)
+            matched.update(resolved_by_ward.get(off.assigned_ward_id, {}))
+        solved_count = len(matched)
+        upvotes_honored = sum(matched.values())
         computed_credit = max(off.credit_score, 400 + solved_count * 65 + upvotes_honored * 5)
         display_name = off.get_full_name() or off.username
         raw_prize = (off.authority_prize_title or '').strip()
@@ -1397,9 +1413,9 @@ def _build_authority_leaders():
     # Also include Ward Councillors from Wards not yet represented by an official user account
     existing_wards = {off.assigned_ward_id for off in officials if off.assigned_ward_id}
     for w in Ward.objects.exclude(id__in=existing_wards).order_by('ward_number', 'id'):
-        solved_qs = w.issues.filter(status='Resolved')
-        solved_count = solved_qs.count()
-        upvotes_honored = sum(i.upvotes_count for i in solved_qs)
+        ward_matched = resolved_by_ward.get(w.id, {})
+        solved_count = len(ward_matched)
+        upvotes_honored = sum(ward_matched.values())
         computed_credit = 380 + solved_count * 60 + upvotes_honored * 5
 
         if solved_count >= 8:
@@ -1806,7 +1822,7 @@ def update_issue_status_view(request, issue_id):
         if not (user.role == 'OFFICIAL' and user.is_official_approved):
             return HttpResponseForbidden("Approved municipal official credentials required.")
 
-    issue = get_object_or_404(Issue, id=issue_id)
+    issue = get_object_or_404(Issue.objects.select_related('reporter', 'ward'), id=issue_id)
 
     if not user.is_superuser:
         in_ward = bool(user.assigned_ward_id and issue.ward_id == user.assigned_ward_id)
@@ -1964,7 +1980,6 @@ def login_view(request):
         role = request.POST.get('role', 'CITIZEN')
         auth_type = request.POST.get('auth_type', 'password')
         raw_identifier = request.POST.get('identifier', '').strip()
-        clean_id = normalize_identifier(raw_identifier)
 
         # 1. Password-based authentication
         if auth_type == 'password':
@@ -2256,7 +2271,7 @@ def verify_otp_view(request):
             res = verify_otp_code(clean_id, code, purpose=purpose)
             if res['success']:
                 user.is_verified = True
-                user.save()
+                user.save(update_fields=['is_verified'])
                 login(request, user)
 
                 # Clear session verification variables
@@ -2346,8 +2361,6 @@ def profile_view(request, username=None, member_id=None):
     name, role, jurisdiction, verification status, rank, solved cases, upvotes, score, awards,
     and activity history while keeping other members' profiles strictly read-only.
     """
-    from types import SimpleNamespace
-
     profile_user = None
     virtual_ward = None
     virtual_guest_issue = None
@@ -2963,10 +2976,8 @@ def profile_view(request, username=None, member_id=None):
 
 def reverse_geocode_api(request):
     """
-    High-Speed Free Reverse Geocoding API (OpenStreetMap Nominatim proxy)
-    Resolves decimal latitude and longitude into human-readable Bangladesh street address & ward.
+    Reverse geocoding endpoint (OpenStreetMap Nominatim proxy with coordinate caching).
     """
-    import requests
     lat = request.GET.get('lat')
     lng = request.GET.get('lng')
 
@@ -2974,7 +2985,18 @@ def reverse_geocode_api(request):
         return JsonResponse({'status': 'error', 'message': 'Latitude and longitude parameters required'}, status=400)
 
     try:
-        url = f"https://nominatim.openstreetmap.org/reverse?format=json&lat={lat}&lon={lng}&zoom=18&addressdetails=1"
+        lat_f = float(lat)
+        lng_f = float(lng)
+    except (TypeError, ValueError):
+        return JsonResponse({'status': 'error', 'message': 'Invalid latitude or longitude'}, status=400)
+
+    cache_key = f"revgeo:{lat_f:.4f}:{lng_f:.4f}"
+    cached_payload = cache.get(cache_key)
+    if cached_payload is not None:
+        return JsonResponse(cached_payload)
+
+    try:
+        url = f"https://nominatim.openstreetmap.org/reverse?format=json&lat={lat_f}&lon={lng_f}&zoom=18&addressdetails=1"
         headers = {'User-Agent': 'FixMyCity-Bangladesh/1.0 (academic civic tracker)'}
         resp = requests.get(url, headers=headers, timeout=3.5)
         if resp.status_code == 200:
@@ -2985,32 +3007,31 @@ def reverse_geocode_api(request):
             road = details.get('road', '')
             suburb = details.get('suburb', details.get('neighbourhood', details.get('residential', '')))
             city_dist = details.get('city_district', details.get('city', 'Dhaka'))
-            
+
             clean_parts = [p for p in [road, suburb, city_dist] if p]
             clean_addr = ", ".join(clean_parts) if clean_parts else full_addr
 
-            return JsonResponse({
+            payload = {
                 'status': 'success',
                 'clean_address': clean_addr,
                 'full_address': full_addr,
-                'details': details
-            })
-    except Exception as e:
+                'details': details,
+            }
+            cache.set(cache_key, payload, timeout=3600)
+            return JsonResponse(payload)
+    except Exception:
         pass
 
     return JsonResponse({
         'status': 'fallback',
-        'clean_address': f"Location Pin ({float(lat):.4f}, {float(lng):.4f})"
+        'clean_address': f"Location Pin ({lat_f:.4f}, {lng_f:.4f})",
     })
 
 
 def ip_locate_api(request):
     """
-    Automatic Network IP Geolocation Fallback
-    Provides seamless location estimation when browser GPS permission is denied or device lacks GPS chip.
+    Network IP geolocation fallback when browser GPS is unavailable or denied.
     """
-    import requests
-
     # 1. Try FreeIPAPI (HTTPS)
     try:
         resp = requests.get('https://freeipapi.com/api/json', headers={'User-Agent': 'FixMyCity-BD/1.0'}, timeout=3)

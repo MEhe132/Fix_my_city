@@ -1,5 +1,7 @@
-from django.db import models
+import hashlib
+from django.conf import settings
 from django.contrib.auth.models import AbstractUser
+from django.db import models
 from django.utils import timezone
 
 
@@ -30,18 +32,20 @@ class Ward(models.Model):
 
     @property
     def total_issues_count(self):
-        return self.issues.count()
+        return self.issues_total if hasattr(self, 'issues_total') else self.issues.count()
 
     @property
     def resolved_issues_count(self):
-        return self.issues.filter(status='Resolved').count()
+        return self.issues_resolved if hasattr(self, 'issues_resolved') else self.issues.filter(status='Resolved').count()
 
     @property
     def in_progress_count(self):
-        return self.issues.filter(status='In Progress').count()
+        return self.issues_in_progress if hasattr(self, 'issues_in_progress') else self.issues.filter(status='In Progress').count()
 
     @property
     def pending_count(self):
+        if hasattr(self, 'issues_pending'):
+            return self.issues_pending
         return self.issues.filter(status__in=['Pending Verification', 'Under Review']).count()
 
     @property
@@ -53,11 +57,16 @@ class Ward(models.Model):
 
     @property
     def avg_resolution_days(self):
-        resolved = self.issues.filter(status='Resolved', resolved_at__isnull=False)
-        if not resolved.exists():
+        if hasattr(self, '_avg_resolution_days'):
+            return self._avg_resolution_days
+        pairs = list(
+            self.issues.filter(status='Resolved', resolved_at__isnull=False)
+            .values_list('created_at', 'resolved_at')
+        )
+        if not pairs:
             return 0.0
-        total_days = sum((item.resolved_at - item.created_at).total_seconds() / 86400 for item in resolved)
-        return round(total_days / resolved.count(), 1)
+        total_days = sum((resolved_at - created_at).total_seconds() / 86400 for created_at, resolved_at in pairs)
+        return round(total_days / len(pairs), 1)
 
 
 class Department(models.Model):
@@ -72,10 +81,6 @@ class Department(models.Model):
 
     def __str__(self):
         return f"{self.name} ({self.code})"
-
-
-import hashlib
-from django.conf import settings
 
 
 def hash_nid(nid_str):
@@ -290,6 +295,12 @@ class Issue(models.Model):
 
     class Meta:
         ordering = ['-created_at']
+        indexes = [
+            models.Index(fields=['status'], name='issue_status_idx'),
+            models.Index(fields=['category', '-upvotes_count'], name='issue_cat_upvotes_idx'),
+            models.Index(fields=['-upvotes_count', '-created_at'], name='issue_upvotes_created_idx'),
+            models.Index(fields=['-created_at'], name='issue_created_idx'),
+        ]
 
     def __str__(self):
         ward_label = self.ward.ward_number if self.ward else "Unassigned Ward"

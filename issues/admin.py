@@ -22,12 +22,12 @@ class CustomUserAdmin(UserAdmin):
         ('Civic Role & Ward Assignment', {'fields': ('role', 'phone_number', 'assigned_ward', 'assigned_department', 'designation')}),
     )
 
-    @admin.action(description='🚫 Block / deactivate selected users (is_active = False)')
+    @admin.action(description='Block / deactivate selected users')
     def block_users(self, request, queryset):
         updated = queryset.exclude(pk=request.user.pk).update(is_active=False)
         self.message_user(request, f"{updated} user account(s) have been blocked.")
 
-    @admin.action(description='✅ Unblock / reactivate selected users (is_active = True)')
+    @admin.action(description='Unblock / reactivate selected users')
     def unblock_users(self, request, queryset):
         updated = queryset.update(is_active=True)
         self.message_user(request, f"{updated} user account(s) have been unblocked.")

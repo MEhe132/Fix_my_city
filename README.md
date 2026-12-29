@@ -1,26 +1,18 @@
-# Fix My City — Bangladesh Civic Infrastructure Issue Tracker 🇧🇩
+# Fix My City
 
-A Django civic-infrastructure reporting, verification, and municipal triage platform focused on Faridpur Zilla, Bangladesh. Citizens report broken roads, bridges, streetlights, water leaks, drainage, and sanitation hazards; municipal officials triage work orders and upload photographic proof of resolution.
+Civic infrastructure issue tracker for Faridpur Zilla, built with Django. Citizens can report local problems (potholes, broken streetlights, water leaks, drainage, sanitation, and bridge issues), upvote or downvote reports, download RTI PDF petitions, and track resolution progress. Verified municipal officials can triage reports for their ward or department and upload proof photos when work is completed.
 
----
+## Features
 
-## Core Features
+- **Citizen & Official Roles**: Citizens submit reports, vote, generate shareable civic notices, and download RTI PDF petitions. Approved municipal officials triage ward/department issues at `/authority/dashboard/` and log updates to `StatusHistory`.
+- **Photo & EXIF Verification**: Checks uploaded photos for camera EXIF metadata and GPS coordinates, and flags synthetic or AI-generated images.
+- **Interactive Map**: Leaflet map bounded to Faridpur Zilla (`23.6070°N, 89.8429°E`) with street/satellite layers, nearby issue search, and reverse geocoding.
+- **Accountability & Petitions**: ReportLab PDF generation (Local Government Act 2009 & RTI Act 2009), ward scorecard (`/accountability/`), and citizen/authority leaderboards.
 
-1. **Two-Tier Roles & Audit Trail**:
-   * **Citizen**: Reports infrastructure defects, upvotes issues, downloads statutory RTI PDF petitions, and generates social mobilization notices.
-   * **Municipal Official (`/authority/dashboard/`)**: Verified officials triage issues within their assigned ward or department, update statuses, and upload resolution proof photos logged to `StatusHistory`.
-2. **EXIF + Heuristic Photo Verification**:
-   * Fast-approves genuine smartphone camera EXIF hardware metadata and extracts GPS coordinates while blocking AI-generated or synthetic digital art uploads.
-3. **Interactive Leaflet GIS Mapping**:
-   * Centered and bounded on Faridpur Zilla (`23.6070°N, 89.8429°E`) with Street/Satellite layers, "Problems Near Me" proximity search, and Nominatim reversVe geocoding.
-4. **Statutory PDF Petitions & Accountability**:
-   * ReportLab PDF generator under the Local Government Act 2009 & RTI Act 2009, Ward Accountability Scorecard (`/accountability/`), and Citizen/Authority Credit Score Leaderboards.
+## Local Setup
 
----
+1. Clone the repository and create a virtual environment:
 
-## Local Development Setup (SQLite + Local Media)
-
-### 1. Clone & Create Virtual Environment
 ```bash
 git clone https://github.com/MEhe132/Fix_my_city.git
 cd Fix_my_city
@@ -28,49 +20,51 @@ python3 -m venv .venv
 source .venv/bin/activate
 ```
 
-### 2. Install Dependencies
+2. Install dependencies:
+
 ```bash
 pip install -r requirements.txt
 ```
 
-### 3. Run Migrations & Seed Demo Data
-In local development (`DEBUG=True`), the app uses local `db.sqlite3` and stores uploaded photos in `media/`:
+3. Run migrations and seed sample data (uses `db.sqlite3` and local `media/` when `DEBUG=True`):
+
 ```bash
 python manage.py migrate
 python manage.py seed_demo
 ```
-*(Optional flags: `python manage.py seed_demo --count 50` or `--no-clear`.)*
 
-### 4. Start the Development Server
+Optional flags for seeding: `python manage.py seed_demo --count 50` or `--no-clear`.
+
+4. Start the development server:
+
 ```bash
 python manage.py runserver
 ```
-Open **http://127.0.0.1:8000/** in your browser.
 
----
+Visit `http://127.0.0.1:8000/`.
 
-## Production Deployment on Vercel (PostgreSQL + Object Storage + WhiteNoise)
+## Deployment (Vercel)
 
-Serverless functions have an ephemeral filesystem, so production deployments use **PostgreSQL** (`DATABASE_URL`), **Object Storage** (Cloudinary or S3-compatible storage such as Cloudflare R2 / AWS S3 / Supabase S3), and **WhiteNoise** (`collectstatic` via `build_files.sh`).
+Because serverless functions have an ephemeral filesystem, production uses PostgreSQL (`DATABASE_URL`), external object storage (Cloudinary or S3-compatible storage), and WhiteNoise (`collectstatic` via `build_files.sh`).
 
-### 1. Required Environment Variables in Vercel Project Settings
+### Environment Variables
 
-| Variable | Example / Value | Purpose |
+| Variable | Example | Description |
 | :--- | :--- | :--- |
-| `DEBUG` | `False` | Disables debug mode and enables production security headers/cookies |
-| `SECRET_KEY` | `<long-random-50+-char-string>` | Required in production (`ImproperlyConfigured` raised if missing) |
+| `DEBUG` | `False` | Disables debug mode and enables production security settings |
+| `SECRET_KEY` | `<random-50+-char-string>` | Required in production |
 | `ALLOWED_HOSTS` | `your-app.vercel.app,.vercel.app` | Comma-separated allowed hostnames |
-| `DATABASE_URL` | `postgresql://user:pass@host:5432/dbname?sslmode=require` | Managed PostgreSQL URL (Neon, Supabase, Railway, RDS) |
+| `DATABASE_URL` | `postgresql://user:pass@host:5432/dbname?sslmode=require` | Managed PostgreSQL connection URL |
 
-### 2. Object Storage Environment Variables (Choose Option A or Option B)
+### Media Storage (pick one)
 
-#### Option A — Cloudinary (`django-cloudinary-storage`)
+**Cloudinary:**
 ```env
 CLOUDINARY_URL=cloudinary://<api_key>:<api_secret>@<cloud_name>
 ```
-*(Or set `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, and `CLOUDINARY_API_SECRET` individually.)*
+(Or set `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, and `CLOUDINARY_API_SECRET` separately.)
 
-#### Option B — S3-Compatible Storage (`django-storages[s3]`: AWS S3, Cloudflare R2, Supabase)
+**S3-Compatible Storage (AWS S3, Cloudflare R2, Supabase):**
 ```env
 AWS_STORAGE_BUCKET_NAME=fix-my-city-media
 AWS_ACCESS_KEY_ID=<your-access-key>
@@ -79,32 +73,30 @@ AWS_S3_REGION_NAME=auto
 AWS_S3_ENDPOINT_URL=https://<account-id>.r2.cloudflarestorage.com
 AWS_S3_CUSTOM_DOMAIN=media.yourdomain.com
 ```
-*(Omit `AWS_S3_ENDPOINT_URL` and `AWS_S3_CUSTOM_DOMAIN` if using standard AWS S3.)*
+Omit `AWS_S3_ENDPOINT_URL` and `AWS_S3_CUSTOM_DOMAIN` when using standard AWS S3.
 
-### 3. Build & Migrate Production Database
-Vercel automatically executes `build_files.sh` (`pip install -r requirements.txt && python3 manage.py collectstatic --noinput --clear`) and routes `/static/*` + WSGI traffic via `vercel.json`.
+### Build & Migrations
 
-Run migrations (and optional initial demo seed) against your production PostgreSQL database from your terminal:
+Vercel runs `build_files.sh` during builds and routes `/static/*` and WSGI traffic via `vercel.json`. You can also run migrations or seed data against your production database manually:
+
 ```bash
 DATABASE_URL="postgresql://user:pass@host:5432/dbname?sslmode=require" python manage.py migrate
 DATABASE_URL="postgresql://user:pass@host:5432/dbname?sslmode=require" python manage.py seed_demo
 ```
 
----
-
-## Automated Checks & Test Suite
+## Running Tests
 
 ```bash
 python manage.py check
 python manage.py test issues
 ```
 
----
+## Demo Accounts
 
-## Default Demo Accounts (Created by `seed_demo`)
+Created by `python manage.py seed_demo`:
 
 | Role | Username | Default Password | Notes |
 | :--- | :--- | :--- | :--- |
-| **Super Admin** | `admin` | `adminpassword123` (or `SEED_ADMIN_PASSWORD`) | Full Django Admin (`/admin/`) & triage access |
-| **Municipal Official** | `faridpur_official_1` | `password123` (or `SEED_USER_PASSWORD`) | Approved official assigned to `Ward 01` & Road Engineering |
-| **Citizen** | `faridpur_citizen_001` | `password123` (or `SEED_USER_PASSWORD`) | Verified citizen reporter |
+| Super Admin | `admin` | `adminpassword123` (or `SEED_ADMIN_PASSWORD`) | Django Admin (`/admin/`) and full triage access |
+| Municipal Official | `faridpur_official_1` | `password123` (or `SEED_USER_PASSWORD`) | Assigned to Ward 01, Road Engineering |
+| Citizen | `faridpur_citizen_001` | `password123` (or `SEED_USER_PASSWORD`) | Verified citizen account |

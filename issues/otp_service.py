@@ -1,20 +1,22 @@
 """
-OTP Authentication & Verification Service for Fix My City Bangladesh.
-Handles Gmail/Email OTP dispatch, simulated SMS Gateway dispatch (BTRC Biometric Mobile Verification),
-rate limiting, expiry checks, and brute-force prevention.
+OTP and signed email verification link helpers for Fix My City.
 """
 
-import secrets
-import re
-import logging
 from datetime import timedelta
+import logging
+import re
+import secrets
+from django.conf import settings
+from django.core import signing
+from django.core.cache import cache
+from django.core.mail import send_mail
+from django.urls import reverse
 from django.utils import timezone
 from django.utils.translation import gettext as _
-from django.core.mail import send_mail
-from django.conf import settings
-from .models import OTPRecord
+from .models import CustomUser, OTPRecord
 
 logger = logging.getLogger('fix_my_city.otp')
+_NON_DIGIT_RE = re.compile(r'[^\d]')
 
 
 def normalize_identifier(identifier: str) -> str:
@@ -25,7 +27,7 @@ def normalize_identifier(identifier: str) -> str:
     if '@' in val:
         return val.lower()
     # Normalize phone: e.g. +88017XXXXXXXX, 017XXXXXXXX -> 017XXXXXXXX
-    digits = re.sub(r'[^\d]', '', val)
+    digits = _NON_DIGIT_RE.sub('', val)
     if digits.startswith('880'):
         digits = digits[2:]
     return digits
@@ -66,7 +68,7 @@ def send_verification_otp(identifier: str, purpose: str = 'signup_citizen', full
     # Invalidate previous unverified codes for this identifier and purpose
     OTPRecord.objects.filter(identifier=clean_id, purpose=purpose, is_verified=False).delete()
 
-    otp_record = OTPRecord.objects.create(
+    OTPRecord.objects.create(
         identifier=clean_id,
         otp_code=code,
         purpose=purpose,
@@ -161,7 +163,7 @@ def verify_otp_code(identifier: str, code: str, purpose: str = 'signup_citizen')
 
     # Verification successful: mark record
     otp_record.is_verified = True
-    otp_record.save()
+    otp_record.save(update_fields=['is_verified'])
 
     return {
         'success': True,
@@ -169,14 +171,7 @@ def verify_otp_code(identifier: str, code: str, purpose: str = 'signup_citizen')
     }
 
 
-# ==============================================================================
-# Signed Email Verification Link Service (Tamper-Proof & Time-Limited)
-# ==============================================================================
-
-from django.core import signing
-from django.core.cache import cache
-from django.urls import reverse
-from .models import CustomUser
+# Email verification link helpers
 
 EMAIL_VERIFY_SALT = 'fix-my-city-email-verify-v1'
 

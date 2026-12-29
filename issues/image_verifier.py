@@ -1,36 +1,32 @@
 """
-Fix My City - AI-Generated Image & Spam Verification Engine
-Architecture: Combine Method (Hardware EXIF Fast-Path + Algorithmic Synthetic Detector)
-
-Specification:
-1. Authentic camera hardware metadata (Make, Model, Lens, GPS timestamp) from a phone camera -> Instantly Approved.
-2. Stripped metadata or synthetic signatures -> AI & Digital Art Detector Pipeline.
-3. If flagged -> Alert: "⚠️ Image detected as AI-generated or digital art. Please upload a genuine on-site photograph."
+Image verification helpers for uploaded civic reports.
+Checks camera EXIF metadata, binary AI-generator markers, and basic pixel noise heuristics.
 """
 
-import io
-import math
 import logging
+import math
 from PIL import Image, ImageStat
 from PIL.ExifTags import TAGS, GPSTAGS
 from django.utils.translation import gettext as _
 
 logger = logging.getLogger(__name__)
 
-# Known phone/camera hardware manufacturers
-VALID_CAMERA_MAKES = [
+VALID_CAMERA_MAKES = (
     'apple', 'samsung', 'xiaomi', 'google', 'sony', 'oneplus', 'huawei',
     'oppo', 'vivo', 'realme', 'motorola', 'nokia', 'infinix', 'tecno',
-    'canon', 'nikon', 'fujifilm', 'panasonic', 'lg', 'honor', 'asus'
-]
+    'canon', 'nikon', 'fujifilm', 'panasonic', 'lg', 'honor', 'asus',
+)
 
-# Known AI generators, digital art suites, and synthetic markers
-SYNTHETIC_MARKERS = [
+SYNTHETIC_MARKERS = (
     'midjourney', 'dall-e', 'dalle', 'stable diffusion', 'stablediffusion',
     'comfyui', 'novelai', 'flux.1', 'civitai', 'artbreeder', 'leonardo.ai',
     'photoshop', 'illustrator', 'procreate', 'clip studio', 'blender',
-    'unreal engine', 'prompt:', 'negative_prompt', 'steps:', 'sampler:'
-]
+    'unreal engine', 'prompt:', 'negative_prompt', 'steps:', 'sampler:',
+)
+
+_FLAGGED_SOFTWARE_MARKERS = (
+    'photoshop', 'gimp', 'midjourney', 'stable diffusion', 'canva', 'dall',
+)
 
 
 def convert_dms_to_degrees(value):
@@ -136,29 +132,32 @@ def analyze_image_heuristics(img):
         variances = stat.var
         avg_var = sum(variances) / len(variances)
 
-        # Convert to HSV to evaluate saturation and value distribution
-        hsv_thumb = thumb.convert('HSV')
-        h_channel, s_channel, v_channel = hsv_thumb.split()
-        s_stat = ImageStat.Stat(s_channel)
-        mean_saturation = s_stat.mean[0]
-        saturation_stddev = s_stat.stddev[0]
+        # Convert to HSV to evaluate saturation distribution
+        _h, s_channel, _v = thumb.convert('HSV').split()
+        mean_saturation = ImageStat.Stat(s_channel).mean[0]
 
-        # Gray conversion to measure micro-noise (high-frequency local variance)
+        # Grayscale micro-noise (adjacent pixel difference variance) in a single pass over raw bytes
         gray = thumb.convert('L')
-        pixels = list(gray.getdata())
+        pixels = gray.tobytes()
         width, height = gray.size
 
-        # Compute adjacent pixel difference variance (Laplacian proxy for sensor noise)
-        diffs = []
+        n_diffs = (width - 1) * (height - 1)
+        sum_d = 0
+        sum_d2 = 0
         for y in range(height - 1):
             row_start = y * width
+            next_row = row_start + width
             for x in range(width - 1):
-                idx = row_start + x
-                diff = abs(pixels[idx] - pixels[idx + 1]) + abs(pixels[idx] - pixels[idx + width])
-                diffs.append(diff)
-        
-        diff_mean = sum(diffs) / len(diffs) if diffs else 0
-        diff_var = sum((d - diff_mean) ** 2 for d in diffs) / len(diffs) if diffs else 0
+                p = pixels[row_start + x]
+                diff = abs(p - pixels[row_start + x + 1]) + abs(p - pixels[next_row + x])
+                sum_d += diff
+                sum_d2 += diff * diff
+
+        if n_diffs:
+            diff_mean = sum_d / n_diffs
+            diff_var = max(0.0, (sum_d2 / n_diffs) - (diff_mean * diff_mean))
+        else:
+            diff_var = 0.0
         diff_stddev = math.sqrt(diff_var)
 
         # AI digital art indicators:
@@ -219,7 +218,7 @@ def verify_civic_image(image_file):
     lat, lng = extract_gps_coords(exif)
 
     # 1. Scan binary metadata for known AI generative prompt markers
-    has_marker, marker_found = scan_binary_for_ai_markers(image_file)
+    has_marker, _marker = scan_binary_for_ai_markers(image_file)
     if has_marker:
         return {
             'is_genuine': False,
@@ -241,7 +240,7 @@ def verify_civic_image(image_file):
         software = str(exif.get('Software', '')).lower()
 
         # Check if software indicates digital art or manipulation
-        for bad_app in ['photoshop', 'gimp', 'midjourney', 'stable diffusion', 'canva', 'dall']:
+        for bad_app in _FLAGGED_SOFTWARE_MARKERS:
             if bad_app in software:
                 return {
                     'is_genuine': False,
