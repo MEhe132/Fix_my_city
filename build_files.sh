@@ -12,8 +12,13 @@ else
     "$VENV_DIR/bin/python" -m pip install -r requirements.txt
 fi
 
-# Scoped fallback env vars apply ONLY to this build-time collectstatic command
-# (runtime checks in fix_my_city/settings.py remain strictly enforced on wsgi.py).
+# Apply database migrations automatically during Vercel build when DATABASE_URL is configured
+if [ -n "${DATABASE_URL:-}" ]; then
+    echo "Applying Django database migrations..."
+    "$VENV_DIR/bin/python" manage.py migrate --noinput
+fi
+
+# Collect static assets into staticfiles/ for @vercel/static-build
 SECRET_KEY="${SECRET_KEY:-collectstatic-build-only-placeholder-key}" \
 DATABASE_URL="${DATABASE_URL:-sqlite:///:memory:}" \
 AWS_STORAGE_BUCKET_NAME="${AWS_STORAGE_BUCKET_NAME:-collectstatic-build-only}" \

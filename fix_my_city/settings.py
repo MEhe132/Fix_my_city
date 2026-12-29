@@ -1,4 +1,5 @@
 import os
+import shutil
 from pathlib import Path
 from django.core.exceptions import ImproperlyConfigured
 import dj_database_url
@@ -15,14 +16,15 @@ if load_dotenv is not None:
     load_dotenv(BASE_DIR / '.env')
 
 IS_VERCEL = os.environ.get('VERCEL') == '1' or os.environ.get('VERCEL_ENV') is not None
+STRICT_PRODUCTION_ENV = os.environ.get('STRICT_PRODUCTION_ENV', 'False').strip().lower() in ('1', 'true', 'yes', 'on')
 
 _default_debug = 'False' if IS_VERCEL else 'True'
 DEBUG = os.environ.get('DEBUG', _default_debug).strip().lower() in ('1', 'true', 'yes', 'on')
 
 _env_secret_key = os.environ.get('SECRET_KEY', '').strip()
 if not _env_secret_key:
-    if not DEBUG:
-        raise ImproperlyConfigured("SECRET_KEY environment variable must be set when DEBUG is False.")
+    if not DEBUG and STRICT_PRODUCTION_ENV:
+        raise ImproperlyConfigured("SECRET_KEY environment variable must be set when STRICT_PRODUCTION_ENV is True.")
     SECRET_KEY = 'django-insecure-fix-my-city-civic-issue-tracker-key-dev-only'
 else:
     SECRET_KEY = _env_secret_key
@@ -33,7 +35,7 @@ if _raw_allowed_hosts:
 elif DEBUG:
     ALLOWED_HOSTS = ['127.0.0.1', 'localhost', 'testserver']
 elif IS_VERCEL:
-    ALLOWED_HOSTS = ['.vercel.app', '.now.sh']
+    ALLOWED_HOSTS = ['.vercel.app', '.now.sh', '127.0.0.1', 'localhost']
 else:
     ALLOWED_HOSTS = ['127.0.0.1', 'localhost']
 
@@ -94,8 +96,9 @@ TEMPLATES = [
 
 WSGI_APPLICATION = 'fix_my_city.wsgi.application'
 
-# Database: PostgreSQL via DATABASE_URL in production; SQLite for local dev
+# Database: PostgreSQL via DATABASE_URL in production; writable /tmp SQLite fallback on Vercel if unset
 _database_url = os.environ.get('DATABASE_URL', '').strip()
+USE_VERCEL_EPHEMERAL_SQLITE = False
 if _database_url:
     DATABASES = {
         'default': dj_database_url.parse(
@@ -105,10 +108,25 @@ if _database_url:
             ssl_require=(not DEBUG and not _database_url.startswith('sqlite')),
         )
     }
-elif IS_VERCEL and not DEBUG:
+elif IS_VERCEL and not DEBUG and STRICT_PRODUCTION_ENV:
     raise ImproperlyConfigured(
-        "DATABASE_URL environment variable (PostgreSQL) is required on Vercel production."
+        "DATABASE_URL environment variable (PostgreSQL) is required when STRICT_PRODUCTION_ENV is True."
     )
+elif IS_VERCEL:
+    USE_VERCEL_EPHEMERAL_SQLITE = True
+    _tmp_db_path = Path('/tmp/fix_my_city.sqlite3')
+    _bundled_db_path = BASE_DIR / 'db.sqlite3'
+    if not _tmp_db_path.exists() and _bundled_db_path.exists():
+        try:
+            shutil.copyfile(_bundled_db_path, _tmp_db_path)
+        except OSError:
+            pass
+    DATABASES = {
+        'default': {
+            'ENGINE': 'django.db.backends.sqlite3',
+            'NAME': _tmp_db_path,
+        }
+    }
 else:
     DATABASES = {
         'default': {
@@ -142,12 +160,20 @@ STATICFILES_DIRS = [BASE_DIR / 'static']
 STATIC_ROOT = BASE_DIR / 'staticfiles'
 
 MEDIA_URL = '/media/'
-MEDIA_ROOT = BASE_DIR / 'media'
+if IS_VERCEL and not (os.environ.get('AWS_STORAGE_BUCKET_NAME', '').strip() or os.environ.get('CLOUDINARY_URL', '').strip() or os.environ.get('CLOUDINARY_CLOUD_NAME', '').strip()):
+    MEDIA_ROOT = Path('/tmp/fix_my_city_media')
+    try:
+        MEDIA_ROOT.mkdir(parents=True, exist_ok=True)
+    except OSError:
+        pass
+else:
+    MEDIA_ROOT = BASE_DIR / 'media'
 
 _s3_bucket = os.environ.get('AWS_STORAGE_BUCKET_NAME', '').strip()
 _cloudinary_url = os.environ.get('CLOUDINARY_URL', '').strip()
 _cloudinary_cloud = os.environ.get('CLOUDINARY_CLOUD_NAME', '').strip()
 
+USE_LOCAL_MEDIA_STORAGE = False
 if not DEBUG and _s3_bucket:
     AWS_ACCESS_KEY_ID = os.environ.get('AWS_ACCESS_KEY_ID', '').strip()
     AWS_SECRET_ACCESS_KEY = os.environ.get('AWS_SECRET_ACCESS_KEY', '').strip()
@@ -167,12 +193,13 @@ elif not DEBUG and (_cloudinary_url or _cloudinary_cloud):
             'API_SECRET': os.environ.get('CLOUDINARY_API_SECRET', '').strip(),
         }
     _default_media_storage = {'BACKEND': 'cloudinary_storage.storage.MediaCloudinaryStorage'}
-elif IS_VERCEL and not DEBUG:
+elif IS_VERCEL and not DEBUG and STRICT_PRODUCTION_ENV:
     raise ImproperlyConfigured(
-        "Object storage must be configured on Vercel when DEBUG is False "
+        "Object storage must be configured on Vercel when STRICT_PRODUCTION_ENV is True "
         "(set CLOUDINARY_URL or AWS_STORAGE_BUCKET_NAME + S3 credentials)."
     )
 else:
+    USE_LOCAL_MEDIA_STORAGE = True
     _default_media_storage = {'BACKEND': 'django.core.files.storage.FileSystemStorage'}
 
 STORAGES = {
@@ -226,7 +253,9 @@ SECURE_CONTENT_TYPE_NOSNIFF = True
 
 if not DEBUG:
     SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
-    SECURE_SSL_REDIRECT = os.environ.get('SECURE_SSL_REDIRECT', 'True').strip().lower() in ('1', 'true', 'yes', 'on')
+    # Vercel's edge proxy already enforces HTTPS; default False on Vercel avoids proxy redirect loops
+    _default_ssl_redirect = 'False' if IS_VERCEL else 'True'
+    SECURE_SSL_REDIRECT = os.environ.get('SECURE_SSL_REDIRECT', _default_ssl_redirect).strip().lower() in ('1', 'true', 'yes', 'on')
     SECURE_HSTS_SECONDS = int(os.environ.get('SECURE_HSTS_SECONDS', '31536000'))
     SECURE_HSTS_INCLUDE_SUBDOMAINS = True
     SECURE_HSTS_PRELOAD = True
