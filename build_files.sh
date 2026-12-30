@@ -16,6 +16,7 @@ fi
 if [ -n "${DATABASE_URL:-}" ]; then
     echo "Applying Django database migrations..."
     "$VENV_DIR/bin/python" manage.py migrate --noinput
+    "$VENV_DIR/bin/python" manage.py seed_demo --localize-existing
 fi
 
 # Collect static assets into staticfiles/ for @vercel/static-build

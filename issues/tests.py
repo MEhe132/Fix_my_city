@@ -640,6 +640,11 @@ class PersistenceAndSeedCommandTests(TestCase):
         self.assertGreaterEqual(Department.objects.count(), 5)
         self.assertTrue(CustomUser.objects.filter(username='admin', is_superuser=True).exists())
         self.assertTrue(CustomUser.objects.filter(role='OFFICIAL', is_official_approved=True).exists())
+        issues = list(Issue.objects.all())
+        bn_posts = [iss for iss in issues if any('\u0980' <= ch <= '\u09FF' for ch in iss.description)]
+        en_posts = [iss for iss in issues if not any('\u0980' <= ch <= '\u09FF' for ch in iss.description)]
+        self.assertGreater(len(bn_posts), 0)
+        self.assertGreater(len(en_posts), 0)
 
     def test_whitenoise_and_database_url_support(self):
         from django.conf import settings
