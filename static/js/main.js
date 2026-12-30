@@ -3175,12 +3175,29 @@ function _syncNotifBadgeCount(count) {
         badge.textContent = String(count);
         badge.classList.toggle('hidden', count <= 0);
     }
+    const headerCount = document.getElementById('civic-notif-header-count');
+    if (headerCount) {
+        headerCount.textContent = String(count);
+        headerCount.classList.toggle('hidden', count <= 0);
+    }
     if (count <= 0) {
+        const markAllBtn = document.getElementById('civic-notif-mark-all-btn');
+        if (markAllBtn) markAllBtn.remove();
         const banner = document.getElementById('solved-alerts-banner');
         if (banner) banner.remove();
         const list = document.getElementById('civic-notif-list');
         if (list) {
-            list.innerHTML = '<p class="p-5 text-center text-xs text-slate-500">No unread solved-problem alerts.</p>';
+            list.innerHTML = `
+                <div class="civic-notif-empty">
+                    <div class="civic-notif-empty-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
+                            <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+                        </svg>
+                    </div>
+                    <p class="civic-notif-empty-title">No unread solved-problem alerts.</p>
+                    <p class="civic-notif-empty-sub">When an issue you reported or supported is resolved, your update will appear right here.</p>
+                </div>`;
         }
     }
 }

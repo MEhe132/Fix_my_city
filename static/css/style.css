@@ -4643,3 +4643,380 @@ html.dark .issue-map-expand-btn {
 html.dark .issue-map-expand-btn:hover {
     background-color: #263548;
 }
+
+/* ==========================================================================
+   Civic Alerts Notification Popover Panel
+   ========================================================================== */
+@keyframes notifPopoverIn {
+    from {
+        opacity: 0;
+        transform: translateY(-6px) scale(0.98);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+.civic-notif-panel {
+    position: absolute;
+    top: calc(100% + 10px);
+    right: 0;
+    width: 380px;
+    max-width: calc(100vw - 1.5rem);
+    border-radius: 16px;
+    border: 1px solid #dbe4ee;
+    background-color: #ffffff;
+    box-shadow: 0 20px 44px -10px rgba(15, 23, 42, 0.18),
+                0 8px 18px -6px rgba(15, 23, 42, 0.08);
+    z-index: 60;
+    overflow: hidden;
+    transform-origin: top right;
+    animation: notifPopoverIn 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.civic-notif-panel.hidden {
+    display: none !important;
+}
+
+@media (max-width: 480px) {
+    .civic-notif-panel {
+        position: fixed;
+        top: 56px;
+        right: 0.75rem;
+        left: 0.75rem;
+        width: auto;
+        max-width: none;
+    }
+}
+
+.civic-notif-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.9rem 1.15rem;
+    border-bottom: 1px solid #e2e8f0;
+    background-color: #f8fafc;
+}
+
+.civic-notif-header-title-wrap {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-width: 0;
+}
+
+.civic-notif-header-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    background-color: #e0f2fe;
+    color: #0369a1;
+    flex-shrink: 0;
+}
+
+.civic-notif-header-icon svg {
+    width: 15px;
+    height: 15px;
+}
+
+.civic-notif-header-title {
+    font-size: 0.9rem;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+    color: #0f172a;
+    white-space: nowrap;
+}
+
+.civic-notif-count-pill {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 20px;
+    height: 20px;
+    padding: 0 0.4rem;
+    border-radius: 9999px;
+    background-color: #059669;
+    color: #ffffff;
+    font-size: 0.68rem;
+    font-weight: 800;
+    line-height: 1;
+}
+
+.civic-notif-mark-all {
+    padding: 0.3rem 0.6rem;
+    border-radius: 8px;
+    border: 1px solid transparent;
+    background: transparent;
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: #0f766e;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.civic-notif-mark-all:hover {
+    background-color: #ccfbf1;
+    border-color: #99f6e4;
+    color: #115e59;
+}
+
+.civic-notif-list {
+    max-height: 380px;
+    overflow-y: auto;
+}
+
+.civic-notif-item {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.65rem;
+    padding: 0.9rem 1.15rem;
+    border-bottom: 1px solid #f1f5f9;
+    transition: background-color 0.15s ease;
+}
+
+.civic-notif-item:last-child {
+    border-bottom: none;
+}
+
+.civic-notif-item:hover {
+    background-color: #f0fdf4;
+}
+
+.civic-notif-link {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+    flex: 1;
+    min-width: 0;
+    text-decoration: none;
+    color: inherit;
+}
+
+.civic-notif-status-dot {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    margin-top: 2px;
+    border-radius: 10px;
+    background-color: #d1fae5;
+    color: #047857;
+    flex-shrink: 0;
+}
+
+.civic-notif-status-dot svg {
+    width: 16px;
+    height: 16px;
+}
+
+.civic-notif-body {
+    flex: 1;
+    min-width: 0;
+}
+
+.civic-notif-meta {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    margin-bottom: 0.3rem;
+}
+
+.civic-notif-solved-tag {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.12rem 0.45rem;
+    border-radius: 6px;
+    background-color: #d1fae5;
+    color: #065f46;
+    font-size: 0.68rem;
+    font-weight: 800;
+}
+
+.civic-notif-issue-id {
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: #475569;
+}
+
+.civic-notif-time {
+    font-size: 0.7rem;
+    font-weight: 600;
+    color: #94a3b8;
+    margin-left: auto;
+}
+
+.civic-notif-msg {
+    margin: 0;
+    font-size: 0.81rem;
+    font-weight: 600;
+    line-height: 1.45;
+    color: #1e293b;
+}
+
+.civic-notif-dismiss {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    border-radius: 8px;
+    border: none;
+    background: transparent;
+    color: #94a3b8;
+    font-size: 1.15rem;
+    line-height: 1;
+    flex-shrink: 0;
+    cursor: pointer;
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.civic-notif-dismiss:hover {
+    background-color: #fee2e2;
+    color: #dc2626;
+}
+
+.civic-notif-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 2.1rem 1.5rem 2.25rem;
+    gap: 0.45rem;
+}
+
+.civic-notif-empty-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 46px;
+    height: 46px;
+    margin-bottom: 0.3rem;
+    border-radius: 14px;
+    background-color: #f1f5f9;
+    border: 1px solid #e2e8f0;
+    color: #64748b;
+}
+
+.civic-notif-empty-icon svg {
+    width: 21px;
+    height: 21px;
+}
+
+.civic-notif-empty-title {
+    margin: 0;
+    font-size: 0.86rem;
+    font-weight: 800;
+    color: #1e293b;
+}
+
+.civic-notif-empty-sub {
+    margin: 0;
+    max-width: 280px;
+    font-size: 0.76rem;
+    font-weight: 500;
+    line-height: 1.45;
+    color: #64748b;
+}
+
+/* Dark theme notification popover */
+[data-theme="dark"] .civic-notif-panel,
+html.dark .civic-notif-panel {
+    background-color: #0f172a;
+    border-color: #334155;
+    box-shadow: 0 22px 48px -10px rgba(0, 0, 0, 0.65),
+                0 8px 20px -6px rgba(0, 0, 0, 0.45);
+}
+
+[data-theme="dark"] .civic-notif-header,
+html.dark .civic-notif-header {
+    background-color: #1e293b;
+    border-bottom-color: #334155;
+}
+
+[data-theme="dark"] .civic-notif-header-icon,
+html.dark .civic-notif-header-icon {
+    background-color: rgba(56, 189, 248, 0.16);
+    color: #7dd3fc;
+}
+
+[data-theme="dark"] .civic-notif-header-title,
+html.dark .civic-notif-header-title {
+    color: #f8fafc;
+}
+
+[data-theme="dark"] .civic-notif-mark-all,
+html.dark .civic-notif-mark-all {
+    color: #5eead4;
+}
+
+[data-theme="dark"] .civic-notif-mark-all:hover,
+html.dark .civic-notif-mark-all:hover {
+    background-color: rgba(20, 184, 166, 0.18);
+    border-color: rgba(45, 212, 191, 0.32);
+    color: #99f6e4;
+}
+
+[data-theme="dark"] .civic-notif-item,
+html.dark .civic-notif-item {
+    border-bottom-color: #1e293b;
+}
+
+[data-theme="dark"] .civic-notif-item:hover,
+html.dark .civic-notif-item:hover {
+    background-color: #1e293b;
+}
+
+[data-theme="dark"] .civic-notif-status-dot,
+html.dark .civic-notif-status-dot {
+    background-color: rgba(16, 185, 129, 0.2);
+    color: #6ee7b7;
+}
+
+[data-theme="dark"] .civic-notif-solved-tag,
+html.dark .civic-notif-solved-tag {
+    background-color: rgba(16, 185, 129, 0.2);
+    color: #6ee7b7;
+}
+
+[data-theme="dark"] .civic-notif-issue-id,
+html.dark .civic-notif-issue-id {
+    color: #94a3b8;
+}
+
+[data-theme="dark"] .civic-notif-msg,
+html.dark .civic-notif-msg {
+    color: #e2e8f0;
+}
+
+[data-theme="dark"] .civic-notif-dismiss:hover,
+html.dark .civic-notif-dismiss:hover {
+    background-color: rgba(239, 68, 68, 0.2);
+    color: #fca5a5;
+}
+
+[data-theme="dark"] .civic-notif-empty-icon,
+html.dark .civic-notif-empty-icon {
+    background-color: #1e293b;
+    border-color: #334155;
+    color: #94a3b8;
+}
+
+[data-theme="dark"] .civic-notif-empty-title,
+html.dark .civic-notif-empty-title {
+    color: #f1f5f9;
+}
+
+[data-theme="dark"] .civic-notif-empty-sub,
+html.dark .civic-notif-empty-sub {
+    color: #94a3b8;
+}
