@@ -1071,6 +1071,54 @@ body.compact-mode article p {
     transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
+/* Side-by-side Problem vs Solved Proof layout on report cards */
+.report-dual-proof {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 2px;
+    width: 100%;
+    height: 100%;
+    background-color: #0f172a;
+}
+
+.report-dual-proof__pane {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+}
+
+.report-dual-proof__pane--solved {
+    box-shadow: inset 0 0 0 2px rgba(16, 185, 129, 0.75);
+}
+
+.report-dual-proof__tag {
+    position: absolute;
+    bottom: 8px;
+    left: 8px;
+    z-index: 4;
+    padding: 0.18rem 0.5rem;
+    border-radius: 0.4rem;
+    font-size: 0.66rem;
+    font-weight: 800;
+    line-height: 1.2;
+    letter-spacing: 0.01em;
+    pointer-events: none;
+    box-shadow: 0 2px 6px rgba(2, 6, 23, 0.35);
+}
+
+.report-dual-proof__tag--before {
+    background-color: rgba(15, 23, 42, 0.86);
+    color: #f8fafc;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+}
+
+.report-dual-proof__tag--after {
+    background-color: rgba(5, 150, 105, 0.94);
+    color: #ffffff;
+    border: 1px solid rgba(167, 243, 208, 0.5);
+}
+
 .report-card:hover .report-single-media img {
     transform: scale(1.03);
 }
@@ -3857,10 +3905,14 @@ html.dark .profile-back-btn:hover {
     width: 100%;
 }
 
-@media (min-width: 640px) {
-    .issue-evidence-grid--dual {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
+.issue-evidence-grid--dual {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.issue-evidence-caption--top {
+    bottom: auto;
+    top: 0.65rem;
+    left: 3.6rem;
 }
 
 .issue-evidence-frame {

@@ -6,7 +6,7 @@ from django.test import TestCase, Client, override_settings
 from django.urls import reverse
 from django.utils import translation
 from django.core.files.uploadedfile import SimpleUploadedFile
-from issues.models import CustomUser, Ward, Department, Issue, Upvote, StatusHistory
+from issues.models import CustomUser, Ward, Department, Issue, IssueImage, IssueFollow, IssueNotification, Upvote, StatusHistory
 from issues.image_verifier import verify_civic_image
 from issues.campaign_utils import generate_social_campaign_data
 from issues.pdf_generator import generate_petition_pdf
@@ -358,9 +358,25 @@ class PublicAccountabilityAndTriageViewsTest(TestCase):
 
     def test_official_status_triage_audit_log(self):
         self.client.login(username='ward_officer', password='password123')
+
+        # Attempting to mark Resolved without proof photo must be rejected
+        res_no_proof = self.client.post(
+            reverse('update_issue_status', args=[self.issue.id]),
+            data={'status': 'Resolved', 'resolution_notes': 'Missing photo attempt.'},
+            follow=True,
+        )
+        self.assertEqual(res_no_proof.status_code, 200)
+        self.issue.refresh_from_db()
+        self.assertNotEqual(self.issue.status, 'Resolved')
+
+        buf = io.BytesIO()
+        Image.new('RGB', (120, 90), color=(40, 140, 90)).save(buf, format='JPEG')
+        proof_upload = SimpleUploadedFile('after.jpg', buf.getvalue(), content_type='image/jpeg')
+
         post_data = {
             'status': 'Resolved',
             'resolution_notes': 'Repairs finished by DNCC squad.',
+            'resolution_proof_photo': proof_upload,
         }
         response = self.client.post(
             reverse('update_issue_status', args=[self.issue.id]),
@@ -371,6 +387,7 @@ class PublicAccountabilityAndTriageViewsTest(TestCase):
         self.issue.refresh_from_db()
         self.assertEqual(self.issue.status, 'Resolved')
         self.assertIsNotNone(self.issue.resolved_at)
+        self.assertTrue(bool(self.issue.resolution_proof_photo))
 
         # Verify audit history
         latest_log = StatusHistory.objects.filter(issue=self.issue).first()
@@ -541,8 +558,11 @@ class SecurityHardeningTests(TestCase):
         self.assertEqual(res_ref.url, reverse('issue_detail', args=[self.issue.id]))
 
         # Internal relative URL is allowed
+        buf = io.BytesIO()
+        Image.new('RGB', (80, 60), color=(30, 120, 80)).save(buf, format='JPEG')
         res_int = self.client.post(url, {
             'status': 'Resolved',
+            'resolution_proof_photo': SimpleUploadedFile('after.jpg', buf.getvalue(), content_type='image/jpeg'),
             'next': reverse('authority_dashboard'),
         })
         self.assertEqual(res_int.status_code, 302)
@@ -1260,4 +1280,108 @@ class ReportCardsVotingMultiImageAndCarouselTests(TestCase):
         self.assertContains(res_multi_detail, 'data-carousel')
         self.assertContains(res_multi_detail, '1/4')
         self.assertContains(res_multi_detail, 'image-lightbox-modal')
+
+    def test_mandatory_proof_side_by_side_and_connected_notifications(self):
+        with translation.override('en'):
+            reporter = CustomUser.objects.create_user(username='rep_cit', password='Password123!', role='CITIZEN')
+            voter = CustomUser.objects.create_user(username='vot_cit', password='Password123!', role='CITIZEN')
+            follower = CustomUser.objects.create_user(username='fol_cit', password='Password123!', role='CITIZEN')
+            official = CustomUser.objects.create_user(
+                username='res_off',
+                password='Password123!',
+                role='OFFICIAL',
+                assigned_ward=self.ward,
+                is_official_approved=True,
+                is_verified=True,
+            )
+
+            before_img = self._make_jpeg('before.jpg', (140, 80, 70))
+            issue = Issue.objects.create(
+                title="Broken Bridge Railing at Goalchamot",
+                description="Dangerous exposed edge on main bridge.",
+                category="Bridge",
+                ward=self.ward,
+                reporter=reporter,
+                photo=before_img,
+                status="In Progress",
+            )
+            IssueImage.objects.create(issue=issue, image=issue.photo.name, order=0)
+            IssueFollow.objects.create(issue=issue, user=follower)
+
+            # Registered voter upvotes
+            voter_client = Client(HTTP_ACCEPT_LANGUAGE='en')
+            voter_client.force_login(voter)
+            voter_client.post(reverse('api_vote_issue', args=[issue.id]), {'vote_type': 'up'})
+
+            # Guest voter upvotes
+            guest_client = Client(HTTP_ACCEPT_LANGUAGE='en')
+            guest_client.post(reverse('api_vote_issue', args=[issue.id]), {'vote_type': 'up'})
+
+            # 1. Official attempts Resolved WITHOUT proof photo -> blocked & 0 notifications
+            off_client = Client(HTTP_ACCEPT_LANGUAGE='en')
+            off_client.force_login(official)
+            res_missing = off_client.post(
+                reverse('update_issue_status', args=[issue.id]),
+                {'status': 'Resolved', 'resolution_notes': 'Attempt without photo'},
+                follow=True,
+            )
+            self.assertContains(res_missing, 'mandatory when marking an issue as Resolved')
+            issue.refresh_from_db()
+            self.assertEqual(issue.status, 'In Progress')
+            self.assertEqual(IssueNotification.objects.filter(issue=issue).count(), 0)
+
+            # 2. Official marks Resolved WITH proof photo -> succeeds & notifies connected users
+            after_img = self._make_jpeg('after.jpg', (40, 150, 95))
+            res_ok = off_client.post(
+                reverse('update_issue_status', args=[issue.id]),
+                {
+                    'status': 'Resolved',
+                    'resolution_notes': 'Steel railing welded and repainted.',
+                    'resolution_proof_photo': after_img,
+                },
+                follow=True,
+            )
+            self.assertEqual(res_ok.status_code, 200)
+            issue.refresh_from_db()
+            self.assertEqual(issue.status, 'Resolved')
+            self.assertTrue(bool(issue.resolution_proof_photo))
+
+            # 3. Side-by-side problem + solved proof rendered on both detail page and category card
+            self.assertContains(res_ok, 'issue-evidence-grid--dual')
+            self.assertContains(res_ok, 'Municipal Resolution Proof')
+            en_client = Client(HTTP_ACCEPT_LANGUAGE='en')
+            res_cat = en_client.get(reverse('category_issues', args=['Bridge']))
+            self.assertContains(res_cat, 'report-dual-proof')
+            self.assertContains(res_cat, 'Solved Proof')
+
+            # 4. Connected users (reporter, voter, follower, guest voter) all received an alert
+            for connected_user in (reporter, voter, follower):
+                self.assertTrue(
+                    IssueNotification.objects.filter(
+                        issue=issue, recipient_user=connected_user, new_status='Resolved', is_read=False
+                    ).exists()
+                )
+            guest_sess = guest_client.session.session_key
+            self.assertTrue(
+                IssueNotification.objects.filter(
+                    issue=issue, recipient_contact=f"session:{guest_sess}", new_status='Resolved', is_read=False
+                ).exists()
+            )
+
+            # 5. Reporter sees the alert banner on next page view and can dismiss it
+            rep_client = Client(HTTP_ACCEPT_LANGUAGE='en')
+            rep_client.force_login(reporter)
+            rep_home = rep_client.get(reverse('index'))
+            self.assertContains(rep_home, 'solved-alerts-banner')
+            self.assertContains(rep_home, '1 problem you are connected to has been solved!')
+
+            rep_notif = IssueNotification.objects.get(issue=issue, recipient_user=reporter)
+            res_dismiss = rep_client.post(
+                reverse('api_mark_notification_read', args=[rep_notif.id]),
+                HTTP_X_REQUESTED_WITH='XMLHttpRequest',
+            )
+            self.assertEqual(res_dismiss.status_code, 200)
+            self.assertEqual(res_dismiss.json()['unread_count'], 0)
+            rep_notif.refresh_from_db()
+            self.assertTrue(rep_notif.is_read)
 

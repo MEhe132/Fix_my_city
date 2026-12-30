@@ -164,6 +164,9 @@
                                 </button>
                                 {% endfor %}
                             </div>
+                            <div class="issue-evidence-caption issue-evidence-caption--top">
+                                <span>{% trans "Reported Problem" %}</span>
+                            </div>
                         </div>
 
                         {% elif gallery_images|length == 1 %}
@@ -185,7 +188,7 @@
                                 </svg>
                             </button>
                             <figcaption class="issue-evidence-caption">
-                                <span>{% trans "Citizen Evidence Photo" %}</span>
+                                <span>{% trans "Reported Problem" %}</span>
                             </figcaption>
                         </figure>
                         {% endif %}
@@ -303,6 +306,17 @@
                         {% if log.comment %}
                         <div class="issue-timeline-comment">{{ log.comment }}</div>
                         {% endif %}
+                        {% if log.proof_photo %}
+                        <div class="mt-2 report-single-media inline-block"
+                             data-gallery-urls="[&quot;{{ log.proof_photo.url|escapejs }}&quot;]"
+                             data-gallery-title="{% trans 'Municipal Resolution Proof' %}: {{ issue.title|force_escape }}">
+                            <img src="{{ log.proof_photo.url }}"
+                                 alt="{% trans 'Resolution proof' %}"
+                                 loading="lazy"
+                                 data-open-lightbox="0"
+                                 class="h-20 w-32 object-cover rounded-lg border-2 border-emerald-500 cursor-zoom-in shadow-xs">
+                        </div>
+                        {% endif %}
                         <div class="issue-timeline-time font-mono-code">{{ log.timestamp|date:"M d, Y h:i A" }}</div>
                     </div>
                     {% empty %}
@@ -319,8 +333,80 @@
 
         </section>
 
-        <!-- Sidebar Column (~35% on Desktop): Citizen Action Center, Jurisdiction Authority & GPS Map -->
+        <!-- Sidebar Column (~35% on Desktop): Official Triage (if authorized), Citizen Action Center, Jurisdiction Authority & GPS Map -->
         <aside class="issue-side-col" aria-label="{% trans 'Citizen Action Center' %}">
+
+            {% if can_triage_issue %}
+            <section class="issue-card border-2 border-teal-600/40" aria-labelledby="detail-triage-heading">
+                <div class="issue-card-header">
+                    <h2 id="detail-triage-heading" class="issue-card-eyebrow">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                            <path d="m9 12 2 2 4-4"/>
+                        </svg>
+                        <span>{% trans "Official Triage & Resolution" %}</span>
+                    </h2>
+                </div>
+                <form id="detail-triage-form" method="POST" action="{% url 'update_issue_status' issue.id %}" enctype="multipart/form-data" class="space-y-3" data-has-proof="{% if issue.resolution_proof_photo %}1{% else %}0{% endif %}">
+                    {% csrf_token %}
+                    <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                    <div class="space-y-1">
+                        <label for="id_status" class="text-xs font-bold text-slate-700 dark:text-slate-200">{% trans "Lifecycle Status *" %}</label>
+                        {{ triage_form.status }}
+                    </div>
+                    <div class="space-y-1">
+                        <label for="id_department" class="text-xs font-bold text-slate-700 dark:text-slate-200">{% trans "Department" %}</label>
+                        {{ triage_form.department }}
+                    </div>
+                    <div class="space-y-1">
+                        <div class="flex items-center justify-between gap-2">
+                            <label for="id_resolution_proof_photo" class="text-xs font-bold text-slate-700 dark:text-slate-200">{% trans "Resolution Proof Photo" %}</label>
+                            <span id="detail-proof-req-badge" class="hidden px-2 py-0.5 rounded bg-rose-100 text-rose-800 border border-rose-300 text-[10px] font-extrabold">
+                                * {% trans "Mandatory" %}
+                            </span>
+                        </div>
+                        {{ triage_form.resolution_proof_photo }}
+                        <p id="detail-proof-err" class="hidden text-xs font-bold p-2 rounded-lg bg-rose-50 text-rose-800 border border-rose-300" role="alert">
+                            {% trans "A resolution proof photograph is mandatory when marking an issue as Resolved." %}
+                        </p>
+                    </div>
+                    <div class="space-y-1">
+                        <label for="id_resolution_notes" class="text-xs font-bold text-slate-700 dark:text-slate-200">{% trans "Official Remarks" %}</label>
+                        {{ triage_form.resolution_notes }}
+                    </div>
+                    <button type="submit" class="pro-btn w-full py-2.5 bg-teal-700 hover:bg-teal-800 text-white text-xs font-extrabold">
+                        {% trans "Update Status & Save Proof" %}
+                    </button>
+                </form>
+                <script>
+                (function() {
+                    const f = document.getElementById('detail-triage-form');
+                    if (!f) return;
+                    const st = f.querySelector('[name="status"]');
+                    const pf = f.querySelector('[name="resolution_proof_photo"]');
+                    const badge = document.getElementById('detail-proof-req-badge');
+                    const err = document.getElementById('detail-proof-err');
+                    const hasExisting = f.getAttribute('data-has-proof') === '1';
+                    const sync = () => {
+                        const need = st && st.value === 'Resolved' && !hasExisting;
+                        if (pf) pf.required = need;
+                        if (badge) badge.classList.toggle('hidden', !need);
+                        if (!need && err) err.classList.add('hidden');
+                    };
+                    if (st) st.addEventListener('change', sync);
+                    if (pf) pf.addEventListener('change', () => { if (pf.files && pf.files.length && err) err.classList.add('hidden'); });
+                    f.addEventListener('submit', (ev) => {
+                        const need = st && st.value === 'Resolved' && !hasExisting;
+                        if (need && (!pf || !pf.files || !pf.files.length)) {
+                            ev.preventDefault();
+                            if (err) err.classList.remove('hidden');
+                        }
+                    });
+                    sync();
+                })();
+                </script>
+            </section>
+            {% endif %}
 
             <!-- 1. Citizen Action Center -->
             <section class="issue-card" aria-labelledby="action-center-heading">

@@ -23,7 +23,7 @@ from django.utils.http import url_has_allowed_host_and_scheme
 from django.utils.translation import gettext as _, gettext_lazy
 from django.views.decorators.csrf import csrf_protect
 from django.views.decorators.http import require_POST
-from .models import CustomUser, Department, Issue, IssueImage, OTPRecord, StatusHistory, Upvote, Ward
+from .models import CustomUser, Department, Issue, IssueImage, IssueNotification, OTPRecord, StatusHistory, Upvote, Ward
 from .forms import (
     IssueForm, MunicipalTriageForm, CitizenRegistrationForm,
     OfficialRegistrationForm, LoginForm, OTPVerifyForm, UserProfileUpdateForm
@@ -38,7 +38,8 @@ from .otp_service import (
 from .image_verifier import verify_civic_image
 from .campaign_utils import generate_social_campaign_data
 from .pdf_generator import generate_petition_pdf
-from .notifications import send_council_threshold_email
+from .notifications import notify_issue_resolved, send_council_threshold_email
+from .context_processors import get_notification_recipient_filter
 
 
 
@@ -456,6 +457,15 @@ def issue_detail_view(request, issue_id):
     issue.user_vote = user_vote
     can_edit_issue = _can_user_edit_issue(request, issue)
 
+    can_triage_issue = False
+    if request.user.is_authenticated:
+        u = request.user
+        in_ward = bool(u.assigned_ward_id and issue.ward_id == u.assigned_ward_id)
+        in_dept = bool(u.assigned_department_id and issue.department_id == u.assigned_department_id)
+        can_triage_issue = bool(
+            u.is_superuser or (u.role == 'OFFICIAL' and u.is_official_approved and (in_ward or in_dept))
+        )
+
     context = {
         'issue': issue,
         'gallery_images': gallery,
@@ -463,6 +473,7 @@ def issue_detail_view(request, issue_id):
         'gallery_urls_json': issue.gallery_urls_json,
         'user_vote': user_vote,
         'can_edit_issue': can_edit_issue,
+        'can_triage_issue': can_triage_issue,
         'edit_form': IssueForm(instance=issue) if can_edit_issue else None,
         'max_images': Issue.MAX_IMAGES,
         'history': history,
@@ -1786,6 +1797,7 @@ def authority_dashboard_view(request):
             'status_label': _(issue.status),
             'status_tier': st_tier,
             'can_triage': can_triage,
+            'has_proof': bool(issue.resolution_proof_photo),
         })
 
     wards = Ward.objects.all().order_by('ward_number')
@@ -1830,7 +1842,22 @@ def update_issue_status_view(request, issue_id):
         if not (in_ward or in_dept):
             return HttpResponseForbidden("You do not have jurisdiction over this issue's ward or department.")
 
-    form = MunicipalTriageForm(request.POST, request.FILES)
+    next_url = request.POST.get('next') or request.META.get('HTTP_REFERER')
+    safe_next_url = (
+        next_url
+        if next_url and url_has_allowed_host_and_scheme(
+            url=next_url,
+            allowed_hosts={request.get_host()},
+            require_https=request.is_secure(),
+        )
+        else None
+    )
+
+    form = MunicipalTriageForm(
+        request.POST,
+        request.FILES,
+        has_existing_proof=bool(issue.resolution_proof_photo),
+    )
     if form.is_valid():
         old_status = issue.status
         new_status = form.cleaned_data['status']
@@ -1868,17 +1895,36 @@ def update_issue_status_view(request, issue_id):
             proof_photo=proof_photo
         )
 
-        messages.success(request, _("Issue #%(id)s updated to '%(status)s' successfully.") % {'id': issue.id, 'status': new_status})
+        notified_count = 0
+        if new_status == 'Resolved' and old_status != 'Resolved':
+            notified_count = notify_issue_resolved(
+                issue,
+                resolved_by=user,
+                old_status=old_status,
+                request=request,
+            )
 
-        next_url = request.POST.get('next') or request.META.get('HTTP_REFERER')
-        if next_url and url_has_allowed_host_and_scheme(
-            url=next_url,
-            allowed_hosts={request.get_host()},
-            require_https=request.is_secure(),
-        ):
-            return redirect(next_url)
+        if new_status == 'Resolved' and notified_count > 0:
+            messages.success(
+                request,
+                _("Issue #%(id)s marked as Resolved with proof! Alert notification sent to %(count)s connected person(s).")
+                % {'id': issue.id, 'count': notified_count},
+            )
+        else:
+            messages.success(
+                request,
+                _("Issue #%(id)s updated to '%(status)s' successfully.") % {'id': issue.id, 'status': new_status},
+            )
+
+        if safe_next_url:
+            return redirect(safe_next_url)
         return redirect('issue_detail', issue_id=issue.id)
 
+    for field_errors in form.errors.values():
+        for err in field_errors:
+            messages.error(request, err)
+    if safe_next_url:
+        return redirect(safe_next_url)
     return redirect('issue_detail', issue_id=issue.id)
 
 
@@ -3078,5 +3124,37 @@ def ip_locate_api(request):
         'city': 'Dhaka',
         'message': 'Defaulted to Dhaka City Center'
     })
+
+
+@require_POST
+@csrf_protect
+def mark_notification_read_api(request, notif_id):
+    """Marks a single issue notification as read for the connected user or session."""
+    q_filter = get_notification_recipient_filter(request)
+    if q_filter is None:
+        return JsonResponse({'status': 'error', 'message': 'No active session'}, status=403)
+    updated = IssueNotification.objects.filter(q_filter, pk=notif_id, is_read=False).update(is_read=True)
+    remaining = IssueNotification.objects.filter(q_filter, is_read=False).count()
+    return JsonResponse({'status': 'success', 'updated': updated, 'unread_count': remaining})
+
+
+@require_POST
+@csrf_protect
+def mark_all_notifications_read_api(request):
+    """Marks all unread issue notifications as read for the connected user or session."""
+    q_filter = get_notification_recipient_filter(request)
+    if q_filter is None:
+        return JsonResponse({'status': 'error', 'message': 'No active session'}, status=403)
+    updated = IssueNotification.objects.filter(q_filter, is_read=False).update(is_read=True)
+    if request.headers.get('x-requested-with') == 'XMLHttpRequest':
+        return JsonResponse({'status': 'success', 'updated': updated, 'unread_count': 0})
+    next_url = request.POST.get('next') or request.META.get('HTTP_REFERER')
+    if next_url and url_has_allowed_host_and_scheme(
+        url=next_url,
+        allowed_hosts={request.get_host()},
+        require_https=request.is_secure(),
+    ):
+        return redirect(next_url)
+    return redirect('index')
 
 

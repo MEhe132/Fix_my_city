@@ -50,6 +50,8 @@ urlpatterns = [
     path('api/report-otp/verify/', views.verify_report_otp_api, name='api_verify_report_otp'),
     path('api/reverse-geocode/', views.reverse_geocode_api, name='api_reverse_geocode'),
     path('api/ip-locate/', views.ip_locate_api, name='api_ip_locate'),
+    path('api/notifications/<int:notif_id>/read/', views.mark_notification_read_api, name='api_mark_notification_read'),
+    path('api/notifications/read-all/', views.mark_all_notifications_read_api, name='api_mark_all_notifications_read'),
 ]
 
 

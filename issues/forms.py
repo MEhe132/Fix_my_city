@@ -126,6 +126,21 @@ class MunicipalTriageForm(forms.Form):
         })
     )
 
+    def __init__(self, *args, has_existing_proof=False, **kwargs):
+        self.has_existing_proof = bool(has_existing_proof)
+        super().__init__(*args, **kwargs)
+
+    def clean(self):
+        cleaned_data = super().clean()
+        status = cleaned_data.get('status')
+        proof = cleaned_data.get('resolution_proof_photo')
+        if status == 'Resolved' and not proof and not self.has_existing_proof:
+            self.add_error(
+                'resolution_proof_photo',
+                _("A resolution proof photograph is mandatory when marking an issue as Resolved."),
+            )
+        return cleaned_data
+
 
 class CitizenRegistrationForm(forms.Form):
     """

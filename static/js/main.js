@@ -3150,6 +3150,73 @@ window.closeNearMeModal = function () {
     if (modal) modal.classList.add('hidden');
 };
 
+/* Solved-problem notification bell & alert banner helpers */
+window.toggleNotifMenu = function (ev) {
+    if (ev) ev.stopPropagation();
+    const menu = document.getElementById('civic-notif-dropdown');
+    const btn = document.getElementById('civic-notif-bell-btn');
+    if (!menu) return;
+    const willOpen = menu.classList.contains('hidden');
+    menu.classList.toggle('hidden', !willOpen);
+    if (btn) btn.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+};
+
+document.addEventListener('click', (e) => {
+    const wrap = document.getElementById('civic-notif-wrapper');
+    const menu = document.getElementById('civic-notif-dropdown');
+    if (wrap && menu && !menu.classList.contains('hidden') && !wrap.contains(e.target)) {
+        menu.classList.add('hidden');
+    }
+});
+
+function _syncNotifBadgeCount(count) {
+    const badge = document.getElementById('civic-notif-badge');
+    if (badge) {
+        badge.textContent = String(count);
+        badge.classList.toggle('hidden', count <= 0);
+    }
+    if (count <= 0) {
+        const banner = document.getElementById('solved-alerts-banner');
+        if (banner) banner.remove();
+        const list = document.getElementById('civic-notif-list');
+        if (list) {
+            list.innerHTML = '<p class="p-5 text-center text-xs text-slate-500">No unread solved-problem alerts.</p>';
+        }
+    }
+}
+
+window.dismissCivicNotification = function (notifId) {
+    document.querySelectorAll(`[data-notif-item="${notifId}"]`).forEach((el) => el.remove());
+    fetch(`/api/notifications/${notifId}/read/`, {
+        method: 'POST',
+        headers: {
+            'X-Requested-With': 'XMLHttpRequest',
+            'X-CSRFToken': getCSRFToken(),
+        },
+        credentials: 'same-origin',
+    })
+        .then((r) => r.json())
+        .then((data) => {
+            if (data && typeof data.unread_count === 'number') {
+                _syncNotifBadgeCount(data.unread_count);
+            }
+        })
+        .catch(() => {});
+};
+
+window.dismissAllCivicNotifications = function () {
+    fetch('/api/notifications/read-all/', {
+        method: 'POST',
+        headers: {
+            'X-Requested-With': 'XMLHttpRequest',
+            'X-CSRFToken': getCSRFToken(),
+        },
+        credentials: 'same-origin',
+    })
+        .then(() => _syncNotifBadgeCount(0))
+        .catch(() => _syncNotifBadgeCount(0));
+};
+
 /* Leaderboard clickable rows */
 function initLeaderboardProfileLinks() {
     document.addEventListener('click', (e) => {

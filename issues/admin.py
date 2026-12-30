@@ -1,6 +1,6 @@
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin
-from .models import CustomUser, Ward, Department, Issue, IssueImage, Upvote, StatusHistory
+from .models import CustomUser, Ward, Department, Issue, IssueImage, IssueNotification, Upvote, StatusHistory
 
 
 @admin.register(CustomUser)
@@ -95,3 +95,10 @@ class UpvoteAdmin(admin.ModelAdmin):
 class StatusHistoryAdmin(admin.ModelAdmin):
     list_display = ['issue', 'changed_by', 'old_status', 'new_status', 'timestamp']
     list_filter = ['old_status', 'new_status', 'timestamp']
+
+
+@admin.register(IssueNotification)
+class IssueNotificationAdmin(admin.ModelAdmin):
+    list_display = ['issue', 'recipient_user', 'recipient_contact', 'new_status', 'is_read', 'created_at']
+    list_filter = ['new_status', 'is_read', 'created_at']
+    search_fields = ['issue__title', 'recipient_user__username', 'recipient_contact', 'message']

@@ -265,7 +265,7 @@
                         {% if issue.can_triage %}
                             <button
                                 type="button"
-                                onclick="openTriageModal('{{ issue.id }}', '{{ issue.title|escapejs }}', '{{ issue.status|escapejs }}', '{{ issue.ward_number|escapejs }}', '{{ issue.department_id }}')"
+                                onclick="openTriageModal('{{ issue.id }}', '{{ issue.title|escapejs }}', '{{ issue.status|escapejs }}', '{{ issue.ward_number|escapejs }}', '{{ issue.department_id }}', '{{ issue.has_proof|yesno:"1,0" }}')"
                                 class="board-action-btn">
                                 {% trans "Triage / Resolve" %}
                             </button>
@@ -337,10 +337,21 @@
                 </select>
             </div>
 
-            <div class="space-y-1.5">
-                <label for="triage-proof-photo" class="board-form-label">{% trans "Upload Resolution Proof Photograph" %}</label>
+            <div class="space-y-1.5" id="triage-proof-wrap">
+                <div class="flex items-center justify-between gap-2">
+                    <label for="triage-proof-photo" class="board-form-label">{% trans "Upload Resolution Proof Photograph" %}</label>
+                    <span id="triage-proof-required-badge" class="hidden px-2 py-0.5 rounded bg-rose-100 text-rose-800 border border-rose-300 text-[10px] font-extrabold uppercase tracking-wide">
+                        * {% trans "Mandatory for Resolved" %}
+                    </span>
+                </div>
                 <input type="file" id="triage-proof-photo" name="resolution_proof_photo" accept="image/*" capture="environment" class="board-file-input">
-                <p class="text-[11px] text-slate-500">{% trans "Photographic proof of completed road, light, or drain repair." %}</p>
+                <p id="triage-proof-hint" class="text-[11px] text-slate-500">{% trans "Photographic proof of completed repair (mandatory when marking status as Resolved)." %}</p>
+                <p id="triage-proof-error" class="hidden text-xs font-bold p-2.5 rounded-lg bg-rose-50 text-rose-800 border border-rose-300" role="alert">
+                    {% trans "Please attach a resolution proof photograph before marking this issue as Resolved." %}
+                </p>
+                <div id="triage-proof-preview-wrap" class="hidden pt-1">
+                    <img id="triage-proof-preview" src="" alt="{% trans 'Proof preview' %}" class="h-24 w-36 object-cover rounded-lg border-2 border-emerald-500 shadow-sm">
+                </div>
             </div>
 
             <div class="space-y-1.5">
@@ -361,15 +372,38 @@
 </div>
 
 <script>
-function openTriageModal(issueId, title, currentStatus, wardNum, deptId) {
+let _triageHasExistingProof = false;
+
+function syncTriageProofRequirement() {
+    const statusSelect = document.getElementById('triage-status-select');
+    const proofInput = document.getElementById('triage-proof-photo');
+    const badge = document.getElementById('triage-proof-required-badge');
+    const errEl = document.getElementById('triage-proof-error');
+    if (!statusSelect || !proofInput) return;
+
+    const needsProof = statusSelect.value === 'Resolved' && !_triageHasExistingProof;
+    proofInput.required = needsProof;
+    if (badge) badge.classList.toggle('hidden', !needsProof);
+    if (!needsProof && errEl) errEl.classList.add('hidden');
+}
+
+function openTriageModal(issueId, title, currentStatus, wardNum, deptId, hasExistingProof) {
     const modal = document.getElementById('triage-modal');
     const form = document.getElementById('triage-form');
     const subtitle = document.getElementById('triage-modal-subtitle');
     const statusSelect = document.getElementById('triage-status-select');
     const deptSelect = document.getElementById('triage-dept-select');
+    const proofInput = document.getElementById('triage-proof-photo');
+    const previewWrap = document.getElementById('triage-proof-preview-wrap');
+    const errEl = document.getElementById('triage-proof-error');
 
+    _triageHasExistingProof = String(hasExistingProof) === '1';
     form.action = `/issues/${issueId}/update-status/`;
     subtitle.textContent = `#${issueId} (${wardNum}): ${title}`;
+    if (proofInput) proofInput.value = '';
+    if (previewWrap) previewWrap.classList.add('hidden');
+    if (errEl) errEl.classList.add('hidden');
+
     if (statusSelect) {
         const hasOption = Array.from(statusSelect.options).some(function(o) { return o.value === currentStatus; });
         statusSelect.value = hasOption ? currentStatus : 'Under Review';
@@ -377,11 +411,50 @@ function openTriageModal(issueId, title, currentStatus, wardNum, deptId) {
     if (deptSelect && deptId) {
         deptSelect.value = deptId;
     }
+    syncTriageProofRequirement();
     modal.classList.remove('hidden');
 }
 
 function closeTriageModal() {
     document.getElementById('triage-modal').classList.add('hidden');
 }
+
+document.addEventListener('DOMContentLoaded', function() {
+    const statusSelect = document.getElementById('triage-status-select');
+    const proofInput = document.getElementById('triage-proof-photo');
+    const form = document.getElementById('triage-form');
+    const errEl = document.getElementById('triage-proof-error');
+    const previewWrap = document.getElementById('triage-proof-preview-wrap');
+    const previewImg = document.getElementById('triage-proof-preview');
+
+    if (statusSelect) {
+        statusSelect.addEventListener('change', syncTriageProofRequirement);
+    }
+    if (proofInput) {
+        proofInput.addEventListener('change', function() {
+            const file = proofInput.files && proofInput.files[0];
+            if (file) {
+                if (errEl) errEl.classList.add('hidden');
+                if (previewImg && previewWrap) {
+                    previewImg.src = URL.createObjectURL(file);
+                    previewWrap.classList.remove('hidden');
+                }
+            } else if (previewWrap) {
+                previewWrap.classList.add('hidden');
+            }
+        });
+    }
+    if (form) {
+        form.addEventListener('submit', function(e) {
+            const needsProof = statusSelect && statusSelect.value === 'Resolved' && !_triageHasExistingProof;
+            const hasFile = proofInput && proofInput.files && proofInput.files.length > 0;
+            if (needsProof && !hasFile) {
+                e.preventDefault();
+                if (errEl) errEl.classList.remove('hidden');
+                if (proofInput) proofInput.focus();
+            }
+        });
+    }
+});
 </script>
 {% endblock %}

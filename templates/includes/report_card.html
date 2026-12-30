@@ -2,9 +2,43 @@
 {% with gallery=issue.gallery_list %}
 <article class="report-card post-3x5-card" data-issue-id="{{ issue.id }}" data-detail-url="{% url 'issue_detail' issue.id %}">
 
-    <!-- 1. Image Gallery (Single Image | Multi-Image Carousel | Clean Placeholder) -->
+    <!-- 1. Image Gallery (Before & Solved Side-by-Side | Single Image | Multi-Image Carousel | Clean Placeholder) -->
     <div class="report-card__gallery">
-        {% if gallery|length > 1 %}
+        {% if issue.resolution_proof_photo and gallery %}
+        <div class="report-dual-proof report-single-media"
+             data-gallery-urls="[&quot;{{ gallery.0.url|escapejs }}&quot;,&quot;{{ issue.resolution_proof_photo.url|escapejs }}&quot;]"
+             data-gallery-title="{{ issue.title|force_escape }}">
+            <div class="report-dual-proof__pane">
+                <img src="{{ gallery.0.url }}"
+                     alt="{{ issue.title }} — {% trans 'Reported Problem' %}"
+                     loading="lazy"
+                     decoding="async"
+                     data-open-lightbox="0">
+                <span class="report-dual-proof__tag report-dual-proof__tag--before">{% trans "Problem" %}</span>
+            </div>
+            <div class="report-dual-proof__pane report-dual-proof__pane--solved">
+                <img src="{{ issue.resolution_proof_photo.url }}"
+                     alt="{{ issue.title }} — {% trans 'Solved Proof' %}"
+                     loading="lazy"
+                     decoding="async"
+                     data-open-lightbox="1">
+                <span class="report-dual-proof__tag report-dual-proof__tag--after">&#10003; {% trans "Solved Proof" %}</span>
+            </div>
+        </div>
+
+        {% elif issue.resolution_proof_photo %}
+        <div class="report-single-media"
+             data-gallery-urls="[&quot;{{ issue.resolution_proof_photo.url|escapejs }}&quot;]"
+             data-gallery-title="{% trans 'Solved Proof' %}: {{ issue.title|force_escape }}">
+            <img src="{{ issue.resolution_proof_photo.url }}"
+                 alt="{{ issue.title }} — {% trans 'Solved Proof' %}"
+                 loading="lazy"
+                 decoding="async"
+                 data-open-lightbox="0">
+            <span class="report-dual-proof__tag report-dual-proof__tag--after">&#10003; {% trans "Solved Proof" %}</span>
+        </div>
+
+        {% elif gallery|length > 1 %}
         <div class="report-carousel"
              data-carousel
              data-carousel-index="0"
